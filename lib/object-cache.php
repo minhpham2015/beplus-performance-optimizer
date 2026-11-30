@@ -16,7 +16,7 @@ defined( 'WPINC' ) || exit;
 
 /** Runtime identity used by the isolated post-install probe. */
 if ( ! defined( 'BEPLUSPB_DROPIN_BUILD_ID' ) ) {
-	define( 'BEPLUSPB_DROPIN_BUILD_ID', 'bepluspb-1.2.0-20261112' );
+	define( 'BEPLUSPB_DROPIN_BUILD_ID', 'bepluspb-1.3.6-20261130' );
 }
 
 // ---------------------------------------------------------------------------
@@ -89,6 +89,24 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 		 * @var object|null
 		 */
 		private $client = null;
+
+		/**
+		 * Seconds to wait for the backend connection. A down or filtered host must cost one short wait,
+		 * not PHP's default_socket_timeout (60 s) on every request.
+		 */
+		const CONNECT_TIMEOUT = 1.0;
+
+		/**
+		 * Seconds to wait for a backend reply.
+		 */
+		const READ_TIMEOUT = 2.0;
+
+		/**
+		 * Groups that hold PHP objects (WP_User, update transients). They cannot survive the
+		 * unserialize( allowed_classes => false ) of Hard Rule #2, so they are never persisted,
+		 * whatever the saved config says.
+		 */
+		const ALWAYS_NON_PERSISTENT = array( 'users', 'site-transient' );
 
 		/**
 		 * Driver name: 'redis' or 'memcached'.
@@ -173,8 +191,8 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 			$site_root                   = realpath( ABSPATH );
 			$site_root                   = false !== $site_root ? $site_root : ABSPATH;
 			$this->salt                  = defined( 'WP_CACHE_KEY_SALT' ) ? WP_CACHE_KEY_SALT : 'bepluspb-' . substr( hash( 'sha256', $site_root ), 0, 20 );
-			$this->global_groups         = ! empty( $cfg['global_groups'] ) ? (array) $cfg['global_groups'] : array();
-			$this->non_persistent_groups = ! empty( $cfg['non_persistent_groups'] ) ? (array) $cfg['non_persistent_groups'] : array();
+			$this->global_groups         = ! empty( $cfg['global_groups'] ) ? array_values( array_diff( (array) $cfg['global_groups'], self::ALWAYS_NON_PERSISTENT ) ) : array();
+			$this->non_persistent_groups = array_values( array_unique( array_merge( ! empty( $cfg['non_persistent_groups'] ) ? (array) $cfg['non_persistent_groups'] : array(), self::ALWAYS_NON_PERSISTENT ) ) );
 
 			$this->_connect( $cfg );
 		}
@@ -202,10 +220,12 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 					}
 					$this->client = new Redis();
 					if ( $persistent ) {
-						$this->client->pconnect( $host, $port );
+						$this->client->pconnect( $host, $port, self::CONNECT_TIMEOUT );
 					} else {
-						$this->client->connect( $host, $port );
+						$this->client->connect( $host, $port, self::CONNECT_TIMEOUT );
 					}
+					// Without a read timeout a half-dead connection still blocks the request for default_socket_timeout.
+					$this->client->setOption( Redis::OPT_READ_TIMEOUT, self::READ_TIMEOUT );
 					if ( $password ) {
 						$this->client->auth( $password );
 					}
@@ -221,6 +241,9 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 					}
 					$pid          = $persistent ? 'bepluspb-' . substr( hash( 'sha256', $this->salt ), 0, 16 ) : null;
 					$this->client = new Memcached( $pid );
+					$this->client->setOption( Memcached::OPT_CONNECT_TIMEOUT, (int) ( self::CONNECT_TIMEOUT * 1000 ) );
+					$this->client->setOption( Memcached::OPT_SEND_TIMEOUT, (int) ( self::READ_TIMEOUT * 1000000 ) );
+					$this->client->setOption( Memcached::OPT_RECV_TIMEOUT, (int) ( self::READ_TIMEOUT * 1000000 ) );
 					if ( empty( $this->client->getServerList() ) ) {
 						$this->client->addServer( $host, $port );
 					}

@@ -229,6 +229,23 @@ function bepluspb_flush_options_cache() {
 add_action( 'update_option_' . BEPLUSPB_OPTIONS_KEY, 'bepluspb_flush_options_cache' );
 
 /**
+ * Save the options row from a code path that is NOT the settings form (AJAX switches, quick-enable,
+ * Recommended Settings).
+ *
+ * register_setting() puts sanitize_options() on update_option() for every request that fires admin_init,
+ * which includes admin-ajax.php and admin-post.php. sanitize_options() treats a missing checkbox key as
+ * "off", so a row saved by an older version (without the options added since) would silently lose every
+ * default-on option the first time one switch is flipped. Merging the defaults first keeps them.
+ *
+ * @param  array $row Options row to store (raw saved row with the intended change applied).
+ * @return bool Whether the value was updated.
+ */
+function bepluspb_save_options_row( $row ) {
+	$row = wp_parse_args( is_array( $row ) ? $row : array(), bepluspb_default_options() );
+	return update_option( BEPLUSPB_OPTIONS_KEY, $row );
+}
+
+/**
  * Cache-busting version of one of the plugin's own static files (relative to the plugin folder): the plugin
  * version plus the file's modification time. A plain `?ver=1.3.5` is the same for every build of 1.3.5, so a
  * browser, CDN or cache plugin keeps serving an older admin.js/admin.css after the plugin files were replaced.

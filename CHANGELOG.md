@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **Object Cache drop-in no longer hangs the site when Redis/Memcached is unreachable.** The drop-in connected with no timeout, so a down or filtered host cost up to 60 s (`default_socket_timeout`) on every request. It now uses a 1 s connect timeout and a 2 s read timeout. New drop-in build `bepluspb-1.3.6-20261130`; sites keep the old file until the admin reinstalls it from the Object Cache tab.
+- **`users` and `site-transient` can no longer be persisted.** They hold PHP objects that cannot survive `unserialize( allowed_classes => false )`. The drop-in and the config writer now always keep them non-persistent, even when an older saved option or the Non-Persistent Groups box says otherwise (this brought back the "incomplete object" fatal of 2026-09-16).
+- **Dashboard switches no longer reset default-on options.** The Cache master switch, quick-enable buttons, the Recommended Settings switches and Apply/Restore saved the raw options row, which `sanitize_options()` then re-read with every missing checkbox as "off". They now go through `bepluspb_save_options_row()`, which merges the defaults first. Test: `tests/test-options-row-save.php`.
+
 ## [1.3.5] - 2026-11-19
 
 > Version bump and user-facing text only: the features below are the former `[Unreleased]` entries.

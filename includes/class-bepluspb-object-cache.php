@@ -71,7 +71,7 @@ class BEPLUSPB_Object_Cache {
 	}
 
 	/** Exact machine-readable identity of the bundled drop-in. */
-	const DROPIN_BUILD_ID = 'bepluspb-1.2.0-20261112';
+	const DROPIN_BUILD_ID = 'bepluspb-1.3.6-20261130';
 
 	/**
 	 * Every build id this plugin has ever shipped in lib/object-cache.php.
@@ -83,7 +83,7 @@ class BEPLUSPB_Object_Cache {
 	 * referencing that class's constant here would fatal during uninstall.
 	 * Append new ids on future releases; never remove old ones.
 	 */
-	const KNOWN_DROPIN_BUILD_IDS = array( self::DROPIN_BUILD_ID, 'bepluspb-1.1.13-20261014', 'bepluspb-1.1.13-20261013', 'bepluspb-1.1.13-20261008', 'bepluspb-1.1.12-20261007', 'bepluspb-1.1.12-20260930' );
+	const KNOWN_DROPIN_BUILD_IDS = array( self::DROPIN_BUILD_ID, 'bepluspb-1.2.0-20261112', 'bepluspb-1.1.13-20261014', 'bepluspb-1.1.13-20261013', 'bepluspb-1.1.13-20261008', 'bepluspb-1.1.12-20261007', 'bepluspb-1.1.12-20260930' );
 
 	/** Exact hashes of historical Beplus drop-ins shipped before build IDs. */
 	const KNOWN_LEGACY_DROPIN_HASHES = array(
@@ -645,6 +645,12 @@ class BEPLUSPB_Object_Cache {
 	 * @return array
 	 */
 	private static function config_from_options( $opts ) {
+		$lines = static function ( $text ) {
+			return array_values( array_filter( array_map( 'trim', explode( "\n", (string) $text ) ) ) );
+		};
+		// Groups that hold PHP objects can never round-trip through the backend (Hard Rule #2), so they are
+		// forced out of the persisted list here, whatever an older saved option or the textarea says.
+		$never_persist = array( 'users', 'site-transient' );
 		return array(
 			'enabled'               => ! empty( $opts['object_cache_enabled'] ),
 			'driver'                => ( 'memcached' === ( $opts['object_cache_driver'] ?? 'redis' ) ) ? 'memcached' : 'redis',
@@ -653,8 +659,8 @@ class BEPLUSPB_Object_Cache {
 			'password'              => $opts['object_cache_password'] ?? '',
 			'db'                    => (int) ( $opts['object_cache_db'] ?? 0 ),
 			'persistent'            => ! empty( $opts['object_cache_persistent'] ),
-			'global_groups'         => array_values( array_filter( array_map( 'trim', explode( "\n", $opts['object_cache_global_groups'] ?? '' ) ) ) ),
-			'non_persistent_groups' => array_values( array_filter( array_map( 'trim', explode( "\n", $opts['object_cache_non_persistent_groups'] ?? '' ) ) ) ),
+			'global_groups'         => array_values( array_diff( $lines( $opts['object_cache_global_groups'] ?? '' ), $never_persist ) ),
+			'non_persistent_groups' => array_values( array_unique( array_merge( $lines( $opts['object_cache_non_persistent_groups'] ?? '' ), $never_persist ) ) ),
 		);
 	}
 
