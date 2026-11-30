@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Beplus Performance Booster
  * Description: Smart caching, JS/CSS minification, lazy loading, and site cleanup in one lightweight plugin — frontend performance without touching the admin.
- * Version: 1.3.5
+ * Version: 1.3.6
  * Author:      Minh BePlus
  * Author URI:  https://beplusthemes.com/
  * License:     GPLv2 or later
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // CONSTANTS
 // ---------------------------------------------------------------------------
 
-define( 'BEPLUSPB_VERSION', '1.3.5' );
+define( 'BEPLUSPB_VERSION', '1.3.6' );
 define( 'BEPLUSPB_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BEPLUSPB_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'BEPLUSPB_OPTIONS_KEY', 'bepluspb_settings' );
@@ -227,6 +227,23 @@ function bepluspb_flush_options_cache() {
 	$bepluspb_options_cache = null;
 }
 add_action( 'update_option_' . BEPLUSPB_OPTIONS_KEY, 'bepluspb_flush_options_cache' );
+
+/**
+ * Save the options row from a code path that is NOT the settings form (AJAX switches, quick-enable,
+ * Recommended Settings).
+ *
+ * register_setting() puts sanitize_options() on update_option() for every request that fires admin_init,
+ * which includes admin-ajax.php and admin-post.php. sanitize_options() treats a missing checkbox key as
+ * "off", so a row saved by an older version (without the options added since) would silently lose every
+ * default-on option the first time one switch is flipped. Merging the defaults first keeps them.
+ *
+ * @param  array $row Options row to store (raw saved row with the intended change applied).
+ * @return bool Whether the value was updated.
+ */
+function bepluspb_save_options_row( $row ) {
+	$row = wp_parse_args( is_array( $row ) ? $row : array(), bepluspb_default_options() );
+	return update_option( BEPLUSPB_OPTIONS_KEY, $row );
+}
 
 /**
  * Cache-busting version of one of the plugin's own static files (relative to the plugin folder): the plugin

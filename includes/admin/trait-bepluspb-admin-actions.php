@@ -52,12 +52,12 @@ trait BEPLUSPB_Admin_Actions {
 			$saved = array();
 		}
 		$saved[ $option ] = 1;
-		update_option( BEPLUSPB_OPTIONS_KEY, $saved );
+		bepluspb_save_options_row( $saved );
 		bepluspb_flush_options_cache();
 
 		// FC-1: When the browser-cache option is quick-enabled via the Dashboard,
-		// the Settings API sanitize_options() callback is not invoked, so we must
-		// trigger .htaccess rule injection manually here.
+		// this write goes through bepluspb_save_options_row() (not the settings form), so
+		// .htaccess rule injection has to be triggered manually here.
 		if ( 'cache_headers' === $option ) {
 			BEPLUSPB_Htaccess::add_rules();
 		}
@@ -97,7 +97,7 @@ trait BEPLUSPB_Admin_Actions {
 			}
 			$saved[ $key ] = 1;
 		}
-		update_option( BEPLUSPB_OPTIONS_KEY, $saved );
+		bepluspb_save_options_row( $saved );
 		bepluspb_flush_options_cache();
 
 		// Trigger .htaccess rules if cache_headers was just enabled.
@@ -137,7 +137,7 @@ trait BEPLUSPB_Admin_Actions {
 			update_option( BEPLUSPB_Recommendations::SNAPSHOT_OPTION, BEPLUSPB_Recommendations::snapshot( $saved, $profile, get_current_user_id(), time(), $level ), false );
 			$next = 'apply' === $operation ? BEPLUSPB_Recommendations::apply_plan( $saved, $plan ) : BEPLUSPB_Recommendations::disable_plan( $saved, $plan );
 		}
-		update_option( BEPLUSPB_OPTIONS_KEY, $next );
+		bepluspb_save_options_row( $next );
 		bepluspb_flush_options_cache();
 		if ( ! empty( $next['cache_headers'] ) ) {
 			BEPLUSPB_Htaccess::add_rules();
@@ -193,10 +193,10 @@ trait BEPLUSPB_Admin_Actions {
 			$saved = array();
 		}
 		$saved[ $option ] = $enabled;
-		update_option( BEPLUSPB_OPTIONS_KEY, $saved );
+		bepluspb_save_options_row( $saved );
 		bepluspb_flush_options_cache();
 
-		// The Settings API sanitiser does not run on this path, so keep .htaccess in step by hand.
+		// This path does not go through the settings form's save hooks, so keep .htaccess in step by hand.
 		if ( 'cache_headers' === $option ) {
 			if ( $enabled ) {
 				BEPLUSPB_Htaccess::add_rules();
@@ -244,7 +244,7 @@ trait BEPLUSPB_Admin_Actions {
 			$saved = array();
 		}
 		$saved['cache_enabled'] = $enabled;
-		update_option( BEPLUSPB_OPTIONS_KEY, $saved );
+		bepluspb_save_options_row( $saved );
 
 		// Invalidate in-memory cache so any code in this same request that calls
 		// bepluspb_get_options() afterwards gets the freshly saved value.

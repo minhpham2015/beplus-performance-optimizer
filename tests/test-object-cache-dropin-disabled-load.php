@@ -113,7 +113,7 @@ $cur    = $OC::DROPIN_BUILD_ID;
 $mk     = function ( $id ) { return "<?php\n// Beplus Performance Booster Object Cache Drop-in\ndefine( 'BEPLUSPB_DROPIN_BUILD_ID', '$id' );\n"; };
 $reset  = function () use ( $target, $cfgf ) { @unlink( $target ); @unlink( $cfgf ); @unlink( WP_CONTENT_DIR . '/.bepluspb_oc.json' ); $GLOBALS['delete_works'] = true; };
 
-t_ok( 'bepluspb-1.2.0-20261112' === $cur && false !== strpos( $dropin_src, "'$cur'" ), 'the bundled drop-in carries the new build id' );
+t_ok( 'bepluspb-1.3.6-20261130b' === $cur && false !== strpos( $dropin_src, "'$cur'" ), 'the bundled drop-in carries the new build id' );
 t_ok( in_array( 'bepluspb-1.1.13-20261014', $OC::KNOWN_DROPIN_BUILD_IDS, true ) && $cur === $OC::KNOWN_DROPIN_BUILD_IDS[0], 'the previous build id is still known (so it can be recognised, updated and removed)' );
 
 $reset(); file_put_contents( $target, $mk( 'bepluspb-1.1.13-20261014' ) );

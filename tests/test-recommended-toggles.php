@@ -26,6 +26,8 @@ function check_ajax_referer( $action, $field ) { $GLOBALS['st']['order'][] = "no
 function current_user_can( $c ) { $GLOBALS['st']['order'][] = "cap:$c"; return $GLOBALS['st']['can']; }
 function get_option( $k, $d = false ) { ++$GLOBALS['st']['gets']; return $GLOBALS['st']['opts']; }
 function update_option( $k, $v ) { $GLOBALS['st']['updates'][] = array( $k, $v ); $GLOBALS['st']['opts'] = $v; return true; }
+// The real bepluspb_save_options_row() (defaults merge) is covered by test-options-row-save.php.
+function bepluspb_save_options_row( $row ) { return update_option( 'bepluspb_settings', $row ); }
 function bepluspb_flush_options_cache() { ++$GLOBALS['st']['flushed']; }
 function wp_send_json_success( $d = null ) { $e = new Stop( 'success' ); $e->payload = $d; throw $e; }
 function wp_send_json_error( $d = null, $c = 0 ) { $e = new Stop( 'error' ); $e->payload = $d; $e->code2 = $c; throw $e; }
