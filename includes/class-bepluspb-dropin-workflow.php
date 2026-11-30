@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 class BEPLUSPB_Dropin_Workflow {
-	const DROPIN_BUILD_ID = 'bepluspb-1.2.0-20261112';
+	const DROPIN_BUILD_ID = 'bepluspb-1.3.6-20261130b';
 	/**
 	 * Every build id this plugin has ever shipped in lib/object-cache.php.
 	 * Ownership checks on an ALREADY-INSTALLED target (uninstall, restore,
@@ -21,7 +21,7 @@ class BEPLUSPB_Dropin_Workflow {
 	 * required to match the CURRENT id exactly. Append new ids here on
 	 * future releases; never remove old ones.
 	 */
-	const KNOWN_DROPIN_BUILD_IDS = array( self::DROPIN_BUILD_ID, 'bepluspb-1.1.13-20261014', 'bepluspb-1.1.13-20261013', 'bepluspb-1.1.13-20261008', 'bepluspb-1.1.12-20261007', 'bepluspb-1.1.12-20260930' );
+	const KNOWN_DROPIN_BUILD_IDS = array( self::DROPIN_BUILD_ID, 'bepluspb-1.3.6-20261130', 'bepluspb-1.2.0-20261112', 'bepluspb-1.1.13-20261014', 'bepluspb-1.1.13-20261013', 'bepluspb-1.1.13-20261008', 'bepluspb-1.1.12-20261007', 'bepluspb-1.1.12-20260930' );
 	private $content_dir;
 	private $source;
 	private $hooks;
@@ -212,7 +212,9 @@ class BEPLUSPB_Dropin_Workflow {
 		return array( 'success' => true, 'path' => $path, 'sha256' => $hash );
 	}
 	private function retain( $protect = null ) {
-		$f = glob( $this->backup_dir() . '/*.bak' ); if ( ! $f ) { return; }
+		$f = array(); $dir = $this->backup_dir(); // scandir, not glob(): the install path may contain glob metacharacters, and glob() would then match nothing.
+		foreach ( (array) @scandir( $dir ) as $name ) { if ( preg_match( '/\.bak$/D', $name ) && is_file( $dir . '/' . $name ) ) { $f[] = $dir . '/' . $name; } }
+		if ( ! $f ) { return; }
 		usort( $f, fn( $a, $b ) => filemtime( $b ) <=> filemtime( $a ) );
 		$kept = 0;
 		foreach ( $f as $p ) {
@@ -277,7 +279,7 @@ class BEPLUSPB_Dropin_Workflow {
 		try {
 			$p = $this->preflight( 'replace' ); if ( empty( $p['success'] ) ) { return $p; }
 			$t = $this->target(); $original_id = file_exists( $t ) ? $this->identity( $t ) : null; $original_hash = $original_id ? (string) hash_file( 'sha256', $t ) : null; $backup = null; $backup_hash = null; $backup_meta = null; $st = @stat( $t );
-			if ( file_exists( $t ) ) { $b = $this->backup_file( $t, 'foreign' ); if ( empty( $b['success'] ) || ! $this->same_identity( $t, $original_id ) ) { return $this->fail( 'Target changed before activation.' ); } $backup = $b['path']; $backup_hash = $b['sha256']; $backup_meta = json_decode( (string) @file_get_contents( $backup . '.json' ), true ); }
+			if ( file_exists( $t ) ) { $b = $this->backup_file( $t, 'foreign' ); if ( empty( $b['success'] ) ) { return $this->fail( isset( $b['message'] ) ? (string) $b['message'] : 'The backup of the existing drop-in could not be created.' ); } if ( ! $this->same_identity( $t, $original_id ) ) { return $this->fail( 'Target changed before activation.' ); } $backup = $b['path']; $backup_hash = $b['sha256']; $backup_meta = json_decode( (string) @file_get_contents( $backup . '.json' ), true ); }
 			$source_id = $this->identity( $this->source ); $bytes = @file_get_contents( $this->source );
 			if ( false === $bytes || ! $this->same_identity( $this->source, $source_id ) ) { return $this->fail( 'Bundled source changed during replacement.' ); }
 			$tmp = $this->write_temp( $bytes, '.bepluspb-new-' );

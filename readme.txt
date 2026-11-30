@@ -3,7 +3,7 @@ Contributors: bearsthemes, minhphamit
 Tags: performance, lazy load, cache, minify, optimization
 Requires at least: 5.0
 Tested up to: 7.1.1
-Stable tag: 1.3.5
+Stable tag: 1.3.6
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -119,6 +119,15 @@ The optional Page Cache Preload only requests your own site's pages.
 8. **Object Cache tab** — Redis/Memcached connection settings, persistent connections, and global cache groups.
 
 == Changelog ==
+
+= 1.3.6 =
+* Fix: the Object Cache drop-in no longer slows every page down when Redis or Memcached is unreachable. It now gives up after 1 second instead of waiting up to 60. Re-install the drop-in from the Object Cache tab to get the fix.
+* Fix: the `users` and `site-transient` cache groups can no longer be stored in Redis, whatever the saved lists say. This prevents the "incomplete object" fatal error on wp-admin.
+* Fix: the Cache switch, the quick-enable buttons and the Recommended Settings switches no longer turn off options that were on by default after an update.
+* Fix: uninstalling removes the Remove Unused CSS token files and cleans every site of a multisite network. A host that needs FTP credentials no longer makes the uninstall stop with a fatal error.
+* Fix: Browser Caching marks images and fonts as "immutable" only when the address carries a version number, and older Apache versions (before 2.4.7) no longer answer with a 500 error. Press Save on the Browser Caching option once to get the new rules.
+* Fix: replacing another plugin's object-cache drop-in shows the real reason when the backup fails.
+* Fix: the Object Cache drop-in opens one connection per request instead of two, and can replace a cached `false` value.
 
 = 1.3.5 =
 * New: Heartbeat control (Cleanup tab). Reduce how often WordPress pings admin-ajax.php, or switch the Heartbeat off, separately for the dashboard, the editors and the front end. The editors can only be slowed down, never switched off.
@@ -371,6 +380,9 @@ The optional Page Cache Preload only requests your own site's pages.
 * Uninstall script cleans up all options, rules, cache files, and post meta.
 
 == Upgrade Notice ==
+
+= 1.3.6 =
+Fixes for the Object Cache (connection timeout, `users` group) and for switches that reset default-on options. If you use Object Cache, open its tab and press Install Drop-in again to get the fixes. If you use Browser Caching, press Save once to refresh the rules.
 
 = 1.3.5 =
 Adds Heartbeat control, Resource Hints, Safe Testing, Recommended Settings levels and Cloudflare purge-by-page. Automatic Exclusions are on by default: scripts of WooCommerce, Elementor and a few other plugins are no longer delayed or deferred. Press "Purge ALL Cache" once after updating.
