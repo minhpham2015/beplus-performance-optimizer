@@ -215,6 +215,8 @@ class BEPLUSPB_Htaccess {
 			'  RewriteEngine On',
 			'  RewriteCond %{QUERY_STRING} (^|&)(ver|v|version)=[^&]',
 			'  RewriteRule \.(css|js)$ - [E=BEPLUSPB_VERSIONED:1]',
+			'  # A RewriteCond only applies to the ONE RewriteRule right after it, so it is repeated.',
+			'  RewriteCond %{QUERY_STRING} (^|&)(ver|v|version)=[^&]',
 			'  RewriteRule \.(ico|jpg|jpeg|png|gif|webp|avif|svg|woff|woff2|ttf|otf|eot)$ - [E=BEPLUSPB_VERSIONED:1]',
 			'</IfModule>',
 			'',

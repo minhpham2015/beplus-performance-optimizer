@@ -31,6 +31,7 @@ t_ok( false !== strpos( $rules, 'Header setIfEmpty Cache-Control "no-cache, must
 t_ok( false !== strpos( $rules, 'RewriteRule \.(css|js)$ - [E=BEPLUSPB_VERSIONED:1]' ) && false !== strpos( $rules, '(^|&)(ver|v|version)=' ), 'versioned CSS/JS detection present' );
 t_ok( false !== strpos( $rules, 'max-age=31536000, public, immutable" env=BEPLUSPB_VERSIONED' ) && false !== strpos( $rules, 'max-age=2592000, public" env=!BEPLUSPB_VERSIONED' ), 'immutable only for versioned CSS/JS, 30 days otherwise' );
 t_ok( 1 === preg_match( '/<FilesMatch "\\\\\.\(css\|js\)\$">(?:(?!<\/FilesMatch>).)*max-age=31536000, public, immutable" env=BEPLUSPB_VERSIONED/s', $rules ), 'css/js block uses env condition for immutable' );
+t_ok( preg_match_all( '/^\s*\'\s*RewriteRule /m', implode( "\n", array_map( static function ( $l ) { return "'" . $l; }, explode( "\n", $rules ) ) ) ) === preg_match_all( '/RewriteCond %\{QUERY_STRING\} \(\^\|&\)\(ver\|v\|version\)=/', $rules ), 'every versioned-flag RewriteRule has its own RewriteCond (a Cond covers only the next rule)' );
 t_ok( 1 === preg_match( '/<FilesMatch "[^"]*\\\\\.\(ico\|jpg[^"]*">(?:(?!<\/FilesMatch>).)*max-age=31536000, public" env=!BEPLUSPB_VERSIONED/s', $rules ), 'unversioned images/fonts are 1 year but NOT immutable' );
 t_ok( false !== strpos( $rules, '<IfVersion >= 2.4.7>' ) && 1 === preg_match( '/<IfVersion >= 2\.4\.7>(?:(?!<\/IfVersion>).)*setIfEmpty/s', $rules ), 'setIfEmpty only inside an Apache >= 2.4.7 guard' );
 foreach ( array( 'application/rss+xml', 'application/atom+xml', 'text/plain' ) as $type ) {
