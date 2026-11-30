@@ -4,7 +4,7 @@ File theo dõi tiến trình. Khi hỏi "làm tới đâu rồi", đọc file n�
 
 Trạng thái: `TODO` · `DOING` · `REVIEW` (code + test tự động xong, chờ smoke test trên WordPress thật) · `DONE` · `BLOCKED`
 
-Cập nhật lần cuối: 2026-11-30 · Phiên bản hiện tại: 1.3.5 trên `master` (nhánh `staging` đã merge vào `master`) · Nhánh mặc định: `master`
+Cập nhật lần cuối: 2026-11-30 · Phiên bản hiện tại: 1.3.6 trên nhánh `claude/jolly-mccarthy-fbz56p` (chưa merge vào `master`, `master` đang ở 1.3.5) · Nhánh mặc định: `master`
 
 > **Về tên mốc:** các mục #6–#10 và #13 ban đầu xếp vào 1.3.0/1.4.0 nhưng thực tế đã phát hành chung trong **1.3.5**. Tên mốc 1.3.0/1.4.0 chỉ còn là nhóm tính năng, không phải số phiên bản. Mốc 1.4.0 thật sẽ gồm #11, #12, #14, #15.
 >
@@ -137,6 +137,7 @@ Checklist giữ lại để chạy lại khi sửa Page Cache/Delay JS:
 | 2026-11-19 | Dashboard → Recommended Settings: công tắc Active/Inactive nằm ngay trong bảng "Exact changes before save" (chỉ các option mà plan và level cần đổi) lưu bằng AJAX (`handle_ajax_toggle_recommended`), vào 1.3.5. Test `test-recommended-toggles.php` (66), 5 đột biến đều bị bắt. Cần smoke test T1–T3 bên dưới. |
 | 2026-11-19 | Smoke test T1 phát hiện công tắc không gọi AJAX: nghi `admin.js?ver=1.3.5` bị cache (mọi bản dựng 1.3.5 cùng `ver`). Sửa: `bepluspb_asset_version()` (version + filemtime) cho admin.js/css/adminbar.js; công tắc render `disabled` và chỉ được JS mở khóa. Kiểm tra bằng Chromium + handler PHP thật (script mới chạy, script cũ giữ công tắc khóa). |
 | 2026-11-30 | Đối chiếu roadmap với repo: `master` đã ở 1.3.5 (`staging` đã merge), 70/70 test pass, #11/#12/#14/#15 chưa có code, #6–#10 và #13 vẫn `REVIEW` chờ smoke test. Cập nhật đầu file và tên mốc. |
+| 2026-11-30 | Review code và sửa: Redis timeout, nhóm `users`/`site-transient` luôn non-persistent, công tắc AJAX không còn reset option mặc định bật, uninstall (ucss, multisite, không dùng WP_Filesystem), `.htaccess` (immutable, setIfEmpty), nit drop-in. Tăng version 1.3.6, drop-in build `bepluspb-1.3.6-20261130b` (cần Install Drop-in lại). Cần smoke test: tắt Redis rồi tải trang, bật công tắc Recommended trên site nâng cấp từ 1.3.4, gỡ plugin trên multisite. |
 
 ## Việc còn lại từ review lần 3
 

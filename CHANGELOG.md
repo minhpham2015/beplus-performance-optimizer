@@ -6,6 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-11-30
+
 ### Fixed
 - **Object Cache drop-in no longer hangs the site when Redis/Memcached is unreachable.** The drop-in connected with no timeout, so a down or filtered host cost up to 60 s (`default_socket_timeout`) on every request. It now uses a 1 s connect timeout and a 2 s read timeout. New drop-in build `bepluspb-1.3.6-20261130b`; sites keep the old file until the admin reinstalls it from the Object Cache tab.
 - **`users` and `site-transient` can no longer be persisted.** They hold PHP objects that cannot survive `unserialize( allowed_classes => false )`. The drop-in and the config writer now always keep them non-persistent, even when an older saved option or the Non-Persistent Groups box says otherwise (this brought back the "incomplete object" fatal of 2026-09-16).
