@@ -16,7 +16,7 @@ defined( 'WPINC' ) || exit;
 
 /** Runtime identity used by the isolated post-install probe. */
 if ( ! defined( 'BEPLUSPB_DROPIN_BUILD_ID' ) ) {
-	define( 'BEPLUSPB_DROPIN_BUILD_ID', 'bepluspb-1.3.6-20261130' );
+	define( 'BEPLUSPB_DROPIN_BUILD_ID', 'bepluspb-1.3.6-20261130b' );
 }
 
 // ---------------------------------------------------------------------------
@@ -831,7 +831,8 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 		 * @return bool
 		 */
 		public function replace( $key, $data, $group = 'default', $expire = 0 ) {
-			if ( false === $this->get( $key, $group ) ) {
+			$this->get( $key, $group, false, $found );
+			if ( ! $found ) { // Not "=== false": a legitimately cached false value must still be replaceable.
 				return false;
 			}
 			return $this->set( $key, $data, $group, $expire );
@@ -947,6 +948,11 @@ if ( ! function_exists( 'wp_cache_init' ) ) {
 	 */
 	function wp_cache_init() {
 		global $wp_object_cache, $_bepluspb_oc_cfg;
+		// This file calls wp_cache_init() itself when it loads, and core calls it again right after:
+		// reuse the instance instead of opening (and authenticating) a second backend connection.
+		if ( $wp_object_cache instanceof WP_Object_Cache ) {
+			return;
+		}
 		$wp_object_cache = new WP_Object_Cache( $_bepluspb_oc_cfg );
 	}
 
