@@ -4,8 +4,12 @@ File theo dõi tiến trình. Khi hỏi "làm tới đâu rồi", đọc file n�
 
 Trạng thái: `TODO` · `DOING` · `REVIEW` (code + test tự động xong, chờ smoke test trên WordPress thật) · `DONE` · `BLOCKED`
 
-Cập nhật lần cuối: 2026-11-19 · Phiên bản hiện tại: 1.3.5 trên `staging` để test (`master` vẫn 1.3.4) · Nhánh mặc định: `master`
+Cập nhật lần cuối: 2026-11-30 · Phiên bản hiện tại: 1.3.5 trên `master` (nhánh `staging` đã merge vào `master`) · Nhánh mặc định: `master`
 
+> **Về tên mốc:** các mục #6–#10 và #13 ban đầu xếp vào 1.3.0/1.4.0 nhưng thực tế đã phát hành chung trong **1.3.5**. Tên mốc 1.3.0/1.4.0 chỉ còn là nhóm tính năng, không phải số phiên bản. Mốc 1.4.0 thật sẽ gồm #11, #12, #14, #15.
+>
+> **Chưa smoke test trên WordPress thật:** #6–#10 và #13 (trạng thái `REVIEW`, bộ test H1–H6, S1–S6, A1–A5, C1–C4, T1–T3 bên dưới). Chưa được chuyển sang `DONE` cho tới khi chạy xong. Đối chiếu repo 2026-11-30: 70/70 file `tests/test-*.php` pass; trạng thái CI trên GitHub chưa xác nhận.
+>
 > **Smoke test trên WordPress thật đã xong (2026-11-19):** Page Cache #1–#30, Delay JS #31–#32, Object Cache O1–O5 và các tính năng 1.3.x (Critical CSS Generator, Self-host Google Fonts, lazy load HTML, Priority Images) đều đạt. Việc tiếp theo: xác nhận CI xanh trên `master`, rồi #7–#10.
 
 ## 1.2.0 — Page cache (lỗ hổng lớn nhất) — code đã nằm trong 1.1.14, còn #4 để đóng mốc 1.2.0
@@ -17,7 +21,7 @@ Cập nhật lần cuối: 2026-11-19 · Phiên bản hiện tại: 1.3.5 trên 
 | 3 | Loại trừ cache an toàn | Logged-in, cookie giỏ hàng/WooCommerce/comment/password, query string, POST/AJAX/REST, Host lạ, `cache_exclude_pages`, meta box, `DONOTCACHEPAGE`. Mặc định tắt. | DONE |
 | 4 | Cache preload (WP-Cron) | `class-bepluspb-page-cache-preload.php`, option `page_cache_preload` (mặc định tắt). Danh sách URL lấy từ nội dung đã đăng của chính site (không gọi sitemap từ xa), chỉ gọi URL cùng host, không follow redirect, không cookie, dừng sau 5 lần lỗi liên tiếp, giới hạn 1 lượt chạy/10 phút (chống vòng lặp purge), tự warm lại sau mỗi TTL. TTL Page Cache tối đa 24 giờ. Test `test-page-cache-preload.php` (59 assertion). Đã smoke test trên WP thật (2026-11-19). | DONE |
 
-## 1.3.0 — Tải trang và dễ dùng
+## 1.3.0 — Tải trang và dễ dùng (nhóm tính năng; #6–#10 phát hành trong 1.3.5)
 
 | # | Tính năng | Ghi chú | Trạng thái |
 |---|---|---|---|
@@ -28,7 +32,7 @@ Cập nhật lần cuối: 2026-11-19 · Phiên bản hiện tại: 1.3.5 trên 
 | 9 | Chế độ kiểm tra an toàn (bật thử cho admin, `?bepluspb_off=1`) | Option `safe_mode_admins_only` (chỉ admin được tối ưu, khách thấy site gốc, Page Cache tạm dừng + xóa) và `?bepluspb_off=1` (một request không tối ưu, `nocache_headers`, page cache không phục vụ/lưu). Admin bar có "View without optimizations". Không bao phủ `.htaccess`, Object Cache, Cloudflare, Predictive Navigation, Heartbeat. Test `test-safe-testing.php`. Chưa smoke test trên WP thật. | REVIEW |
 | 10 | Tự exclude theo plugin/theme phổ biến | `BEPLUSPB_Compat`: danh sách tĩnh (WooCommerce, Elementor, Divi, Slider Revolution, Gravity Forms + script thanh toán/CAPTCHA), không gọi mạng, gộp vào mọi ô Exclude qua `bepluspb_exclude_list()`; có công tắc, nút Skip từng rule và bảng hiển thị trong tab Advanced. Test `test-compat-excludes.php` (135). Chưa smoke test trên WP thật. | REVIEW |
 
-## 1.4.0 — Mở rộng và hoàn thiện
+## 1.4.0 — Mở rộng và hoàn thiện (nhóm tính năng; #13 đã phát hành trong 1.3.5, còn lại chưa làm)
 
 | # | Tính năng | Ghi chú | Trạng thái |
 |---|---|---|---|
@@ -132,6 +136,7 @@ Checklist giữ lại để chạy lại khi sửa Page Cache/Delay JS:
 | 2026-11-19 | Tăng version 1.3.5 (header, `BEPLUSPB_VERSION`, readme Stable tag/Changelog/Upgrade Notice, CHANGELOG), merge vào `staging` để smoke test H/S/A/C. Chưa vào `master`/SVN. |
 | 2026-11-19 | Dashboard → Recommended Settings: công tắc Active/Inactive nằm ngay trong bảng "Exact changes before save" (chỉ các option mà plan và level cần đổi) lưu bằng AJAX (`handle_ajax_toggle_recommended`), vào 1.3.5. Test `test-recommended-toggles.php` (66), 5 đột biến đều bị bắt. Cần smoke test T1–T3 bên dưới. |
 | 2026-11-19 | Smoke test T1 phát hiện công tắc không gọi AJAX: nghi `admin.js?ver=1.3.5` bị cache (mọi bản dựng 1.3.5 cùng `ver`). Sửa: `bepluspb_asset_version()` (version + filemtime) cho admin.js/css/adminbar.js; công tắc render `disabled` và chỉ được JS mở khóa. Kiểm tra bằng Chromium + handler PHP thật (script mới chạy, script cũ giữ công tắc khóa). |
+| 2026-11-30 | Đối chiếu roadmap với repo: `master` đã ở 1.3.5 (`staging` đã merge), 70/70 test pass, #11/#12/#14/#15 chưa có code, #6–#10 và #13 vẫn `REVIEW` chờ smoke test. Cập nhật đầu file và tên mốc. |
 
 ## Việc còn lại từ review lần 3
 
