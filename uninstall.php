@@ -95,7 +95,13 @@ function bepluspb_uninstall_cache_dir( $dir ) {
 }
 
 if ( is_multisite() ) {
-	foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $bepluspb_site_id ) {
+	$bepluspb_site_ids = get_sites(
+		array(
+			'fields' => 'ids',
+			'number' => 0,
+		)
+	);
+	foreach ( $bepluspb_site_ids as $bepluspb_site_id ) {
 		switch_to_blog( (int) $bepluspb_site_id );
 		bepluspb_uninstall_current_site();
 		restore_current_blog();
@@ -157,4 +163,3 @@ if ( file_exists( $bepluspb_pc_class ) ) {
 		@rmdir( $bepluspb_pc_root ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- only succeeds when empty.
 	}
 }
-

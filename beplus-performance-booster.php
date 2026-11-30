@@ -232,7 +232,7 @@ add_action( 'update_option_' . BEPLUSPB_OPTIONS_KEY, 'bepluspb_flush_options_cac
  * Save the options row from a code path that is NOT the settings form (AJAX switches, quick-enable,
  * Recommended Settings).
  *
- * register_setting() puts sanitize_options() on update_option() for every request that fires admin_init,
+ * The Settings API puts sanitize_options() on update_option() for every request that fires admin_init,
  * which includes admin-ajax.php and admin-post.php. sanitize_options() treats a missing checkbox key as
  * "off", so a row saved by an older version (without the options added since) would silently lose every
  * default-on option the first time one switch is flipped. Merging the defaults first keeps them.
