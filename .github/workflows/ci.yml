@@ -180,6 +180,18 @@ jobs:
           coverage: none
           tools: wp-cli
 
+      - name: Ensure WP-CLI is installed (the setup-php download occasionally fails)
+        run: |
+          if ! command -v wp >/dev/null 2>&1; then
+            for attempt in 1 2 3 4 5; do
+              curl -fsSL --retry 3 --retry-delay 5 -o /tmp/wp-cli.phar https://github.com/wp-cli/wp-cli/releases/latest/download/wp-cli.phar && break
+              echo "WP-CLI download attempt $attempt failed" >&2
+              sleep 10
+            done
+            sudo install -m 0755 /tmp/wp-cli.phar /usr/local/bin/wp
+          fi
+          wp --info
+
       - name: Install WordPress 7.1.1 and activate plugin
         run: |
           wp core download --version=7.1.1 --path=/tmp/wordpress --skip-content
@@ -223,6 +235,18 @@ jobs:
           coverage: none
           extensions: redis
           tools: wp-cli
+
+      - name: Ensure WP-CLI is installed (the setup-php download occasionally fails)
+        run: |
+          if ! command -v wp >/dev/null 2>&1; then
+            for attempt in 1 2 3 4 5; do
+              curl -fsSL --retry 3 --retry-delay 5 -o /tmp/wp-cli.phar https://github.com/wp-cli/wp-cli/releases/latest/download/wp-cli.phar && break
+              echo "WP-CLI download attempt $attempt failed" >&2
+              sleep 10
+            done
+            sudo install -m 0755 /tmp/wp-cli.phar /usr/local/bin/wp
+          fi
+          wp --info
       - name: Install redis-tools (redis-cli for purge-boundary assertions)
         run: sudo apt-get update -y && sudo apt-get install -y redis-tools
       - name: Run throwaway WordPress foreign drop-in transaction coverage
@@ -268,6 +292,18 @@ jobs:
           coverage: none
           extensions: redis, mysqli
           tools: wp-cli
+
+      - name: Ensure WP-CLI is installed (the setup-php download occasionally fails)
+        run: |
+          if ! command -v wp >/dev/null 2>&1; then
+            for attempt in 1 2 3 4 5; do
+              curl -fsSL --retry 3 --retry-delay 5 -o /tmp/wp-cli.phar https://github.com/wp-cli/wp-cli/releases/latest/download/wp-cli.phar && break
+              echo "WP-CLI download attempt $attempt failed" >&2
+              sleep 10
+            done
+            sudo install -m 0755 /tmp/wp-cli.phar /usr/local/bin/wp
+          fi
+          wp --info
       - name: Install redis-tools
         run: sudo apt-get update -y && sudo apt-get install -y redis-tools
       - name: Run real-HTTP Minify/CDN/Object Cache integration
