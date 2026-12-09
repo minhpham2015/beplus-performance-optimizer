@@ -6,6 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.7] - 2026-12-09
+
 ### Fixed
 - **Critical CSS Generator no longer ends with "over the size limit and cannot be saved" on heavy sites.** When the merged CSS is above the limit it first drops embedded files (`data:` URIs of 1 KB or more) and the `@font-face` rules holding them, then all `@font-face`/`@keyframes`, and tells the administrator which step was taken. Stored limits and server-side validation are unchanged. Files: `assets/js/critical-css-generator.js`, strings in `trait-bepluspb-admin-ajax-critical-css.php`.
 - **Status tab no longer tells you to deactivate Elementor.** The "Another caching/minification plugin is active" warning listed every flagged plugin, including page builders (Elementor, Divi, Beaver Builder) that are only marked `info`. It now counts caching/minification plugins (`warn`) only; page builders still show in the plugin table with their note. Test: `tests/test-status-conflict-warning.php`.

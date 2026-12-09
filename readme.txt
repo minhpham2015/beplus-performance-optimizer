@@ -3,7 +3,7 @@ Contributors: bearsthemes, minhphamit
 Tags: performance, lazy load, cache, minify, optimization
 Requires at least: 5.0
 Tested up to: 7.1.1
-Stable tag: 1.3.6
+Stable tag: 1.3.7
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -119,6 +119,10 @@ The optional Page Cache Preload only requests your own site's pages.
 8. **Object Cache tab** — Redis/Memcached connection settings, persistent connections, and global cache groups.
 
 == Changelog ==
+
+= 1.3.7 =
+* Fix: the Status tab no longer says "Another caching/minification plugin is active" because of Elementor. Page builders (Elementor, Divi, Beaver Builder) are no longer counted as caching or minification plugins; only real ones (WP Rocket, W3 Total Cache, Autoptimize and similar) raise the warning.
+* Fix: the Critical CSS Generator no longer stops at "This is over the size limit and cannot be saved" on heavy sites. When the result is too large it leaves out embedded files (data: URIs) and the fonts and animations that go with them, and tells you what it left out. They still load with the full stylesheet.
 
 = 1.3.6 =
 * Fix: the Object Cache drop-in no longer slows every page down when Redis or Memcached is unreachable. It now gives up after 1 second instead of waiting up to 60. Re-install the drop-in from the Object Cache tab to get the fix.
@@ -380,6 +384,9 @@ The optional Page Cache Preload only requests your own site's pages.
 * Uninstall script cleans up all options, rules, cache files, and post meta.
 
 == Upgrade Notice ==
+
+= 1.3.7 =
+Status tab no longer flags Elementor as a conflicting plugin, and the Critical CSS Generator can save results that used to be over the size limit. No settings change needed.
 
 = 1.3.6 =
 Fixes for the Object Cache (connection timeout, `users` group) and for switches that reset default-on options. If you use Object Cache, open its tab and press Install Drop-in again to get the fixes. If you use Browser Caching, press Save once to refresh the rules.
