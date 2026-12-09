@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.14] - 2026-12-09
+
+### Fixed
+- **Cloudflare tab: "Request failed." hid the real error.** `cfAjax()` called `r.json()` and turned every failure (non-JSON answer: HTTP 403/500, WAF block, expired nonce `-1`, timeout page; or a network error) into the same text. It now reads the body as text, parses it, and on failure shows `HTTP <status>: <first 160 characters, tags stripped>` plus a hint for 403 / `-1`. `cfAjax()` also never returned its promise, so the Test Connection button's `.then()` (matched zone display, enabling the other buttons) threw instead of running; it now returns it. A token rejected by Cloudflare was never affected: that case already showed Cloudflare's own message.
+
 ## [1.3.13] - 2026-12-09
 
 ### Added
