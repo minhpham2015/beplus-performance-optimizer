@@ -57,7 +57,7 @@ foreach ( array( 'a{b:c' => 'unclosed', 'a{b:c}}' => 'extra close', '}a{b:c}' =>
 	t_ok( isset( $C::sanitize_css( $bad )['error'] ), "refused: $why" );
 }
 t_ok( isset( $C::sanitize_css( array( 'a{}' ) )['error'] ) && isset( $C::sanitize_css( null )['error'] ), 'non-string refused' );
-$big = str_repeat( '.x{color:red}', 13000 ); // ~169 KB
+$big = str_repeat( '.x{color:red}', 20000 ); // ~260 KB
 t_ok( strlen( $big ) > $C::MAX_BYTES && isset( $C::sanitize_css( $big )['error'] ), 'over the size limit refused' );
 t_ok( isset( $C::sanitize_css( str_repeat( 'a', $C::MAX_BYTES * 3 + 1 ) )['error'] ), 'absurd input refused before any processing' );
 t_ok( isset( $C::sanitize_css( "a{b:c}\0" )['css'] ) && false === strpos( $C::sanitize_css( "a{b:c}\0" )['css'], "\0" ), 'NUL bytes removed' );

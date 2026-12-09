@@ -32,8 +32,8 @@ class BEPLUSPB_Critical_CSS {
 	/** Option holding every entry. */
 	const OPTION = 'bepluspb_critical_css';
 
-	/** Largest CSS accepted per entry (bytes). Critical CSS is normally 10-40 KB. */
-	const MAX_BYTES = 150000;
+	/** Largest CSS accepted per entry (bytes). Critical CSS is normally 10-40 KB; page-builder sites (Elementor) reach 150-200 KB. */
+	const MAX_BYTES = 250000;
 
 	/** Most entries stored. */
 	const MAX_ENTRIES = 40;
@@ -265,7 +265,7 @@ class BEPLUSPB_Critical_CSS {
 			'updated' => time(),
 			'source'  => 'generated' === $source ? 'generated' : 'manual',
 		);
-		// Autoload off: up to MAX_ENTRIES x 150 KB must never be read on every request.
+		// Autoload off: up to MAX_ENTRIES x 250 KB must never be read on every request.
 		update_option( self::OPTION, $entries, false );
 		self::reset();
 		return array(

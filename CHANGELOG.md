@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.8] - 2026-12-09
+
+### Fixed
+- **Critical CSS size limit raised from 150 KB to 250 KB** (`BEPLUSPB_Critical_CSS::MAX_BYTES`). A real Elementor home page produced 155 KB of rules for the first screen even after the 1.3.7 trimming of embedded files, fonts and keyframes, so it still could not be saved. The 1.3.7 trimming stays as a fallback; the "large" warning stays at 60 KB. Worst case for the option row is now 40 entries x 250 KB; it is not autoloaded.
+
 ## [1.3.7] - 2026-12-09
 
 ### Fixed

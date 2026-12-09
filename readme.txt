@@ -3,7 +3,7 @@ Contributors: bearsthemes, minhphamit
 Tags: performance, lazy load, cache, minify, optimization
 Requires at least: 5.0
 Tested up to: 7.1.1
-Stable tag: 1.3.7
+Stable tag: 1.3.8
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -119,6 +119,9 @@ The optional Page Cache Preload only requests your own site's pages.
 8. **Object Cache tab** — Redis/Memcached connection settings, persistent connections, and global cache groups.
 
 == Changelog ==
+
+= 1.3.8 =
+* Fix: the Critical CSS Generator now saves results up to 250 KB (the limit was 150 KB, too small for Elementor sites, where the CSS of the first screen alone can be about 160 KB).
 
 = 1.3.7 =
 * Fix: the Status tab no longer says "Another caching/minification plugin is active" because of Elementor. Page builders (Elementor, Divi, Beaver Builder) are no longer counted as caching or minification plugins; only real ones (WP Rocket, W3 Total Cache, Autoptimize and similar) raise the warning.
@@ -384,6 +387,9 @@ The optional Page Cache Preload only requests your own site's pages.
 * Uninstall script cleans up all options, rules, cache files, and post meta.
 
 == Upgrade Notice ==
+
+= 1.3.8 =
+Critical CSS can now be saved up to 250 KB. No settings change needed.
 
 = 1.3.7 =
 Status tab no longer flags Elementor as a conflicting plugin, and the Critical CSS Generator can save results that used to be over the size limit. No settings change needed.
