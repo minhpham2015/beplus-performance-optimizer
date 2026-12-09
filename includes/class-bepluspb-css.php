@@ -225,12 +225,12 @@ class BEPLUSPB_CSS {
 	 *
 	 * It runs at the `load` event (when the page is already complete), after the first user input if that
 	 * comes sooner (so nobody scrolls into unstyled content), and never later than the `load` event plus
-	 * a browser-idle moment. Without JavaScript the `<noscript>` copy of every link applies.
+	 * a browser-idle moment. It opts out of Delay JS and other optimisers (it is what loads the CSS). Without JavaScript the `<noscript>` copy of every link applies.
 	 *
 	 * @return string
 	 */
 	public static function loader() {
-		return "\n<script id=\"bepluspb-late-css-loader\">(function(){var d=0;function g(){if(d)return;d=1;var l=document.querySelectorAll('link[data-bpb-late]');for(var i=0;i<l.length;i++){l[i].rel='stylesheet';l[i].removeAttribute('data-bpb-late');}}"
+		return "\n<script id=\"bepluspb-late-css-loader\" data-no-optimize=\"1\" data-cfasync=\"false\">(function(){var d=0;function g(){if(d)return;d=1;var l=document.querySelectorAll('link[data-bpb-late]');for(var i=0;i<l.length;i++){l[i].rel='stylesheet';l[i].removeAttribute('data-bpb-late');}}"
 			. "function r(){if(window.requestIdleCallback){requestIdleCallback(g,{timeout:1500});}else{setTimeout(g,50);}}"
 			. "['pointerdown','keydown','touchstart','scroll','wheel'].forEach(function(e){window.addEventListener(e,g,{once:true,passive:true});});"
 			. "if(document.readyState==='complete'){r();}else{window.addEventListener('load',r);}})();</script>\n";

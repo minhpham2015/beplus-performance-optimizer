@@ -64,6 +64,8 @@ t_ok( 1 === preg_match( '/<link rel="bpb-late-css" data-bpb-late="1"[^>]*id=\'th
 t_ok( 2 === substr_count( $out, '<noscript><link rel=\'stylesheet\'' ), 'after-load: every link keeps its no-JS fallback' );
 t_ok( 1 === substr_count( $out, 'id="bepluspb-late-css-loader"' ) && false !== strpos( $out, "addEventListener('load'" ), 'after-load: one loader script, bound to load' );
 t_ok( 0 === strpos( $out, '<style id="bepluspb-critical-css">' ), 'after-load: critical CSS still first' );
+t_ok( 1 === preg_match( '/<script id="bepluspb-late-css-loader"[^>]*data-no-optimize=/', $out ) && false !== strpos( BEPLUSPB_CSS::loader(), 'data-cfasync="false"' ), 'after-load: the loader opts out of Delay JS / other optimisers' );
+
 $out = run_head( $head );
 t_ok( false === strpos( $out, 'bpb-late' ) && false === strpos( $out, 'bepluspb-late-css-loader' ), 'option off: unchanged preload swap, no loader' );
 $out = run_head( $head, array( 'critical_css_after_load' => 1, 'critical_css_enabled' => 0 ) );
