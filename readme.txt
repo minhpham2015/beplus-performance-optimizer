@@ -123,6 +123,7 @@ The optional Page Cache Preload only requests your own site's pages.
 = 1.3.7 =
 * Fix: Delay JS (Simple and Advanced) broke sliders, menus, product grids and popups on Elementor and XStore pages ("Marionette is not defined", "elementorFrontendConfig is not defined", "React is not defined", "unsupported pseudo: focusable"). A script that runs at once now takes the libraries it needs, and in Advanced mode its inline data and translations, with it. Elementor's library folders are part of its Automatic Exclusions.
 * New: Critical CSS option "Load the rest after the page has loaded" (off by default): the deferred stylesheets are fetched after the load event instead of competing with the first image.
+* New: when another plugin already owns advanced-cache.php, the Cache Files and Status tabs now tell you which plugin it is.
 * New: XStore (theme and XStore Core) is part of Automatic Exclusions (Advanced tab).
 * Change: Delay JS (Advanced) now delays Elementor and XStore scripts as well (it replays every script in its original order, so they no longer have to be kept out). Delay JS (Simple), Defer and Minify still keep them out.
 * Fix: Critical CSS Generator could not save the result on heavy pages ("This is over the size limit"), or said "Saved" without storing anything on sites whose database alters special characters. The limit is now 250 KB, when the result is still too large embedded files and fonts are left out (and you are told), the saved CSS is plain ASCII, and a save that the database does not keep is reported instead of shown as saved.

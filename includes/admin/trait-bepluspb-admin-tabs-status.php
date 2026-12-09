@@ -683,6 +683,21 @@ trait BEPLUSPB_Admin_Tabs_Status {
 			);
 		}
 
+		// A foreign page-cache drop-in: say who owns it (two page caches can serve stale pages).
+		if ( class_exists( 'BEPLUSPB_Page_Cache' ) && BEPLUSPB_Page_Cache::is_enabled() && file_exists( BEPLUSPB_Page_Cache::dropin_file() ) && ! BEPLUSPB_Page_Cache::is_our_dropin( BEPLUSPB_Page_Cache::dropin_file() ) ) {
+			$owner      = BEPLUSPB_Page_Cache::foreign_dropin_owner();
+			$warnings[] = array(
+				'title'  => __( 'Another page-cache plugin owns advanced-cache.php', 'beplus-performance-booster' ),
+				'detail' => ( '' !== $owner
+					? sprintf(
+						/* translators: %s: plugin name */
+						__( 'wp-content/advanced-cache.php belongs to %s. Beplus serves cached pages from the plugin instead (slightly slower), and two page caches can serve stale pages after an edit. Keep only one page-cache plugin: deactivate that one to use Beplus\'s faster drop-in, or turn off Beplus Page Cache.', 'beplus-performance-booster' ),
+						'<em>' . esc_html( $owner ) . '</em>'
+					)
+					: __( 'wp-content/advanced-cache.php was written by another plugin (not recognised: check your active page-cache or host-cache plugins). Beplus serves cached pages from the plugin instead (slightly slower), and two page caches can serve stale pages after an edit. Keep only one page-cache plugin.', 'beplus-performance-booster' ) ),
+			);
+		}
+
 		// =====================================================================
 		// Suggestions — recommended features not yet enabled
 		// =====================================================================

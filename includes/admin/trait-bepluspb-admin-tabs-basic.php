@@ -359,6 +359,18 @@ else :
 						<p class="description">
 								<?php if ( 'foreign' === $status['dropin'] ) : ?>
 									<?php esc_html_e( 'Another plugin already owns wp-content/advanced-cache.php, so Beplus serves cached pages from the plugin instead. Remove the other page-cache plugin to use the faster drop-in.', 'beplus-performance-booster' ); ?>
+									<?php
+									$bepluspb_owner = BEPLUSPB_Page_Cache::foreign_dropin_owner();
+									if ( '' !== $bepluspb_owner ) {
+										echo '<br><strong>' . esc_html(
+											sprintf(
+												/* translators: %s: name of the plugin that owns advanced-cache.php. */
+												__( 'Detected owner: %s.', 'beplus-performance-booster' ),
+												$bepluspb_owner
+											)
+										) . '</strong>';
+									}
+									?>
 								<?php else : ?>
 									<?php esc_html_e( 'For the fastest delivery, add this line to wp-config.php above the "That\'s all, stop editing!" comment. Beplus never edits wp-config.php for you:', 'beplus-performance-booster' ); ?>
 									<br><code>define( 'WP_CACHE', true );</code>
