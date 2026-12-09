@@ -69,6 +69,7 @@ function bepluspb_default_options() {
 		'js_delay_rdelay'                    => 0,           // ms to wait after above-fold images load (advanced mode).
 		'js_defer'                           => 0,
 		'js_exclude'                         => '',
+		'js_ignore_optout'                   => '', // Keywords: delay matching scripts even if they carry data-cfasync="false", data-no-optimize... (e.g. gtm.start).
 
 		// --- CSS Optimization ---
 		'css_minify'                         => 0,

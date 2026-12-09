@@ -72,6 +72,9 @@ checking whether it would break the SVN slug binding).
   (Simple) replays `DOMContentLoaded`/`load` listeners for scripts that run after the page loaded (Contact Form 7
   needs it). `delay-advanced.js` is derived from WP Meteor (GPLv3+): keep its attribution if you touch it.
   Browser tests: `docs/delay-js-browser-test.js`.
+  Opt-out attributes (`has_opt_out_attr()`) can be overridden per keyword by the administrator (`js_ignore_optout`,
+  `ignores_opt_out()`); the built-in list and Exclude JS Files still win, and Advanced Pass 1 must tag the inline script
+  (`FORCE_DELAY_ATTR`) because Pass 2 does not see its code.
   Delay JS exclusion rules (both modes, `BEPLUSPB_JS`): a script that runs at once (administrator's Exclude JS box,
   Automatic Exclusions, built-in list) must take everything it needs with it, or it throws "X is not defined":
   Simple mode leaves the recursive dependencies of such a script alone (`dependencies_of_undelayed_scripts()`);

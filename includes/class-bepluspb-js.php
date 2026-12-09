@@ -21,6 +21,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class BEPLUSPB_JS {
 
+	/** Set by the advanced rewrite on an opted-out inline script that the "Delay even if the script opts out" keywords select. */
+	const FORCE_DELAY_ATTR = 'data-bepluspb-force-delay';
+
 	/**
 	 * The ob_get_level() value recorded immediately before advanced mode's
 	 * ob_start() call.
@@ -269,14 +272,49 @@ class BEPLUSPB_JS {
 	 * Whether a <script> tag carries one of the conventional "do not optimise" attributes that other
 	 * performance plugins use (WP Rocket, Autoptimize, Cloudflare, WP Meteor, SG Optimizer...).
 	 *
-	 * @param  string $tag Opening <script ...> tag.
+	 * @param  string $tag     Opening <script ...> tag.
+	 * @param  string $content Inline code, for the "ignore opt-out" keywords (optional).
 	 * @return bool
 	 */
-	public static function has_opt_out_attr( $tag ) {
-		return 1 === preg_match(
+	public static function has_opt_out_attr( $tag, $content = '' ) {
+		$has = 1 === preg_match(
 			'/\s(?:(?:data-no-optimize|data-no-defer|data-no-delay|data-pagespeed-no-defer|data-wpmeteor-nooptimize|nowprocket)(?=[\s=>\/])|data-cfasync\s*=\s*["\']?false\b)/i',
 			(string) $tag
 		);
+		if ( ! $has ) {
+			return false;
+		}
+		// Pass 1 of the advanced rewrite saw the inline code and decided to delay this script anyway.
+		if ( false !== strpos( (string) $tag, self::FORCE_DELAY_ATTR ) ) {
+			return false;
+		}
+		return ! self::ignores_opt_out( $tag, $content );
+	}
+
+	/**
+	 * Whether the administrator asked Delay JS to ignore the opt-out attributes of this script
+	 * ("Delay these scripts even if they ask not to be optimised": keywords matched against the tag and,
+	 * for inline scripts, the code). The built-in never-delay list and the Exclude JS box still apply.
+	 *
+	 * @param  string $tag     Opening <script ...> tag.
+	 * @param  string $content Inline code ('' for an external script).
+	 * @return bool
+	 */
+	public static function ignores_opt_out( $tag, $content = '' ) {
+		if ( ! function_exists( 'bepluspb_get_options' ) ) {
+			return false;
+		}
+		$opts = bepluspb_get_options();
+		if ( empty( $opts['js_ignore_optout'] ) ) {
+			return false;
+		}
+		$haystack = (string) $tag . "\n" . (string) $content;
+		foreach ( bepluspb_parse_exclude_list( $opts['js_ignore_optout'] ) as $keyword ) {
+			if ( '' !== $keyword && false !== stripos( $haystack, $keyword ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// =========================================================================
@@ -761,7 +799,11 @@ class BEPLUSPB_JS {
 				}
 
 				// Conventional opt-out attributes and the built-in never-delay list.
-				if ( ! $is_nooptimize && ( self::has_opt_out_attr( $tag_str ) || self::is_builtin_excluded( $content ) ) ) {
+				if ( ! $is_nooptimize && ! $has_src && self::ignores_opt_out( $tag_str, $content ) && preg_match( '/\sdata-(?:no-optimize|no-defer|no-delay|pagespeed-no-defer|wpmeteor-nooptimize|cfasync)\b|\snowprocket\b/i', $tag_str ) && ! self::is_builtin_excluded( $content ) ) {
+					// Keep the keyword decision for Pass 2, which no longer sees the inline code.
+					$tag_str = preg_replace( '/^<script/i', '<script ' . self::FORCE_DELAY_ATTR . '="1"', $tag_str );
+				}
+				if ( ! $is_nooptimize && ( self::has_opt_out_attr( $tag_str, $content ) || self::is_builtin_excluded( $content ) ) ) {
 					$tag_str       = preg_replace( '/^<script/i', '<script data-bepluspb-nooptimize="true"', $tag_str );
 					$is_nooptimize = true;
 				}

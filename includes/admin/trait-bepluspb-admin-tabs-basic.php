@@ -691,6 +691,24 @@ else :
 					</div>
 				</div>
 
+				<!-- Ignore opt-out attributes -->
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_js_delay" data-bpb-hint="Has no effect until “Delay JS” is on.">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_js_ignore_optout"><?php esc_html_e( 'Delay even if the script opts out', 'beplus-performance-booster' ); ?></label>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'One keyword per line.', 'beplus-performance-booster' ); ?></p>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<textarea id="bepluspb_js_ignore_optout"
+							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[js_ignore_optout]"
+							rows="3" class="large-text code"><?php echo esc_textarea( $opts['js_ignore_optout'] ); ?></textarea>
+						<p class="description">
+							<?php esc_html_e( 'Some plugins (Google Tag Manager for WordPress, PixelYourSite…) mark their scripts data-cfasync="false" or data-no-optimize, which makes Delay JS leave them alone. A script whose tag or code contains one of these keywords is delayed anyway.', 'beplus-performance-booster' ); ?><br>
+							<?php esc_html_e( 'Example: gtm.start, dataLayer, pysOptions', 'beplus-performance-booster' ); ?><br>
+							<?php esc_html_e( 'Warning: delaying tracking scripts delays or loses analytics and ad-pixel hits from short visits. The built-in never-delay list (consent banners…) and "Exclude JS Files" still win.', 'beplus-performance-booster' ); ?>
+						</p>
+					</div>
+				</div>
+
 				<!-- Remove JS Handles -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">

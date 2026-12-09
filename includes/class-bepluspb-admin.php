@@ -314,6 +314,9 @@ class BEPLUSPB_Admin {
 		$sanitized['js_exclude'] = isset( $input['js_exclude'] )
 			? sanitize_textarea_field( $input['js_exclude'] )
 			: '';
+		$sanitized['js_ignore_optout'] = isset( $input['js_ignore_optout'] )
+			? sanitize_textarea_field( $input['js_ignore_optout'] )
+			: '';
 
 		// ---- Cloudflare API Token. Zone id/name are NOT sanitized from this
 		// form — they are only ever written by the "Test Connection" AJAX
