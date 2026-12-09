@@ -751,7 +751,7 @@ else :
 							<input type="checkbox" id="bepluspb_css_minify"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_minify]" value="1"
 								<?php checked( $opts['css_minify'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Strip whitespace and comments from inline &lt;style&gt; blocks in &lt;head&gt;. License comments (/*! … */) are preserved.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Strip whitespace and comments from inline &lt;style&gt; blocks in &lt;head&gt;. License comments (/*! … */) are preserved. Your saved Critical CSS is never changed by this.', 'beplus-performance-booster' ); ?></span>
 						</label>
 					</div>
 				</div>
@@ -768,7 +768,7 @@ else :
 								<?php checked( $opts['css_non_blocking'], 1 ); ?>>
 							<span class="bepluspb-check-text"><?php esc_html_e( 'Convert stylesheet links to preload + onload swap so they do not block rendering. A &lt;noscript&gt; fallback is included.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'The active theme\'s main stylesheet, print/conditional-media stylesheets and links that already load asynchronously are kept as normal links automatically; the feature switches itself off when a Content-Security-Policy blocks inline event handlers. If you still see a flash of unstyled content (FOUC), add that stylesheet to "Exclude CSS Files". Pages that have saved Critical CSS are handled by that feature even when this switch is off.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Without Critical CSS this can flash unstyled content, so it is best used together with Critical CSS (below). Kept as normal (blocking) links automatically: the active theme\'s main stylesheet, page-builder and WooCommerce stylesheets (see "Automatic Exclusions" on the Advanced tab), print/conditional-media stylesheets and links that already load asynchronously. It switches itself off when a Content-Security-Policy blocks inline event handlers. If you still see a flash of unstyled content (FOUC), add that stylesheet to "Exclude CSS Files". Pages that have saved Critical CSS are handled by the Critical CSS feature even when this switch is off, and there the theme\'s and Elementor\'s stylesheets are deferred too.', 'beplus-performance-booster' ); ?></p>
 					</div>
 				</div>
 
@@ -784,7 +784,7 @@ else :
 								<?php checked( $opts['css_inline_all'], 1 ); ?>>
 							<span class="bepluspb-check-text"><?php esc_html_e( 'Read every local enqueued stylesheet and output its (minified) content as an inline &lt;style&gt; block. Eliminates render-blocking HTTP requests. External CDN stylesheets are kept as links.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'Tip: Use "Exclude CSS Files" to keep large stylesheets as external links.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Tip: Use "Exclude CSS Files" to keep large stylesheets as external links. Not compatible with Critical CSS: while this is on, Critical CSS is not printed.', 'beplus-performance-booster' ); ?></p>
 					</div>
 				</div>
 
@@ -798,7 +798,7 @@ else :
 							<input type="checkbox" id="bepluspb_css_inline_skip_elementor"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_inline_skip_elementor]" value="1"
 								<?php checked( $opts['css_inline_skip_elementor'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Do not inline Elementor stylesheets (Inline All CSS only).', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Do not inline Elementor stylesheets. Only has an effect while "Inline All CSS" is on.', 'beplus-performance-booster' ); ?></span>
 						</label>
 						<p class="description"><?php esc_html_e( 'Elementor generates, caches and optimises its own CSS (Settings → Performance in Elementor). Inlining its large shared files would repeat them in every page\'s HTML. Other features (Minify, Remove Unused CSS, Non-Render-Blocking) are not affected.', 'beplus-performance-booster' ); ?></p>
 					</div>
@@ -815,7 +815,7 @@ else :
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_exclude]"
 							rows="4" class="large-text code"><?php echo esc_textarea( $opts['css_exclude'] ); ?></textarea>
 						<p class="description">
-							<?php esc_html_e( 'Stylesheets whose href contains any of these strings are excluded from Non-Blocking, Inline All, Minify CSS Files, and Remove Unused CSS.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Stylesheets whose href contains any of these strings are left alone by Non-Render-Blocking CSS, Critical CSS deferral, Inline All CSS, Minify CSS Files and Remove Unused CSS. This list always wins: it also applies to stylesheets that Automatic Exclusions would otherwise release (Elementor on pages with Critical CSS).', 'beplus-performance-booster' ); ?>
 						</p>
 					</div>
 				</div>
@@ -1137,7 +1137,7 @@ else :
 		<div class="bepluspb-card" id="bepluspb-ccss-card" data-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>">
 			<div class="bepluspb-card-header">
 				<h2><?php esc_html_e( 'Critical CSS', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'The CSS the first screen needs, printed in the page head so it can be drawn at once while the full stylesheets load afterwards. Removes the render-blocking CSS warning without a flash of unstyled content.', 'beplus-performance-booster' ); ?></p>
+				<p><?php esc_html_e( 'The CSS the first screen needs, printed in the page head so it can be drawn at once while the full stylesheets load afterwards. Reduces the render-blocking CSS warning; content below the first screen is styled as soon as the full stylesheets arrive.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
@@ -1150,13 +1150,17 @@ else :
 							<input type="checkbox" id="bepluspb_critical_css_enabled"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[critical_css_enabled]" value="1"
 								<?php checked( $opts['critical_css_enabled'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'On pages that have saved Critical CSS, print it in the head and defer every stylesheet, the theme\'s included.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'On pages that have saved Critical CSS, print it in the head and load the full stylesheets without blocking the first paint (the theme\'s and Elementor\'s included).', 'beplus-performance-booster' ); ?></span>
 						</label>
 						<p class="description">
-							<?php esc_html_e( 'Works on its own, without "Non-Render-Blocking CSS". Pages of a type without an entry (and no Default entry) are untouched. It is not used with "Inline All CSS", nor when a Content-Security-Policy forbids inline styles. Right-to-left pages use their own entries.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Works on its own, without "Non-Render-Blocking CSS". Pages of a type without an entry (and no Default entry) are untouched. Stylesheets listed in "Exclude CSS Files", print/conditional-media stylesheets and ones that already load asynchronously stay as they are. It is not used with "Inline All CSS", nor when a Content-Security-Policy forbids inline styles. Right-to-left pages use their own entries.', 'beplus-performance-booster' ); ?>
 						</p>
 					</div>
 				</div>
+
+				<?php if ( ! empty( $opts['critical_css_enabled'] ) && ! empty( $opts['css_inline_all'] ) ) : ?>
+				<p class="bepluspb-warn"><?php esc_html_e( 'Critical CSS is switched on but is not being printed, because "Inline All CSS" is also on. Turn off "Inline All CSS" to use Critical CSS.', 'beplus-performance-booster' ); ?></p>
+				<?php endif; ?>
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
@@ -1170,7 +1174,7 @@ else :
 							<span class="bepluspb-check-text"><?php esc_html_e( 'Fetch the deferred stylesheets only once the page has finished loading, so they do not compete with the first image (LCP) for bandwidth.', 'beplus-performance-booster' ); ?></span>
 						</label>
 						<p class="description">
-							<?php esc_html_e( 'They are applied at the load event (or at the first scroll, click or key press, if that comes sooner), and always by a no-JavaScript fallback. Content below the first screen may appear unstyled for a moment on slow connections, so compare LCP and layout shift before and after. Only applies to pages that print Critical CSS.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'They are applied at the load event (or at the first scroll, click or key press, if that comes sooner), and always by a no-JavaScript fallback. Content below the first screen may appear unstyled for a moment on slow connections, so compare LCP and layout shift before and after. Needs "Use Critical CSS" above, and only applies to pages that print Critical CSS.', 'beplus-performance-booster' ); ?>
 						</p>
 					</div>
 				</div>
