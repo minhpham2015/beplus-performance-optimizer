@@ -4,11 +4,11 @@ Progress-tracking file. When asked "how far along are we?", read this file and u
 
 Status: `TODO` · `DOING` · `REVIEW` (code + automated tests done, waiting for a smoke test on real WordPress) · `DONE` · `BLOCKED`
 
-Last updated: 2026-11-30 · Current version: 1.3.6 on branch `claude/jolly-mccarthy-fbz56p` (not yet merged into `master`; `master` is at 1.3.5) · Default branch: `master`
+Last updated: 2026-12-09 · Current version: 1.3.6, already merged into `master` (via `staging`) · Default branch: `master`
 
 > **About milestone names:** items #6–#10 and #13 were originally planned for 1.3.0/1.4.0 but actually shipped together in **1.3.5**. The 1.3.0/1.4.0 names are now just feature groups, not version numbers. The real 1.4.0 milestone will contain #11, #12, #14, #15.
 >
-> **Not yet smoke-tested on real WordPress:** #6–#10 and #13 (status `REVIEW`, test suites H1–H6, S1–S6, A1–A5, C1–C4, T1–T3 below). They stay out of `DONE` until those runs are finished. Repo check 2026-11-30: 70/70 `tests/test-*.php` files pass; GitHub CI status not confirmed.
+> **Not yet smoke-tested on real WordPress:** #6–#10 and #13 (status `REVIEW`, test suites H1–H6, S1–S6, A1–A5, C1–C4, T1–T3 below). They stay out of `DONE` until those runs are finished. Repo check 2026-11-30: 70/70 `tests/test-*.php` files passed; 2026-12-09: the repo now has 72 test files (not re-run), GitHub CI status still not confirmed.
 >
 > **Smoke tests on real WordPress finished (2026-11-19):** Page Cache #1–#30, Delay JS #31–#32, Object Cache O1–O5 and the 1.3.x features (Critical CSS Generator, Self-host Google Fonts, HTML lazy load, Priority Images) all passed. Next: confirm CI is green on `master`, then #7–#10.
 
@@ -138,6 +138,7 @@ Checklist kept so it can be re-run when Page Cache/Delay JS is changed:
 | 2026-11-19 | Smoke test T1 found the switch not calling AJAX: suspected `admin.js?ver=1.3.5` was cached (every 1.3.5 build had the same `ver`). Fix: `bepluspb_asset_version()` (version + filemtime) for admin.js/css/adminbar.js; the switch renders `disabled` and is only unlocked by JS. Verified with Chromium + the real PHP handler (the new script runs, the old script keeps the switch locked). |
 | 2026-11-30 | Compared the roadmap with the repo: `master` is already at 1.3.5 (`staging` merged), 70/70 tests pass, #11/#12/#14/#15 have no code, #6–#10 and #13 are still `REVIEW` awaiting smoke tests. Updated the top of the file and the milestone names. |
 | 2026-11-30 | Code review and fixes: Redis timeout, `users`/`site-transient` groups always non-persistent, the AJAX switch no longer resets default-on options, uninstall (ucss, multisite, no WP_Filesystem), `.htaccess` (immutable, setIfEmpty), drop-in nits. Bumped version to 1.3.6, drop-in build `bepluspb-1.3.6-20261130b` (Install Drop-in again needed). Smoke tests needed: turn off Redis then load a page, turn on the Recommended switch on a site upgraded from 1.3.4, uninstall the plugin on multisite. |
+| 2026-12-09 | Progress review (no code changes since 1.3.6): 5 items `DONE` (#1–#5), 6 `REVIEW` (#6–#10, #13), 4 `TODO` (#11, #12, #14, #15). Synced the header: 1.3.6 is in `master`. Open: confirm CI green on `master`, run smoke tests H/S/A/T (+ the three 1.3.6 checks), C1–C4 when a real Cloudflare zone is available. Suggested next: #15, #14, #12, then #11 last. |
 
 ## Remaining items from the third review
 
