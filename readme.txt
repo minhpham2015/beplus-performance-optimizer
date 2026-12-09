@@ -127,6 +127,7 @@ The optional Page Cache Preload only requests your own site's pages.
 * Fix: Critical CSS Generator could not save the result on heavy pages ("This is over the size limit"), or said "Saved" without storing anything on sites whose database alters special characters. The limit is now 250 KB, when the result is still too large embedded files and fonts are left out (and you are told), the saved CSS is plain ASCII, and a save that the database does not keep is reported instead of shown as saved.
 * Fix: the Cloudflare tab. Every button said "Request failed" after a successful answer because of a script error, and Test Connection did not keep the zone it found, so "Purge Cloudflare Now" said "No Cloudflare zone configured". Real errors now show the HTTP code and the start of the answer.
 * Fix: Cloudflare Development Mode "Check Status" now says whether it is ON or OFF instead of showing a dash.
+* Change: on a page with Critical CSS, Elementor's stylesheets no longer block rendering (they load right after the first paint). Pages without Critical CSS are unchanged.
 * Fix: the Status tab no longer says "Another caching/minification plugin is active" because of Elementor, Divi or Beaver Builder; only real caching and minification plugins raise it.
 
 = 1.3.6 =

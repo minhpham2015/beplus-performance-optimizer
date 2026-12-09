@@ -215,6 +215,8 @@ class BEPLUSPB_Compat {
 	 * @param string $kind    js|css|pages.
 	 * @param string $context Optional. 'delay_advanced': Delay JS (Advanced) replays every script in order, so the
 	 *                        rules marked `replay` (page builders) do not have to be kept out of it.
+	 *                        'critical_css' (kind css): the page has critical CSS covering the first paint, so the
+	 *                        page builders' stylesheets (`replay` rules) may be deferred like any other.
 	 * @return array
 	 */
 	public static function automatic( $opts, $kind, $context = '' ) {
@@ -223,7 +225,7 @@ class BEPLUSPB_Compat {
 		}
 		$out = array();
 		foreach ( self::active_rules( $opts ) as $rule ) {
-			if ( 'delay_advanced' === $context && 'js' === $kind && ! empty( $rule['replay'] ) ) {
+			if ( ( ( 'delay_advanced' === $context && 'js' === $kind ) || ( 'critical_css' === $context && 'css' === $kind ) ) && ! empty( $rule['replay'] ) ) {
 				continue;
 			}
 			$list = isset( $rule[ $kind ] ) ? $rule[ $kind ] : array();

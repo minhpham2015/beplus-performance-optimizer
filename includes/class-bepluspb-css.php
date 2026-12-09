@@ -97,7 +97,8 @@ class BEPLUSPB_CSS {
 		if ( empty( $opts['css_non_blocking'] ) && ( empty( $opts['critical_css_enabled'] ) || '' === BEPLUSPB_Critical_CSS::css_for_request() ) ) {
 			return $tag; // Critical CSS only: pages without an entry stay untouched.
 		}
-		return BEPLUSPB_Utils::guard_transform( self::make_non_blocking( $tag, bepluspb_exclude_list( $opts, 'css' ), true ), $tag );
+		$context = ( ! empty( $opts['critical_css_enabled'] ) && '' !== BEPLUSPB_Critical_CSS::css_for_request() ) ? 'critical_css' : '';
+		return BEPLUSPB_Utils::guard_transform( self::make_non_blocking( $tag, bepluspb_exclude_list( $opts, 'css', $context ), true ), $tag );
 	}
 
 	// -------------------------------------------------------------------------
@@ -193,8 +194,8 @@ class BEPLUSPB_CSS {
 		// Critical CSS is independent of the Non-Render-Blocking switch: a page with an entry defers everything.
 		$critical = self::critical_css_for( $opts, $html );
 		if ( '' !== $critical || $opts['css_non_blocking'] ) {
-			$exclude = bepluspb_exclude_list( $opts, 'css' );
-			// With critical CSS the first paint no longer needs the theme's stylesheet, so it may be deferred too.
+			// With critical CSS the first paint no longer needs the theme's or the page builder's stylesheets, so they may be deferred too.
+			$exclude = bepluspb_exclude_list( $opts, 'css', '' !== $critical ? 'critical_css' : '' );
 			$deferred = BEPLUSPB_Utils::guard_transform( self::make_non_blocking( $html, $exclude, '' !== $critical ), $html );
 			if ( $deferred === $html ) {
 				$critical = ''; // Nothing was deferred (e.g. a CSP blocks the swap): nothing to bridge.

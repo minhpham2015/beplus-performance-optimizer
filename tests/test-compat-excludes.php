@@ -173,6 +173,14 @@ t_ok( ! in_array( 'elementor/assets/js/', $advanced, true ) && ! in_array( 'them
 t_ok( in_array( 'woocommerce/assets/js/', $advanced, true ) && in_array( 'js.stripe.com', $advanced, true ), 'Advanced delay still excludes WooCommerce and payment scripts' );
 t_ok( $C::automatic( $on, 'css', 'delay_advanced' ) === $C::automatic( $on, 'css' ), 'the context only affects JS' );
 
+// ---- Critical CSS covers the first paint: the page builders' CSS may be deferred ----------------------------------
+$css_plain = $C::automatic( $on, 'css' );
+$css_crit  = $C::automatic( $on, 'css', 'critical_css' );
+t_ok( in_array( 'elementor/assets/css/', $css_plain, true ) && in_array( '/uploads/elementor/', $css_plain, true ), 'without critical CSS Elementor stylesheets stay blocking' );
+t_ok( ! in_array( 'elementor/assets/css/', $css_crit, true ) && ! in_array( '/uploads/elementor/', $css_crit, true ), 'with critical CSS Elementor stylesheets are no longer excluded' );
+t_ok( in_array( 'woocommerce/assets/css/', $css_crit, true ), 'with critical CSS other rules still apply' );
+t_ok( $C::automatic( $on, 'js', 'critical_css' ) === $C::automatic( $on, 'js' ), 'the critical_css context only affects CSS' );
+
 // ---- Wiring and safety ----------------------------------------------------------
 $root = dirname( __DIR__ ) . '/includes/';
 foreach ( array( 'class-bepluspb-js.php' => 5, 'class-bepluspb-css.php' => 3, 'class-bepluspb-minify.php' => 3, 'class-bepluspb-page-cache.php' => 1 ) as $file => $count ) {
