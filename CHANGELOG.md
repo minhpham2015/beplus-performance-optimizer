@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.17] - 2026-12-09
+
+### Fixed
+- **Delay JS (Advanced): the data and libraries of an undelayed script were delayed.** Reported on the same XStore/Elementor page: `elementorFrontendConfig is not defined`, `elementorVendors is not defined`, `React is not defined`, `wp is not defined`, an empty `etheme_product_grid` section. Elementor's scripts (excluded by rule) ran at once while the inline `-js-before`/`-js-extra`/`-js-after`/`-js-translations` blocks that define their config, and the WordPress libraries they depend on (`wp-i18n`, `react`, `jquery-ui-core`...), were rewritten to `javascript/blocked` and ran only after the first interaction. `BEPLUSPB_JS::rewrite_scripts()` now leaves alone every tag whose WordPress id (`<handle>-js[-extra|-before|-after|-translations]`) belongs to a script excluded by rule or to a library such a script depends on (`undelayed_scripts_info()`, shared with the Simple-mode fix of 1.3.16). Unrelated scripts and their inline data are still delayed. Test: `tests/test-delay-js-advanced-excluded-deps.php`.
+
 ## [1.3.16] - 2026-12-09
 
 ### Fixed

@@ -435,22 +435,32 @@ class BEPLUSPB_JS {
 	}
 
 	/**
-	 * Handles that must not be delayed in Simple mode because an enqueued script that is not delayed needs them
-	 * (its recursive dependencies). Rebuilt when scripts are enqueued after the first call (footer scripts).
+	 * Scripts that are kept out of Delay JS by a rule, and the libraries they need.
 	 *
-	 * @return string[]
+	 * `self`: enqueued/printed handles excluded by rule (the administrator's Exclude JS box, Automatic Exclusions, the
+	 * built-in list, never-delay handles). `deps`: every recursive dependency of those. Rebuilt when more scripts
+	 * are enqueued after the first call (footer scripts).
+	 *
+	 * @return array{self:string[],deps:string[]}
 	 */
-	private static function dependencies_of_undelayed_scripts() {
-		static $cache = array();
+	private static function undelayed_scripts_info() {
+		static $cache = array(
+			'self' => array(),
+			'deps' => array(),
+		);
 		static $sig   = '';
 		if ( ! function_exists( 'wp_scripts' ) ) {
-			return array();
+			return $cache;
 		}
 		$scripts = wp_scripts();
 		if ( empty( $scripts->registered ) || ! is_array( $scripts->registered ) ) {
-			return array();
+			return $cache;
 		}
-		$queued = array_merge( isset( $scripts->queue ) ? (array) $scripts->queue : array(), isset( $scripts->to_do ) ? (array) $scripts->to_do : array() );
+		$queued = array_merge(
+			isset( $scripts->queue ) ? (array) $scripts->queue : array(),
+			isset( $scripts->to_do ) ? (array) $scripts->to_do : array(),
+			isset( $scripts->done ) ? (array) $scripts->done : array()
+		);
 		$now    = count( $scripts->registered ) . ':' . count( $queued );
 		if ( $now === $sig ) {
 			return $cache;
@@ -460,8 +470,8 @@ class BEPLUSPB_JS {
 		$exclude = bepluspb_exclude_list( $opts, 'js' );
 
 		// Every enqueued script plus everything it pulls in.
-		$all   = array();
-		$walk  = function ( $handle ) use ( &$walk, &$all, $scripts ) {
+		$all  = array();
+		$walk = function ( $handle ) use ( &$walk, &$all, $scripts ) {
 			if ( isset( $all[ $handle ] ) || empty( $scripts->registered[ $handle ] ) ) {
 				return;
 			}
@@ -475,6 +485,7 @@ class BEPLUSPB_JS {
 		}
 
 		$keep  = array();
+		$self  = array();
 		$visit = function ( $handle ) use ( &$visit, &$keep, $scripts ) {
 			if ( isset( $keep[ $handle ] ) || empty( $scripts->registered[ $handle ] ) ) {
 				return;
@@ -487,13 +498,43 @@ class BEPLUSPB_JS {
 		foreach ( array_keys( $all ) as $handle ) {
 			$src = isset( $scripts->registered[ $handle ]->src ) ? (string) $scripts->registered[ $handle ]->src : '';
 			if ( self::is_undelayed_by_rule( $handle, $src, $exclude ) ) {
+				$self[] = $handle;
 				foreach ( (array) $scripts->registered[ $handle ]->deps as $dep ) {
-					$visit( $dep ); // The script itself is handled by its own rule; its libraries must not be delayed.
+					$visit( $dep ); // The script itself follows its own rule; its libraries must not be delayed.
 				}
 			}
 		}
-		$cache = array_keys( $keep );
+		$cache = array(
+			'self' => $self,
+			'deps' => array_keys( $keep ),
+		);
 		return $cache;
+	}
+
+	/**
+	 * Handles that must not be delayed in Simple mode because an enqueued script that is not delayed needs them.
+	 *
+	 * @return string[]
+	 */
+	private static function dependencies_of_undelayed_scripts() {
+		$info = self::undelayed_scripts_info();
+		return $info['deps'];
+	}
+
+	/**
+	 * Whether a WordPress script tag id (`handle-js`, `handle-js-extra`, `-before`, `-after`, `-translations`) belongs
+	 * to a script that runs at once or to a library such a script needs (Advanced mode: the inline data, the
+	 * translations and the library files of an undelayed script must run in front of it, not after the first touch).
+	 *
+	 * @param  string $id The tag's id attribute.
+	 * @return bool
+	 */
+	private static function id_is_undelayed( $id ) {
+		if ( 1 !== preg_match( '/^(.+)-js(?:-(?:extra|before|after|translations))?$/D', (string) $id, $m ) ) {
+			return false;
+		}
+		$info = self::undelayed_scripts_info();
+		return in_array( $m[1], $info['self'], true ) || in_array( $m[1], $info['deps'], true );
 	}
 
 	/**
@@ -705,6 +746,12 @@ class BEPLUSPB_JS {
 				$content_length = $end_matches[0][1] - $content_start;
 				$content        = substr( $buffer, $content_start, $content_length );
 
+				// The inline data/translations/before/after of an undelayed script, and of the libraries it needs.
+				if ( ! $is_nooptimize && preg_match( '/\sid=([\'"])(.*?)\1/i', $tag_str, $id_m ) && self::id_is_undelayed( $id_m[2] ) ) {
+					$tag_str       = preg_replace( '/^<script/i', '<script data-bepluspb-nooptimize="true"', $tag_str );
+					$is_nooptimize = true;
+				}
+
 				// Conventional opt-out attributes and the built-in never-delay list.
 				if ( ! $is_nooptimize && ( self::has_opt_out_attr( $tag_str ) || self::is_builtin_excluded( $content ) ) ) {
 					$tag_str       = preg_replace( '/^<script/i', '<script data-bepluspb-nooptimize="true"', $tag_str );
@@ -756,7 +803,7 @@ class BEPLUSPB_JS {
 				if ( self::has_opt_out_attr( $tag ) ) {
 					return $tag;
 				}
-				if ( preg_match( '/\sid=([\'"])(.*?)\1/i', $tag, $idm ) && self::is_builtin_excluded( $idm[2] ) ) {
+				if ( preg_match( '/\sid=([\'"])(.*?)\1/i', $tag, $idm ) && ( self::is_builtin_excluded( $idm[2] ) || self::id_is_undelayed( $idm[2] ) ) ) {
 					return $tag;
 				}
 
