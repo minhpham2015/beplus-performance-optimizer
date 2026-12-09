@@ -6,75 +6,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Changed
-- **Delay JS dependency cache is rebuilt only when scripts are registered/enqueued.** Its signature included `to_do`/`done`, which change after every printed script, so the whole list was rebuilt once per `<script>` tag (about 36 ms for 150 chained scripts, now about 1 ms).
-- **Critical CSS: the failed-save diagnostics no longer query the database.** The `LENGTH(option_value)` / `SHOW COLUMNS` / `SHOW VARIABLES` lookups of 1.3.10–1.3.11 found the cause (1.3.12) and are removed, keeping the database surface minimal (CLAUDE.md). The read-back check and a short message stay.
-- CLAUDE.md documents the Delay JS exclusion rules, the ASCII-only Critical CSS storage and the Settings API trap behind the Cloudflare zone bug.
-
-## [1.3.18] - 2026-12-09
-
-### Fixed
-- **Cloudflare: Test Connection did not store the zone.** The Settings API runs `sanitize_options()` (the registered `sanitize_callback`) on every `update_option( BEPLUSPB_OPTIONS_KEY )`, including the one made by `handle_ajax_cf_test_connection()`, and `sanitize_options()` deliberately keeps the zone already in the database. The token was saved, the new zone id/name were overwritten by the old (empty) values, so `purge_all()` answered "No Cloudflare zone configured. Test the connection first." although the page had just shown "Connected. Matched zone". The handler now hands the zone to `sanitize_options()` through a private one-shot property (`$cf_zone_override`) for its own save only; the settings form still can never set a zone. Test: `tests/test-cloudflare-zone-persist.php`.
-- **Delay JS (Advanced) ran jQuery ahead of the other scripts** since 1.3.17 (the never-delay handles of Simple mode were applied to it). Advanced replays jQuery with everything else again.
-
-### Changed
-- **Delay JS (Advanced) delays Elementor and XStore scripts.** Automatic Exclusions rules marked `replay` (Elementor, XStore) are not applied to Advanced delay: that mode replays every script in its original order, so there is no dependency to protect, and keeping them out defeated it on those sites (and caused the partial-exclusion errors fixed in 1.3.17). Simple delay, Defer and Minify still keep them out; WooCommerce, payment/CAPTCHA scripts, the built-in list and the administrator's own box apply to Advanced as before. `bepluspb_exclude_list()` and `BEPLUSPB_Compat::exclusions()/automatic()` take an optional `$context` (`'delay_advanced'`). Tests: `tests/test-compat-excludes.php`, `tests/test-delay-js-advanced-excluded-deps.php`.
-
-## [1.3.17] - 2026-12-09
-
-### Fixed
-- **Delay JS (Advanced): the data and libraries of an undelayed script were delayed.** Reported on the same XStore/Elementor page: `elementorFrontendConfig is not defined`, `elementorVendors is not defined`, `React is not defined`, `wp is not defined`, an empty `etheme_product_grid` section. Elementor's scripts (excluded by rule) ran at once while the inline `-js-before`/`-js-extra`/`-js-after`/`-js-translations` blocks that define their config, and the WordPress libraries they depend on (`wp-i18n`, `react`, `jquery-ui-core`...), were rewritten to `javascript/blocked` and ran only after the first interaction. `BEPLUSPB_JS::rewrite_scripts()` now leaves alone every tag whose WordPress id (`<handle>-js[-extra|-before|-after|-translations]`) belongs to a script excluded by rule or to a library such a script depends on (`undelayed_scripts_info()`, shared with the Simple-mode fix of 1.3.16). Unrelated scripts and their inline data are still delayed. Test: `tests/test-delay-js-advanced-excluded-deps.php`.
-
-## [1.3.16] - 2026-12-09
-
-### Fixed
-- **Delay JS (Simple): libraries of a script that is not delayed were delayed.** Reported on an XStore/Elementor page with Delay JS (Simple): `Marionette is not defined`, `this.elements.$menu.smartmenus is not a function`, `unsupported pseudo: focusable`, and the builder slider did not start. Elementor's `frontend.min.js` (excluded by the `elementor/assets/js/` rule) ran at once while the libraries it needs (`backbone-marionette`, `smartmenus` under `elementor*/assets/lib/`, `jquery-ui-core`) were swapped for placeholders. `BEPLUSPB_JS::delay_scripts()` now also leaves alone every recursive dependency of an enqueued script that is excluded by rule (`dependencies_of_undelayed_scripts()`: the Exclude JS box, Automatic Exclusions, the built-in list, never-delay handles); it is rebuilt when more scripts are enqueued (footer). The Elementor rule now also covers `elementor/assets/lib/` and `elementor-pro/assets/lib/`. Advanced mode is unchanged (it keeps script order). Test: `tests/test-delay-js-excluded-deps.php`.
-
-## [1.3.15] - 2026-12-09
-
-### Fixed
-- **Cloudflare tab: every button reported "Request failed" although the request succeeded.** The success branch of `cfAjax()` called `onSuccess`, a name that is neither a parameter nor defined anywhere and that no caller passes: a `ReferenceError` inside the `.then()` was caught by the final `.catch()` and shown as "Request failed.". This was the cause of the original report (the 1.3.14 diagnostics exposed it as `onSuccess is not defined`; the token was fine). The dead line is removed. Verified with the real script against a fake DOM/`fetch` (success updates the matched zone and enables the buttons; a 403 shows its HTTP status). Test: `tests/test-cloudflare-ajax-js.php`.
-
-## [1.3.14] - 2026-12-09
-
-### Fixed
-- **Cloudflare tab: "Request failed." hid the real error.** `cfAjax()` called `r.json()` and turned every failure (non-JSON answer: HTTP 403/500, WAF block, expired nonce `-1`, timeout page; or a network error) into the same text. It now reads the body as text, parses it, and on failure shows `HTTP <status>: <first 160 characters, tags stripped>` plus a hint for 403 / `-1`. `cfAjax()` also never returned its promise, so the Test Connection button's `.then()` (matched zone display, enabling the other buttons) threw instead of running; it now returns it. A token rejected by Cloudflare was never affected: that case already showed Cloudflare's own message.
-
-## [1.3.13] - 2026-12-09
-
-### Added
-- **Automatic Exclusions: XStore** (`BEPLUSPB_Compat` rule `xstore`). Detected by the `xstore` theme (parent or child) or the `et-core-plugin/et-core-plugin.php` plugin; keeps `themes/xstore/` and `et-core-plugin/` scripts out of Defer and Delay JS (both modes), and Minify JS. Reported: Delay JS broke XStore pages in Simple and Advanced mode. Not verified against a live XStore site: if something still breaks, the faulty script URL or inline snippet is needed to extend the rule. Test: `tests/test-compat-excludes.php`.
-
-## [1.3.12] - 2026-12-09
-
-### Fixed
-- **Critical CSS: stored CSS is now pure ASCII.** Diagnosed on a live site: the row existed (`LENGTH(option_value)` 183054 bytes, `longtext`, no object cache, `update_option()` true) but was about 27 bytes shorter than the serialized value PHP produced, so the `s:N:` byte length no longer matched, `unserialize()` failed and `get_option()` returned `false`; the table stayed at "Nothing saved yet". Something between `$wpdb` and the table (character set conversion) rewrote non-ASCII characters (icon-font glyphs in `content:`). `database_safe()` now turns every non-ASCII character into a CSS escape (`\\e101 `), not only those above U+FFFF, so no charset can change the length. Test: `tests/test-critical-css.php`.
-
-## [1.3.11] - 2026-12-09
-
-### Changed
-- **Critical CSS failed-save diagnostics extended.** Reported by a live site: `update_option()` returned true, no database error, `max_allowed_packet` 64 MB, yet `get_option()` found no array. The error now also lists what `get_option()` returned (type/length), `LENGTH(option_value)` of the stored row, the `option_value` column type and whether an external object cache is active (prepared, read-only queries, only on a failed save).
-
-## [1.3.10] - 2026-12-09
-
-### Changed
-- **Critical CSS: a refused save reports why.** The 1.3.9 read-back error now appends the CSS size, the `update_option()` result, what the read-back found, `$wpdb->last_error` and the server's `max_allowed_packet` (read with a prepared `SHOW VARIABLES LIKE %s`, only on a failed save). It also clears the `notoptions` cache entry before the read-back.
-
-## [1.3.9] - 2026-12-09
-
-### Fixed
-- **Critical CSS: "Saved" was shown although nothing was stored.** `BEPLUSPB_Critical_CSS::save()` ignored the return value of `update_option()`, which is `false` when `$wpdb` refuses the write without any error (a value that is not valid UTF-8, or 4-byte characters such as emoji in a `content:` string on a `utf8` table; also a row above `max_allowed_packet`). `sanitize_css()` now makes the text database-safe (`database_safe()`: invalid bytes dropped, characters above U+FFFF written as CSS escapes), and `save()` reads the option back (after clearing its object-cache entry) and returns an error when the entry is not there. Test: `tests/test-critical-css.php`.
-
-## [1.3.8] - 2026-12-09
-
-### Fixed
-- **Critical CSS size limit raised from 150 KB to 250 KB** (`BEPLUSPB_Critical_CSS::MAX_BYTES`). A real Elementor home page produced 155 KB of rules for the first screen even after the 1.3.7 trimming of embedded files, fonts and keyframes, so it still could not be saved. The 1.3.7 trimming stays as a fallback; the "large" warning stays at 60 KB. Worst case for the option row is now 40 entries x 250 KB; it is not autoloaded.
-
 ## [1.3.7] - 2026-12-09
 
+> Single release. The fixes below were tested on a live Elementor/XStore site through interim builds numbered 1.3.7 to 1.3.18; none of those was published, so they are folded into this one entry.
+
+### Added
+- **Automatic Exclusions: XStore** (`BEPLUSPB_Compat` rule `xstore`). Detected by the `xstore` theme (parent or child) or the `et-core-plugin/et-core-plugin.php` plugin; keeps `themes/xstore/` and `et-core-plugin/` scripts out of Defer, Delay JS (Simple) and Minify JS. Not verified against the XStore source: if something still breaks, the faulty script URL or inline snippet is needed to extend the rule.
+
+### Changed
+- **Delay JS (Advanced) delays Elementor and XStore scripts.** Automatic Exclusions rules marked `replay` (Elementor, XStore) are not applied to Advanced delay: that mode replays every script in its original order, so there is no dependency to protect, and keeping them out defeated it on those sites and caused partial-exclusion errors. Simple delay, Defer and Minify still keep them out; WooCommerce, payment/CAPTCHA scripts, the built-in list and the administrator's own box apply to Advanced as before. `bepluspb_exclude_list()` and `BEPLUSPB_Compat::exclusions()/automatic()` take an optional `$context` (`'delay_advanced'`). Tests: `tests/test-compat-excludes.php`, `tests/test-delay-js-advanced-excluded-deps.php`.
+- **Critical CSS size limit raised from 150 KB to 250 KB** (`BEPLUSPB_Critical_CSS::MAX_BYTES`): a real Elementor home page produced 155-195 KB for the first screen. Worst case for the (non-autoloaded) option row is 40 entries x 250 KB.
+- CLAUDE.md documents the Delay JS exclusion rules, the ASCII-only Critical CSS storage and the Settings API trap behind the Cloudflare zone bug.
+
 ### Fixed
-- **Critical CSS Generator no longer ends with "over the size limit and cannot be saved" on heavy sites.** When the merged CSS is above the limit it first drops embedded files (`data:` URIs of 1 KB or more) and the `@font-face` rules holding them, then all `@font-face`/`@keyframes`, and tells the administrator which step was taken. Stored limits and server-side validation are unchanged. Files: `assets/js/critical-css-generator.js`, strings in `trait-bepluspb-admin-ajax-critical-css.php`.
-- **Status tab no longer tells you to deactivate Elementor.** The "Another caching/minification plugin is active" warning listed every flagged plugin, including page builders (Elementor, Divi, Beaver Builder) that are only marked `info`. It now counts caching/minification plugins (`warn`) only; page builders still show in the plugin table with their note. Test: `tests/test-status-conflict-warning.php`.
+- **Delay JS (Simple): libraries of a script that is not delayed were delayed.** Elementor's `frontend.min.js` (excluded by the `elementor/assets/js/` rule) ran at once while `backbone-marionette`, `smartmenus` (under `elementor*/assets/lib/`) and `jquery-ui-core` were swapped for placeholders: `Marionette is not defined`, `smartmenus is not a function`, `unsupported pseudo: focusable`. `BEPLUSPB_JS::delay_scripts()` now also leaves alone every recursive dependency of an enqueued script excluded by rule (`dependencies_of_undelayed_scripts()`); the Elementor rule covers `elementor/assets/lib/` and `elementor-pro/assets/lib/`. The cache is rebuilt only when scripts are registered/enqueued (its signature must not include `to_do`/`done`, which change per printed script). Test: `tests/test-delay-js-excluded-deps.php`.
+- **Delay JS (Advanced): the data and libraries of an undelayed script were delayed.** `elementorFrontendConfig`, `React`, `wp is not defined`, empty `etheme_product_grid`: the inline `<handle>-js-before|extra|after|translations` blocks and the WordPress libraries (`wp-i18n`, `react`...) of a script that ran at once were rewritten to `javascript/blocked`. `rewrite_scripts()` now leaves alone every tag whose WordPress id belongs to such a script or its libraries (`undelayed_scripts_info()`, `id_is_undelayed()`). The Simple-mode never-delay handles (jQuery...) are not applied to Advanced, which replays jQuery with everything else.
+- **Critical CSS: "over the size limit" and a false "Saved".** On a heavy page the Generator now leaves out embedded files (`data:` URIs of 1 KB or more) and their `@font-face`, then all `@font-face`/`@keyframes`, when the result exceeds the limit, and says so. `BEPLUSPB_Critical_CSS::save()` ignored the return value of `update_option()` and the stored CSS contained non-ASCII characters (icon-font glyphs): the option is serialized with byte lengths, a database that alters a character changes the length, `unserialize()` fails and `get_option()` returned `false` (row present, `longtext`, no error, 64 MB packet size), so the table stayed at "Nothing saved yet". `sanitize_css()` now turns every non-ASCII character into a CSS escape (`database_safe()`, invalid UTF-8 dropped) and `save()` reads the option back (after clearing its object-cache entries) and returns an error when the entry is missing or different. Tests: `tests/test-critical-css.php`, `tests/test-critical-css-admin.php`.
+- **Cloudflare: every button reported "Request failed" although the request succeeded.** The success branch of `cfAjax()` called `onSuccess`, a name that is neither a parameter nor defined anywhere: a `ReferenceError` inside `.then()` was caught by the final `.catch()`. `cfAjax()` also never returned its promise, so the Test Connection button's `.then()` (matched zone display, enabling the other buttons) threw. A non-JSON answer (HTTP 403/500, WAF block, expired nonce `-1`, timeout page) now shows `HTTP <status>: <first 160 characters>` with a hint. Test: `tests/test-cloudflare-ajax-js.php`.
+- **Cloudflare: Test Connection did not store the zone.** The Settings API runs `sanitize_options()` (the registered `sanitize_callback`) on every `update_option( BEPLUSPB_OPTIONS_KEY )`, including the AJAX handler's, and `sanitize_options()` deliberately keeps the zone already in the database: the token was saved, the new zone id/name were overwritten by the old empty values, so `purge_all()` answered "No Cloudflare zone configured". The handler now hands the zone to `sanitize_options()` through a private one-shot property (`$cf_zone_override`) for its own save only; the settings form still can never set a zone. Test: `tests/test-cloudflare-zone-persist.php`.
+- **Status tab: Elementor flagged as a conflicting caching/minification plugin.** The warning listed every flagged plugin, including page builders marked `info`; it now counts `warn` entries only (page builders still show in the plugin table). Test: `tests/test-status-conflict-warning.php`.
 
 ## [1.3.6] - 2026-11-30
 

@@ -4,7 +4,7 @@ Progress-tracking file. When asked "how far along are we?", read this file and u
 
 Status: `TODO` · `DOING` · `REVIEW` (code + automated tests done, waiting for a smoke test on real WordPress) · `DONE` · `BLOCKED`
 
-Last updated: 2026-12-09 · Current version: 1.3.18 on branch `claude/sleepy-curie-wkjhm6` (not yet merged into `master`, which is at 1.3.6) · Default branch: `master`
+Last updated: 2026-12-09 · Current version: 1.3.7 (single release of all the 2026-12-09 fixes) on branch `claude/sleepy-curie-wkjhm6` (not yet merged into `master`, which is at 1.3.6) · Default branch: `master`
 
 > **About milestone names:** items #6–#10 and #13 were originally planned for 1.3.0/1.4.0 but actually shipped together in **1.3.5**. The 1.3.0/1.4.0 names are now just feature groups, not version numbers. The real 1.4.0 milestone will contain #11, #12, #14, #15.
 >
@@ -139,7 +139,7 @@ Checklist kept so it can be re-run when Page Cache/Delay JS is changed:
 | 2026-11-30 | Compared the roadmap with the repo: `master` is already at 1.3.5 (`staging` merged), 70/70 tests pass, #11/#12/#14/#15 have no code, #6–#10 and #13 are still `REVIEW` awaiting smoke tests. Updated the top of the file and the milestone names. |
 | 2026-11-30 | Code review and fixes: Redis timeout, `users`/`site-transient` groups always non-persistent, the AJAX switch no longer resets default-on options, uninstall (ucss, multisite, no WP_Filesystem), `.htaccess` (immutable, setIfEmpty), drop-in nits. Bumped version to 1.3.6, drop-in build `bepluspb-1.3.6-20261130b` (Install Drop-in again needed). Smoke tests needed: turn off Redis then load a page, turn on the Recommended switch on a site upgraded from 1.3.4, uninstall the plugin on multisite. |
 | 2026-12-09 | Progress review (no code changes since 1.3.6): 5 items `DONE` (#1–#5), 6 `REVIEW` (#6–#10, #13), 4 `TODO` (#11, #12, #14, #15). Synced the header: 1.3.6 is in `master`. Open: confirm CI green on `master`, run smoke tests H/S/A/T (+ the three 1.3.6 checks), C1–C4 when a real Cloudflare zone is available. Suggested next: #15, #14, #12, then #11 last. |
-| 2026-12-09 | Fixes 1.3.7–1.3.18 from live testing on an Elementor/XStore site (no roadmap item changed): Status tab no longer flags Elementor; Critical CSS Generator (250 KB limit, stored as ASCII so the serialized option survives the database charset, verified save); Cloudflare tab (every button said "Request failed" because of an undeclared `onSuccess`; Test Connection did not keep the zone because `sanitize_options()` overwrote it); Delay JS: libraries and inline data of excluded scripts, XStore rule, Advanced delay no longer excludes Elementor/XStore. Smoke tests of these on the live site still to confirm; consider squashing 1.3.7–1.3.18 into one WordPress.org release. |
+| 2026-12-09 | Fixes (folded into the single release 1.3.7) from live testing on an Elementor/XStore site (no roadmap item changed): Status tab no longer flags Elementor; Critical CSS Generator (250 KB limit, stored as ASCII so the serialized option survives the database charset, verified save); Cloudflare tab (every button said "Request failed" because of an undeclared `onSuccess`; Test Connection did not keep the zone because `sanitize_options()` overwrote it); Delay JS: libraries and inline data of excluded scripts, XStore rule, Advanced delay no longer excludes Elementor/XStore. Smoke tests of these on the live site still to confirm; the interim builds 1.3.7–1.3.18 used for testing were never published. |
 
 ## Remaining items from the third review
 

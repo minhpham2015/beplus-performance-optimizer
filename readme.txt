@@ -3,7 +3,7 @@ Contributors: bearsthemes, minhphamit
 Tags: performance, lazy load, cache, minify, optimization
 Requires at least: 5.0
 Tested up to: 7.1.1
-Stable tag: 1.3.18
+Stable tag: 1.3.7
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -120,44 +120,13 @@ The optional Page Cache Preload only requests your own site's pages.
 
 == Changelog ==
 
-= 1.3.18 =
-* Fix: Cloudflare "Test Connection" showed the matched zone but did not keep it, so "Purge Cloudflare Now" and Development Mode answered "No Cloudflare zone configured". The zone is now saved.
-* Change: Delay JS (Advanced) now delays Elementor and XStore scripts too (it replays every script in its original order, so they no longer have to be kept out). Delay JS (Simple), Defer and Minify still keep them out.
-* Fix: Delay JS (Advanced) no longer runs jQuery ahead of the other scripts.
-
-= 1.3.17 =
-* Fix: Delay JS (Advanced) broke Elementor/XStore pages ("elementorFrontendConfig is not defined", "React is not defined", "wp is not defined", empty product grids). The inline data, translations and libraries of a script that runs at once now run at once too.
-
-= 1.3.16 =
-* Fix: Delay JS (Simple) broke sliders, menus and other widgets on Elementor and XStore pages (console errors like "Marionette is not defined", "smartmenus is not a function", "unsupported pseudo: focusable"). A script kept out of Delay JS now also takes the libraries it depends on out of it, and Elementor's library folders are part of its Automatic Exclusions.
-
-= 1.3.15 =
-* Fix: the Cloudflare buttons (Test Connection, Purge, Development Mode) showed "Request failed" even when Cloudflare had answered successfully, because of a script error after the answer. They now show the real result.
-
-= 1.3.14 =
-* Fix: the Cloudflare buttons (Test Connection, Purge, Development Mode) only said "Request failed." whenever the server answered with something that was not the expected reply. They now show the HTTP code and the start of the answer, and say when a firewall or an expired page is the likely cause. Test Connection also updates the matched zone on screen again.
-
-= 1.3.13 =
-* Fix: Delay JS (Simple and Advanced) and Defer broke the header, menu, cart and popups of sites using the XStore theme. XStore and its XStore Core plugin are now in Automatic Exclusions (Advanced tab): their scripts run at once. You can untick it with the rule's Skip box.
-
-= 1.3.12 =
-* Fix: Critical CSS could not be saved on sites whose database changes special characters (icon-font glyphs, accents) while storing them, which made WordPress unable to read the saved CSS back. Saved Critical CSS now contains plain ASCII only (special characters are written as CSS escapes, with the same meaning).
-
-= 1.3.11 =
-* Improve: when Critical CSS cannot be stored, the error also shows what WordPress read back, the stored row size, the column type and whether an external object cache is active.
-
-= 1.3.10 =
-* Improve: when the database refuses to store Critical CSS, the error now shows the database's own message and its max_allowed_packet value, so the cause can be found.
-
-= 1.3.9 =
-* Fix: the Critical CSS Generator said "Saved" but nothing was stored on some sites. The CSS is now cleaned so the database accepts it (emoji and invalid characters), and saving is checked by reading it back: if the database refuses the row you get a clear error instead of a false "Saved".
-
-= 1.3.8 =
-* Fix: the Critical CSS Generator now saves results up to 250 KB (the limit was 150 KB, too small for Elementor sites, where the CSS of the first screen alone can be about 160 KB).
-
 = 1.3.7 =
-* Fix: the Status tab no longer says "Another caching/minification plugin is active" because of Elementor. Page builders (Elementor, Divi, Beaver Builder) are no longer counted as caching or minification plugins; only real ones (WP Rocket, W3 Total Cache, Autoptimize and similar) raise the warning.
-* Fix: the Critical CSS Generator no longer stops at "This is over the size limit and cannot be saved" on heavy sites. When the result is too large it leaves out embedded files (data: URIs) and the fonts and animations that go with them, and tells you what it left out. They still load with the full stylesheet.
+* Fix: Delay JS (Simple and Advanced) broke sliders, menus, product grids and popups on Elementor and XStore pages ("Marionette is not defined", "elementorFrontendConfig is not defined", "React is not defined", "unsupported pseudo: focusable"). A script that runs at once now takes the libraries it needs, and in Advanced mode its inline data and translations, with it. Elementor's library folders are part of its Automatic Exclusions.
+* New: XStore (theme and XStore Core) is part of Automatic Exclusions (Advanced tab).
+* Change: Delay JS (Advanced) now delays Elementor and XStore scripts as well (it replays every script in its original order, so they no longer have to be kept out). Delay JS (Simple), Defer and Minify still keep them out.
+* Fix: Critical CSS Generator could not save the result on heavy pages ("This is over the size limit"), or said "Saved" without storing anything on sites whose database alters special characters. The limit is now 250 KB, when the result is still too large embedded files and fonts are left out (and you are told), the saved CSS is plain ASCII, and a save that the database does not keep is reported instead of shown as saved.
+* Fix: the Cloudflare tab. Every button said "Request failed" after a successful answer because of a script error, and Test Connection did not keep the zone it found, so "Purge Cloudflare Now" said "No Cloudflare zone configured". Real errors now show the HTTP code and the start of the answer.
+* Fix: the Status tab no longer says "Another caching/minification plugin is active" because of Elementor, Divi or Beaver Builder; only real caching and minification plugins raise it.
 
 = 1.3.6 =
 * Fix: the Object Cache drop-in no longer slows every page down when Redis or Memcached is unreachable. It now gives up after 1 second instead of waiting up to 60. Re-install the drop-in from the Object Cache tab to get the fix.
@@ -420,41 +389,8 @@ The optional Page Cache Preload only requests your own site's pages.
 
 == Upgrade Notice ==
 
-= 1.3.18 =
-Fixes the Cloudflare zone not being saved by Test Connection, and makes Delay JS (Advanced) work on Elementor/XStore sites. Press Test Connection once more, and Purge ALL Cache.
-
-= 1.3.17 =
-Fixes Elementor/XStore pages that broke with Delay JS (Advanced). Press "Purge ALL Cache" once after updating.
-
-= 1.3.16 =
-Fixes sliders and menus of Elementor/XStore pages that broke with Delay JS (Simple). Press "Purge ALL Cache" once after updating.
-
-= 1.3.15 =
-Fixes the Cloudflare buttons that always said "Request failed". No settings change needed.
-
-= 1.3.14 =
-Clearer errors for the Cloudflare buttons. No settings change needed.
-
-= 1.3.13 =
-XStore sites: the theme's scripts are no longer delayed or deferred. Press "Purge ALL Cache" once after updating.
-
-= 1.3.12 =
-Fixes Critical CSS that could not be saved. Generate and save it again after updating.
-
-= 1.3.11 =
-More details when Critical CSS cannot be stored. No settings change needed.
-
-= 1.3.10 =
-Better error details when Critical CSS cannot be stored. No settings change needed.
-
-= 1.3.9 =
-Critical CSS that showed "Saved" without being stored is now stored, or reports why it could not be. Generate it again after updating.
-
-= 1.3.8 =
-Critical CSS can now be saved up to 250 KB. No settings change needed.
-
 = 1.3.7 =
-Status tab no longer flags Elementor as a conflicting plugin, and the Critical CSS Generator can save results that used to be over the size limit. No settings change needed.
+Fixes Elementor/XStore pages that broke with Delay JS (Simple and Advanced), Critical CSS that could not be saved, and the Cloudflare buttons. Press Test Connection once more on the Cloudflare tab, generate Critical CSS again, and press "Purge ALL Cache" once after updating.
 
 = 1.3.6 =
 Fixes for the Object Cache (connection timeout, `users` group) and for switches that reset default-on options. If you use Object Cache, open its tab and press Install Drop-in again to get the fixes. If you use Browser Caching, press Save once to refresh the rules.
