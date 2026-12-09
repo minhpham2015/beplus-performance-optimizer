@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.11] - 2026-12-09
+
+### Changed
+- **Critical CSS failed-save diagnostics extended.** Reported by a live site: `update_option()` returned true, no database error, `max_allowed_packet` 64 MB, yet `get_option()` found no array. The error now also lists what `get_option()` returned (type/length), `LENGTH(option_value)` of the stored row, the `option_value` column type and whether an external object cache is active (prepared, read-only queries, only on a failed save).
+
 ## [1.3.10] - 2026-12-09
 
 ### Changed
