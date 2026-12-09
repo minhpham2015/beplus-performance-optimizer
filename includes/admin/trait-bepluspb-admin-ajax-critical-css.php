@@ -165,6 +165,8 @@ trait BEPLUSPB_Admin_Ajax_Critical_Css {
 			'target'             => __( 'Saves for', 'beplus-performance-booster' ),
 			'stored'             => __( 'Replaces the saved entry of this page type.', 'beplus-performance-booster' ),
 			'big'                => __( 'This is large for critical CSS (over 60 KB): the page may have a very tall first screen or heavy CSS.', 'beplus-performance-booster' ),
+			'trimmed1'           => __( 'The CSS was over the size limit, so files embedded in it (data: URIs of 1 KB or more) and the @font-face rules that hold them were left out. They still load with the full stylesheet.', 'beplus-performance-booster' ),
+			'trimmed2'           => __( 'The CSS was over the size limit, so embedded files, all @font-face rules and all @keyframes were left out. They still load with the full stylesheet; text may use a fallback font for a moment.', 'beplus-performance-booster' ),
 			'tooBig'             => __( 'This is over the size limit and cannot be saved.', 'beplus-performance-booster' ),
 			'optimizedNote'      => __( 'Generated from the original stylesheets (the plugin\'s optimisations are off for administrators).', 'beplus-performance-booster' ),
 			'needEnable'         => __( 'The "Critical CSS" switch is off in Settings: nothing is printed until you turn it on.', 'beplus-performance-booster' ),
