@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.10] - 2026-12-09
+
+### Changed
+- **Critical CSS: a refused save reports why.** The 1.3.9 read-back error now appends the CSS size, the `update_option()` result, what the read-back found, `$wpdb->last_error` and the server's `max_allowed_packet` (read with a prepared `SHOW VARIABLES LIKE %s`, only on a failed save). It also clears the `notoptions` cache entry before the read-back.
+
 ## [1.3.9] - 2026-12-09
 
 ### Fixed

@@ -294,16 +294,28 @@ class BEPLUSPB_Critical_CSS {
 			'source'  => 'generated' === $source ? 'generated' : 'manual',
 		);
 		// Autoload off: up to MAX_ENTRIES x 250 KB must never be read on every request.
-		update_option( self::OPTION, $entries, false );
+		$written = update_option( self::OPTION, $entries, false );
+		global $wpdb;
+		$db_error = is_object( $wpdb ) && ! empty( $wpdb->last_error ) ? (string) $wpdb->last_error : '';
 		self::reset();
 		// update_option() hides a refused write (value too large for max_allowed_packet, character set): read it back.
 		if ( function_exists( 'wp_cache_delete' ) ) {
 			wp_cache_delete( self::OPTION, 'options' );
+			wp_cache_delete( 'notoptions', 'options' );
 		}
 		$stored = self::all();
 		if ( ! isset( $stored[ $key ] ) || $stored[ $key ]['css'] !== $clean['css'] ) {
+			$raw    = get_option( self::OPTION, null );
+			$packet = '';
+			if ( is_object( $wpdb ) && method_exists( $wpdb, 'get_row' ) && method_exists( $wpdb, 'prepare' ) ) {
+				$row    = $wpdb->get_row( $wpdb->prepare( 'SHOW VARIABLES LIKE %s', 'max_allowed_packet' ), ARRAY_N ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only diagnostic, only on a failed save.
+				$packet = is_array( $row ) && isset( $row[1] ) ? (string) (int) $row[1] : '';
+			}
 			self::reset();
-			return array( 'error' => __( 'The database did not keep the Critical CSS. Check that the table accepts a row this large (MySQL max_allowed_packet) and that the site database is writable, then try again.', 'beplus-performance-booster' ) );
+			$why = ! is_array( $raw ) ? 'option missing after write' : ( isset( $raw[ $key ] ) ? 'entry changed or rejected on read' : 'entry missing from option' );
+			/* translators: 1: CSS size in bytes, 2: update_option result, 3: reason, 4: database error, 5: max_allowed_packet in bytes. */
+			$detail = sprintf( __( '(CSS %1$d bytes; update_option: %2$s; %3$s; database error: %4$s; max_allowed_packet: %5$s)', 'beplus-performance-booster' ), strlen( $clean['css'] ), $written ? 'true' : 'false', $why, '' !== $db_error ? $db_error : 'none', '' !== $packet ? $packet : 'unknown' );
+			return array( 'error' => __( 'The database did not keep the Critical CSS.', 'beplus-performance-booster' ) . ' ' . $detail );
 		}
 		return array(
 			'ok'    => true,
