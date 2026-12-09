@@ -317,6 +317,13 @@ class BEPLUSPB_JS {
 			return $tag;
 		}
 
+		// A script that is NOT delayed (the administrator's Exclude JS box, Automatic Exclusions, the built-in
+		// list) runs at once, so every library it depends on must run at once too: otherwise it throws
+		// "Marionette is not defined", "$(...).smartmenus is not a function", "unsupported pseudo: focusable"...
+		if ( in_array( $handle, self::dependencies_of_undelayed_scripts(), true ) ) {
+			return $tag;
+		}
+
 		// The list above is built once per request; an 'after' block added later
 		// (for example by a shortcode, for a footer script) is caught here.
 		if ( function_exists( 'wp_scripts' ) && wp_scripts()->get_data( $handle, 'after' ) ) {
@@ -397,6 +404,92 @@ class BEPLUSPB_JS {
 		foreach ( array_keys( $scripts->registered ) as $handle ) {
 			if ( $scripts->get_data( $handle, 'after' ) ) {
 				$visit( $handle );
+			}
+		}
+		$cache = array_keys( $keep );
+		return $cache;
+	}
+
+	/**
+	 * Whether a script is kept out of Simple delay by its own handle/URL: never-delay handles, the administrator's
+	 * and Automatic Exclusions keywords, and the built-in list.
+	 *
+	 * @param  string $handle Script handle.
+	 * @param  string $src    Script URL.
+	 * @param  array  $exclude Effective exclude keywords.
+	 * @return bool
+	 */
+	private static function is_undelayed_by_rule( $handle, $src, $exclude ) {
+		if ( in_array( $handle, array( 'jquery', 'jquery-core', 'jquery-migrate', 'wc-cart-fragments' ), true ) ) {
+			return true;
+		}
+		if ( self::is_builtin_excluded( $src ) || self::is_builtin_excluded( $handle ) ) {
+			return true;
+		}
+		foreach ( $exclude as $keyword ) {
+			if ( ! empty( $keyword ) && '' !== (string) $src && false !== strpos( (string) $src, $keyword ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Handles that must not be delayed in Simple mode because an enqueued script that is not delayed needs them
+	 * (its recursive dependencies). Rebuilt when scripts are enqueued after the first call (footer scripts).
+	 *
+	 * @return string[]
+	 */
+	private static function dependencies_of_undelayed_scripts() {
+		static $cache = array();
+		static $sig   = '';
+		if ( ! function_exists( 'wp_scripts' ) ) {
+			return array();
+		}
+		$scripts = wp_scripts();
+		if ( empty( $scripts->registered ) || ! is_array( $scripts->registered ) ) {
+			return array();
+		}
+		$queued = array_merge( isset( $scripts->queue ) ? (array) $scripts->queue : array(), isset( $scripts->to_do ) ? (array) $scripts->to_do : array() );
+		$now    = count( $scripts->registered ) . ':' . count( $queued );
+		if ( $now === $sig ) {
+			return $cache;
+		}
+		$sig     = $now;
+		$opts    = bepluspb_get_options();
+		$exclude = bepluspb_exclude_list( $opts, 'js' );
+
+		// Every enqueued script plus everything it pulls in.
+		$all   = array();
+		$walk  = function ( $handle ) use ( &$walk, &$all, $scripts ) {
+			if ( isset( $all[ $handle ] ) || empty( $scripts->registered[ $handle ] ) ) {
+				return;
+			}
+			$all[ $handle ] = true;
+			foreach ( (array) $scripts->registered[ $handle ]->deps as $dep ) {
+				$walk( $dep );
+			}
+		};
+		foreach ( $queued as $handle ) {
+			$walk( $handle );
+		}
+
+		$keep  = array();
+		$visit = function ( $handle ) use ( &$visit, &$keep, $scripts ) {
+			if ( isset( $keep[ $handle ] ) || empty( $scripts->registered[ $handle ] ) ) {
+				return;
+			}
+			$keep[ $handle ] = true;
+			foreach ( (array) $scripts->registered[ $handle ]->deps as $dep ) {
+				$visit( $dep );
+			}
+		};
+		foreach ( array_keys( $all ) as $handle ) {
+			$src = isset( $scripts->registered[ $handle ]->src ) ? (string) $scripts->registered[ $handle ]->src : '';
+			if ( self::is_undelayed_by_rule( $handle, $src, $exclude ) ) {
+				foreach ( (array) $scripts->registered[ $handle ]->deps as $dep ) {
+					$visit( $dep ); // The script itself is handled by its own rule; its libraries must not be delayed.
+				}
 			}
 		}
 		$cache = array_keys( $keep );

@@ -166,7 +166,7 @@ t_ok( $stripe === BEPLUSPB_JS::defer_scripts( $stripe, 'stripe', 'https://js.str
 
 // ---- Wiring and safety ----------------------------------------------------------
 $root = dirname( __DIR__ ) . '/includes/';
-foreach ( array( 'class-bepluspb-js.php' => 4, 'class-bepluspb-css.php' => 3, 'class-bepluspb-minify.php' => 3, 'class-bepluspb-page-cache.php' => 1 ) as $file => $count ) {
+foreach ( array( 'class-bepluspb-js.php' => 5, 'class-bepluspb-css.php' => 3, 'class-bepluspb-minify.php' => 3, 'class-bepluspb-page-cache.php' => 1 ) as $file => $count ) {
 	$src = file_get_contents( $root . $file );
 	t_ok( $count === substr_count( $src, 'bepluspb_exclude_list(' ), "$file reads the effective list ($count places)" );
 	t_ok( 0 === preg_match( "/bepluspb_parse_exclude_list\(\s*\\\$opts\[\s*'(js_exclude|css_exclude|cache_exclude_pages)'/", $src ), "$file no longer reads the raw Exclude setting" );

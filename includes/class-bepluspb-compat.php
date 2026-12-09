@@ -51,7 +51,7 @@ class BEPLUSPB_Compat {
 			'elementor'    => array(
 				'label'   => 'Elementor',
 				'plugins' => array( 'elementor/elementor.php', 'elementor-pro/elementor-pro.php' ),
-				'js'      => array( 'elementor/assets/js/', 'elementor-pro/assets/js/' ),
+				'js'      => array( 'elementor/assets/js/', 'elementor-pro/assets/js/', 'elementor/assets/lib/', 'elementor-pro/assets/lib/' ),
 				'css'     => array( 'elementor/assets/css/', 'elementor-pro/assets/css/', '/uploads/elementor/' ),
 				'note'    => __( 'Elementor loads, orders and caches its own scripts and stylesheets, so they stay out of minify, defer, delay and CSS deferral.', 'beplus-performance-booster' ),
 			),

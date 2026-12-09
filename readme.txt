@@ -3,7 +3,7 @@ Contributors: bearsthemes, minhphamit
 Tags: performance, lazy load, cache, minify, optimization
 Requires at least: 5.0
 Tested up to: 7.1.1
-Stable tag: 1.3.15
+Stable tag: 1.3.16
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -119,6 +119,9 @@ The optional Page Cache Preload only requests your own site's pages.
 8. **Object Cache tab** — Redis/Memcached connection settings, persistent connections, and global cache groups.
 
 == Changelog ==
+
+= 1.3.16 =
+* Fix: Delay JS (Simple) broke sliders, menus and other widgets on Elementor and XStore pages (console errors like "Marionette is not defined", "smartmenus is not a function", "unsupported pseudo: focusable"). A script kept out of Delay JS now also takes the libraries it depends on out of it, and Elementor's library folders are part of its Automatic Exclusions.
 
 = 1.3.15 =
 * Fix: the Cloudflare buttons (Test Connection, Purge, Development Mode) showed "Request failed" even when Cloudflare had answered successfully, because of a script error after the answer. They now show the real result.
@@ -408,6 +411,9 @@ The optional Page Cache Preload only requests your own site's pages.
 * Uninstall script cleans up all options, rules, cache files, and post meta.
 
 == Upgrade Notice ==
+
+= 1.3.16 =
+Fixes sliders and menus of Elementor/XStore pages that broke with Delay JS (Simple). Press "Purge ALL Cache" once after updating.
 
 = 1.3.15 =
 Fixes the Cloudflare buttons that always said "Request failed". No settings change needed.

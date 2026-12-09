@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.16] - 2026-12-09
+
+### Fixed
+- **Delay JS (Simple): libraries of a script that is not delayed were delayed.** Reported on an XStore/Elementor page with Delay JS (Simple): `Marionette is not defined`, `this.elements.$menu.smartmenus is not a function`, `unsupported pseudo: focusable`, and the builder slider did not start. Elementor's `frontend.min.js` (excluded by the `elementor/assets/js/` rule) ran at once while the libraries it needs (`backbone-marionette`, `smartmenus` under `elementor*/assets/lib/`, `jquery-ui-core`) were swapped for placeholders. `BEPLUSPB_JS::delay_scripts()` now also leaves alone every recursive dependency of an enqueued script that is excluded by rule (`dependencies_of_undelayed_scripts()`: the Exclude JS box, Automatic Exclusions, the built-in list, never-delay handles); it is rebuilt when more scripts are enqueued (footer). The Elementor rule now also covers `elementor/assets/lib/` and `elementor-pro/assets/lib/`. Advanced mode is unchanged (it keeps script order). Test: `tests/test-delay-js-excluded-deps.php`.
+
 ## [1.3.15] - 2026-12-09
 
 ### Fixed
