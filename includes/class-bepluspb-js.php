@@ -417,10 +417,12 @@ class BEPLUSPB_JS {
 	 * @param  string $handle Script handle.
 	 * @param  string $src    Script URL.
 	 * @param  array  $exclude Effective exclude keywords.
+	 * @param  string $context '' (Simple) or 'delay_advanced'.
 	 * @return bool
 	 */
-	private static function is_undelayed_by_rule( $handle, $src, $exclude ) {
-		if ( in_array( $handle, array( 'jquery', 'jquery-core', 'jquery-migrate', 'wc-cart-fragments' ), true ) ) {
+	private static function is_undelayed_by_rule( $handle, $src, $exclude, $context = '' ) {
+		// Simple mode never swaps these; Advanced mode replays jQuery with everything else, in order.
+		if ( '' === $context && in_array( $handle, array( 'jquery', 'jquery-core', 'jquery-migrate', 'wc-cart-fragments' ), true ) ) {
 			return true;
 		}
 		if ( self::is_builtin_excluded( $src ) || self::is_builtin_excluded( $handle ) ) {
@@ -441,14 +443,18 @@ class BEPLUSPB_JS {
 	 * built-in list, never-delay handles). `deps`: every recursive dependency of those. Rebuilt when more scripts
 	 * are enqueued after the first call (footer scripts).
 	 *
+	 * @param  string $context '' (Simple) or 'delay_advanced'.
 	 * @return array{self:string[],deps:string[]}
 	 */
-	private static function undelayed_scripts_info() {
-		static $cache = array(
+	private static function undelayed_scripts_info( $context = '' ) {
+		static $caches = array();
+		static $sigs   = array();
+		$empty         = array(
 			'self' => array(),
 			'deps' => array(),
 		);
-		static $sig   = '';
+		$cache         = isset( $caches[ $context ] ) ? $caches[ $context ] : $empty;
+		$sig           = isset( $sigs[ $context ] ) ? $sigs[ $context ] : '';
 		if ( ! function_exists( 'wp_scripts' ) ) {
 			return $cache;
 		}
@@ -465,9 +471,9 @@ class BEPLUSPB_JS {
 		if ( $now === $sig ) {
 			return $cache;
 		}
-		$sig     = $now;
-		$opts    = bepluspb_get_options();
-		$exclude = bepluspb_exclude_list( $opts, 'js' );
+		$sigs[ $context ] = $now;
+		$opts             = bepluspb_get_options();
+		$exclude          = bepluspb_exclude_list( $opts, 'js', $context );
 
 		// Every enqueued script plus everything it pulls in.
 		$all  = array();
@@ -497,18 +503,18 @@ class BEPLUSPB_JS {
 		};
 		foreach ( array_keys( $all ) as $handle ) {
 			$src = isset( $scripts->registered[ $handle ]->src ) ? (string) $scripts->registered[ $handle ]->src : '';
-			if ( self::is_undelayed_by_rule( $handle, $src, $exclude ) ) {
+			if ( self::is_undelayed_by_rule( $handle, $src, $exclude, $context ) ) {
 				$self[] = $handle;
 				foreach ( (array) $scripts->registered[ $handle ]->deps as $dep ) {
 					$visit( $dep ); // The script itself follows its own rule; its libraries must not be delayed.
 				}
 			}
 		}
-		$cache = array(
+		$caches[ $context ] = array(
 			'self' => $self,
 			'deps' => array_keys( $keep ),
 		);
-		return $cache;
+		return $caches[ $context ];
 	}
 
 	/**
@@ -533,7 +539,7 @@ class BEPLUSPB_JS {
 		if ( 1 !== preg_match( '/^(.+)-js(?:-(?:extra|before|after|translations))?$/D', (string) $id, $m ) ) {
 			return false;
 		}
-		$info = self::undelayed_scripts_info();
+		$info = self::undelayed_scripts_info( 'delay_advanced' );
 		return in_array( $m[1], $info['self'], true ) || in_array( $m[1], $info['deps'], true );
 	}
 
@@ -707,7 +713,7 @@ class BEPLUSPB_JS {
 		// Rewrite all <script> tags to block execution until first interaction.
 		// -----------------------------------------------------------------
 
-		$exclude      = bepluspb_exclude_list( $opts, 'js' );
+		$exclude      = bepluspb_exclude_list( $opts, 'js', 'delay_advanced' );
 		$delimiter    = 'BEPLUSPB' . wp_generate_password( 16, false );
 		$replacements = array();
 

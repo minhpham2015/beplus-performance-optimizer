@@ -164,6 +164,15 @@ t_ok( false !== strpos( BEPLUSPB_JS::defer_scripts( $woo_tag, 'wc-cart', $woo_sr
 $stripe = '<script src="https://js.stripe.com/v3/"></script>';
 t_ok( $stripe === BEPLUSPB_JS::defer_scripts( $stripe, 'stripe', 'https://js.stripe.com/v3/' ), 'Stripe is never deferred, with or without a payment plugin' );
 
+// ---- Delay JS (Advanced) replays every script in order: page builders are not kept out of it ----------------------
+site( array( 'elementor/elementor.php', 'woocommerce/woocommerce.php' ), 'xstore', 'xstore' );
+$simple   = $C::automatic( $on, 'js' );
+$advanced = $C::automatic( $on, 'js', 'delay_advanced' );
+t_ok( in_array( 'elementor/assets/js/', $simple, true ) && in_array( 'themes/xstore/', $simple, true ), 'Simple/defer/minify still exclude Elementor and XStore' );
+t_ok( ! in_array( 'elementor/assets/js/', $advanced, true ) && ! in_array( 'themes/xstore/', $advanced, true ), 'Advanced delay does not exclude Elementor or XStore' );
+t_ok( in_array( 'woocommerce/assets/js/', $advanced, true ) && in_array( 'js.stripe.com', $advanced, true ), 'Advanced delay still excludes WooCommerce and payment scripts' );
+t_ok( $C::automatic( $on, 'css', 'delay_advanced' ) === $C::automatic( $on, 'css' ), 'the context only affects JS' );
+
 // ---- Wiring and safety ----------------------------------------------------------
 $root = dirname( __DIR__ ) . '/includes/';
 foreach ( array( 'class-bepluspb-js.php' => 5, 'class-bepluspb-css.php' => 3, 'class-bepluspb-minify.php' => 3, 'class-bepluspb-page-cache.php' => 1 ) as $file => $count ) {

@@ -3,7 +3,7 @@ Contributors: bearsthemes, minhphamit
 Tags: performance, lazy load, cache, minify, optimization
 Requires at least: 5.0
 Tested up to: 7.1.1
-Stable tag: 1.3.17
+Stable tag: 1.3.18
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -119,6 +119,11 @@ The optional Page Cache Preload only requests your own site's pages.
 8. **Object Cache tab** — Redis/Memcached connection settings, persistent connections, and global cache groups.
 
 == Changelog ==
+
+= 1.3.18 =
+* Fix: Cloudflare "Test Connection" showed the matched zone but did not keep it, so "Purge Cloudflare Now" and Development Mode answered "No Cloudflare zone configured". The zone is now saved.
+* Change: Delay JS (Advanced) now delays Elementor and XStore scripts too (it replays every script in its original order, so they no longer have to be kept out). Delay JS (Simple), Defer and Minify still keep them out.
+* Fix: Delay JS (Advanced) no longer runs jQuery ahead of the other scripts.
 
 = 1.3.17 =
 * Fix: Delay JS (Advanced) broke Elementor/XStore pages ("elementorFrontendConfig is not defined", "React is not defined", "wp is not defined", empty product grids). The inline data, translations and libraries of a script that runs at once now run at once too.
@@ -414,6 +419,9 @@ The optional Page Cache Preload only requests your own site's pages.
 * Uninstall script cleans up all options, rules, cache files, and post meta.
 
 == Upgrade Notice ==
+
+= 1.3.18 =
+Fixes the Cloudflare zone not being saved by Test Connection, and makes Delay JS (Advanced) work on Elementor/XStore sites. Press Test Connection once more, and Purge ALL Cache.
 
 = 1.3.17 =
 Fixes Elementor/XStore pages that broke with Delay JS (Advanced). Press "Purge ALL Cache" once after updating.

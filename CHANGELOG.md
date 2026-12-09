@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.18] - 2026-12-09
+
+### Fixed
+- **Cloudflare: Test Connection did not store the zone.** The Settings API runs `sanitize_options()` (the registered `sanitize_callback`) on every `update_option( BEPLUSPB_OPTIONS_KEY )`, including the one made by `handle_ajax_cf_test_connection()`, and `sanitize_options()` deliberately keeps the zone already in the database. The token was saved, the new zone id/name were overwritten by the old (empty) values, so `purge_all()` answered "No Cloudflare zone configured. Test the connection first." although the page had just shown "Connected. Matched zone". The handler now hands the zone to `sanitize_options()` through a private one-shot property (`$cf_zone_override`) for its own save only; the settings form still can never set a zone. Test: `tests/test-cloudflare-zone-persist.php`.
+- **Delay JS (Advanced) ran jQuery ahead of the other scripts** since 1.3.17 (the never-delay handles of Simple mode were applied to it). Advanced replays jQuery with everything else again.
+
+### Changed
+- **Delay JS (Advanced) delays Elementor and XStore scripts.** Automatic Exclusions rules marked `replay` (Elementor, XStore) are not applied to Advanced delay: that mode replays every script in its original order, so there is no dependency to protect, and keeping them out defeated it on those sites (and caused the partial-exclusion errors fixed in 1.3.17). Simple delay, Defer and Minify still keep them out; WooCommerce, payment/CAPTCHA scripts, the built-in list and the administrator's own box apply to Advanced as before. `bepluspb_exclude_list()` and `BEPLUSPB_Compat::exclusions()/automatic()` take an optional `$context` (`'delay_advanced'`). Tests: `tests/test-compat-excludes.php`, `tests/test-delay-js-advanced-excluded-deps.php`.
+
 ## [1.3.17] - 2026-12-09
 
 ### Fixed

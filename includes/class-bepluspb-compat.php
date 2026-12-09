@@ -51,9 +51,10 @@ class BEPLUSPB_Compat {
 			'elementor'    => array(
 				'label'   => 'Elementor',
 				'plugins' => array( 'elementor/elementor.php', 'elementor-pro/elementor-pro.php' ),
+				'replay'  => true,
 				'js'      => array( 'elementor/assets/js/', 'elementor-pro/assets/js/', 'elementor/assets/lib/', 'elementor-pro/assets/lib/' ),
 				'css'     => array( 'elementor/assets/css/', 'elementor-pro/assets/css/', '/uploads/elementor/' ),
-				'note'    => __( 'Elementor loads, orders and caches its own scripts and stylesheets, so they stay out of minify, defer, delay and CSS deferral.', 'beplus-performance-booster' ),
+				'note'    => __( 'Elementor loads, orders and caches its own scripts and stylesheets, so they stay out of minify, defer, Delay JS (Simple) and CSS deferral. Delay JS (Advanced) replays every script in its original order, so it delays them too.', 'beplus-performance-booster' ),
 			),
 			'divi'         => array(
 				'label'   => 'Divi / Extra / Divi Builder',
@@ -67,8 +68,9 @@ class BEPLUSPB_Compat {
 				'label'   => 'XStore (theme and XStore Core)',
 				'plugins' => array( 'et-core-plugin/et-core-plugin.php' ),
 				'themes'  => array( 'xstore' ),
+				'replay'  => true,
 				'js'      => array( 'themes/xstore/', 'et-core-plugin/' ),
-				'note'    => __( 'The XStore header, menu, cart, product and popup scripts (theme and XStore Core) start the page and expect each other at once, so they are kept out of defer and delay.', 'beplus-performance-booster' ),
+				'note'    => __( 'The XStore header, menu, cart, product and popup scripts (theme and XStore Core) start the page and expect each other at once, so they are kept out of defer and Delay JS (Simple). Delay JS (Advanced) replays every script in its original order, so it delays them too.', 'beplus-performance-booster' ),
 			),
 			'revslider'    => array(
 				'label'   => 'Slider Revolution',
@@ -210,15 +212,20 @@ class BEPLUSPB_Compat {
 	 * Keywords the built-in rules add for one kind.
 	 *
 	 * @param array  $opts Options.
-	 * @param string $kind js|css|pages.
+	 * @param string $kind    js|css|pages.
+	 * @param string $context Optional. 'delay_advanced': Delay JS (Advanced) replays every script in order, so the
+	 *                        rules marked `replay` (page builders) do not have to be kept out of it.
 	 * @return array
 	 */
-	public static function automatic( $opts, $kind ) {
+	public static function automatic( $opts, $kind, $context = '' ) {
 		if ( ! in_array( $kind, self::KINDS, true ) ) {
 			return array();
 		}
 		$out = array();
 		foreach ( self::active_rules( $opts ) as $rule ) {
+			if ( 'delay_advanced' === $context && 'js' === $kind && ! empty( $rule['replay'] ) ) {
+				continue;
+			}
 			$list = isset( $rule[ $kind ] ) ? $rule[ $kind ] : array();
 			if ( is_callable( $list ) ) {
 				$list = call_user_func( $list );
@@ -237,17 +244,18 @@ class BEPLUSPB_Compat {
 	 * The effective exclusion list: what the administrator typed, then the automatic keywords.
 	 *
 	 * @param array  $opts Options.
-	 * @param string $kind js|css|pages.
+	 * @param string $kind    js|css|pages.
+	 * @param string $context Optional, see automatic().
 	 * @return array
 	 */
-	public static function exclusions( $opts, $kind ) {
+	public static function exclusions( $opts, $kind, $context = '' ) {
 		$key = array(
 			'js'    => 'js_exclude',
 			'css'   => 'css_exclude',
 			'pages' => 'cache_exclude_pages',
 		);
 		$own = isset( $key[ $kind ], $opts[ $key[ $kind ] ] ) ? bepluspb_parse_exclude_list( $opts[ $key[ $kind ] ] ) : array();
-		return array_values( array_unique( array_merge( $own, self::automatic( $opts, $kind ) ) ) );
+		return array_values( array_unique( array_merge( $own, self::automatic( $opts, $kind, $context ) ) ) );
 	}
 
 	/**

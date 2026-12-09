@@ -44,6 +44,7 @@ require dirname( __DIR__ ) . '/includes/class-bepluspb-js.php';
 $rewrite = new ReflectionMethod( 'BEPLUSPB_JS', 'rewrite_scripts' ); $rewrite->setAccessible( true );
 
 $html = '<!doctype html><html><head><title>t</title>'
+	. '<script id="jquery-core-js" src="https://x.test/wp-includes/js/jquery/jquery.min.js"></script>'
 	. '<script id="wp-i18n-js" src="https://x.test/wp-includes/js/dist/i18n.min.js"></script>'
 	. '<script id="wp-i18n-js-translations">wp.i18n.setLocaleData({});</script>'
 	. '<script id="react-js" src="https://x.test/wp-includes/js/dist/vendor/react.min.js"></script>'
@@ -63,6 +64,7 @@ foreach ( array( 'elementor-frontend-js', 'elementor-frontend-js-before', 'wp-i1
 	t_ok( '' !== $tag( $id ) && ! $delayed( $id ), "$id runs at once" );
 }
 t_ok( $delayed( 'slider-js' ) && $delayed( 'slider-js-extra' ), 'an unrelated script and its inline data are still delayed' );
+t_ok( $delayed( 'jquery-core-js' ), 'Advanced mode still delays jQuery with everything else (it replays in order)' );
 t_ok( $delayed( 'tracker-js' ), 'another unrelated script is still delayed' );
 t_ok( false !== strpos( $out, 'type="javascript/blocked"' ) && preg_match( '#<script[^>]*javascript/blocked[^>]*>(?:BEPLUSPB|console)#', $out ) >= 0, 'rewrite ran' );
 
