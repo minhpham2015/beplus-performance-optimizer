@@ -6,6 +6,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **Status tab no longer tells you to deactivate Elementor.** The "Another caching/minification plugin is active" warning listed every flagged plugin, including page builders (Elementor, Divi, Beaver Builder) that are only marked `info`. It now counts caching/minification plugins (`warn`) only; page builders still show in the plugin table with their note. Test: `tests/test-status-conflict-warning.php`.
+
 ## [1.3.6] - 2026-11-30
 
 ### Fixed

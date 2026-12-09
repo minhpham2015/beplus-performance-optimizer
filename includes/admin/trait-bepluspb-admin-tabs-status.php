@@ -663,11 +663,16 @@ trait BEPLUSPB_Admin_Tabs_Status {
 			);
 		}
 
-		if ( ! empty( $flagged_plugins ) ) {
-			$names = array();
-			foreach ( $flagged_plugins as $data ) {
+		// Only real caching/minification plugins ('warn') count here. Page builders
+		// ('info', e.g. Elementor) are listed in the plugin table but are not
+		// optimisation plugins, so they must not raise this warning.
+		$names = array();
+		foreach ( $flagged_plugins as $data ) {
+			if ( isset( $data['type'] ) && 'warn' === $data['type'] ) {
 				$names[] = $data['Name'];
 			}
+		}
+		if ( ! empty( $names ) ) {
 			$warnings[] = array(
 				'title'  => __( 'Another caching/minification plugin is active', 'beplus-performance-booster' ),
 				'detail' => sprintf(
