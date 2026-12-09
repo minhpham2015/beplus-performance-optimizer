@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.15] - 2026-12-09
+
+### Fixed
+- **Cloudflare tab: every button reported "Request failed" although the request succeeded.** The success branch of `cfAjax()` called `onSuccess`, a name that is neither a parameter nor defined anywhere and that no caller passes: a `ReferenceError` inside the `.then()` was caught by the final `.catch()` and shown as "Request failed.". This was the cause of the original report (the 1.3.14 diagnostics exposed it as `onSuccess is not defined`; the token was fine). The dead line is removed. Verified with the real script against a fake DOM/`fetch` (success updates the matched zone and enables the buttons; a 403 shows its HTTP status). Test: `tests/test-cloudflare-ajax-js.php`.
+
 ## [1.3.14] - 2026-12-09
 
 ### Fixed

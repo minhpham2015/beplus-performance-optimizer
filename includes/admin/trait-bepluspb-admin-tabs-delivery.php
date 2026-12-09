@@ -362,7 +362,6 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 					.then(function(res){
 						resultEl.style.color = res.success ? '#46b450' : '#dc3232';
 						resultEl.textContent = (res.data && res.data.message) ? res.data.message : '—';
-						if ( res.success && onSuccess ) { onSuccess(res); }
 						// Keep the button disabled for the cooldown window on success
 						// (mirrors the server-side per-user rate limit) so a second
 						// click can't queue up while Cloudflare is still processing.
