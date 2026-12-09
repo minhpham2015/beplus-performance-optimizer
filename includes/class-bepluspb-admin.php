@@ -227,6 +227,17 @@ class BEPLUSPB_Admin {
 	}
 
 	/**
+	 * Zone found by "Test Connection", set for the duration of the one update_option() call that saves it.
+	 *
+	 * The Settings API runs sanitize_options() on EVERY update_option() of the option, including the one made by the
+	 * AJAX handler, and sanitize_options() keeps the zone that is already in the database: without this, the new zone
+	 * was overwritten with the old (empty) one and "Purge Cloudflare Now" said "No Cloudflare zone configured".
+	 *
+	 * @var array|null { id: string, name: string }
+	 */
+	private static $cf_zone_override = null;
+
+	/**
 	 * Register the single option key with the WordPress Settings API.
 	 */
 	public static function register_settings() {
@@ -259,6 +270,7 @@ class BEPLUSPB_Admin {
 			'css_minify',
 			'css_non_blocking',
 			'critical_css_enabled',
+			'critical_css_after_load',
 			'css_inline_all',
 			'css_inline_skip_elementor',
 			'css_remove_unused',
@@ -302,6 +314,9 @@ class BEPLUSPB_Admin {
 		$sanitized['js_exclude'] = isset( $input['js_exclude'] )
 			? sanitize_textarea_field( $input['js_exclude'] )
 			: '';
+		$sanitized['js_ignore_optout'] = isset( $input['js_ignore_optout'] )
+			? sanitize_textarea_field( $input['js_ignore_optout'] )
+			: '';
 
 		// ---- Cloudflare API Token. Zone id/name are NOT sanitized from this
 		// form — they are only ever written by the "Test Connection" AJAX
@@ -314,6 +329,10 @@ class BEPLUSPB_Admin {
 		$existing_cf                       = get_option( BEPLUSPB_OPTIONS_KEY, array() );
 		$sanitized['cloudflare_zone_id']   = isset( $existing_cf['cloudflare_zone_id'] ) ? $existing_cf['cloudflare_zone_id'] : '';
 		$sanitized['cloudflare_zone_name'] = isset( $existing_cf['cloudflare_zone_name'] ) ? $existing_cf['cloudflare_zone_name'] : '';
+		if ( is_array( self::$cf_zone_override ) ) { // Only set by the Test Connection handler, for its own save.
+			$sanitized['cloudflare_zone_id']   = self::$cf_zone_override['id'];
+			$sanitized['cloudflare_zone_name'] = self::$cf_zone_override['name'];
+		}
 
 		// ---- JS delay mode + rdelay. ----
 		$sanitized['js_delay_mode'] = ( isset( $input['js_delay_mode'] ) && 'advanced' === $input['js_delay_mode'] )

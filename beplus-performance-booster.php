@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Beplus Performance Booster
  * Description: Smart caching, JS/CSS minification, lazy loading, and site cleanup in one lightweight plugin — frontend performance without touching the admin.
- * Version: 1.3.6
+ * Version: 1.3.7
  * Author:      Minh BePlus
  * Author URI:  https://beplusthemes.com/
  * License:     GPLv2 or later
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // CONSTANTS
 // ---------------------------------------------------------------------------
 
-define( 'BEPLUSPB_VERSION', '1.3.6' );
+define( 'BEPLUSPB_VERSION', '1.3.7' );
 define( 'BEPLUSPB_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BEPLUSPB_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'BEPLUSPB_OPTIONS_KEY', 'bepluspb_settings' );
@@ -69,6 +69,7 @@ function bepluspb_default_options() {
 		'js_delay_rdelay'                    => 0,           // ms to wait after above-fold images load (advanced mode).
 		'js_defer'                           => 0,
 		'js_exclude'                         => '',
+		'js_ignore_optout'                   => '', // Keywords: delay matching scripts even if they carry data-cfasync="false", data-no-optimize... (e.g. gtm.start).
 
 		// --- CSS Optimization ---
 		'css_minify'                         => 0,
@@ -128,6 +129,7 @@ function bepluspb_default_options() {
 
 		// --- Critical CSS (needs Non-Render-Blocking CSS; entries live in their own option, see BEPLUSPB_Critical_CSS) ---
 		'critical_css_enabled'               => 0,   // Print the stored critical CSS of the page type and defer every stylesheet (theme's included).
+		'critical_css_after_load'            => 0,   // With critical CSS: fetch the deferred stylesheets only after the page has loaded.
 
 		// --- Google Fonts ---
 		'google_fonts_mode'                  => 'off',   // off, optimize (font-display + preconnect) or selfhost (download the fonts once, serve them from this site).
@@ -294,12 +296,13 @@ function bepluspb_parse_exclude_list( $textarea ) {
  * "Exclude ..." settings directly; the saved settings themselves are never changed.
  *
  * @param  array  $opts Options.
- * @param  string $kind js, css or pages.
+ * @param  string $kind    js, css or pages.
+ * @param  string $context Optional: 'delay_advanced' for Delay JS (Advanced), which replays every script in order.
  * @return array
  */
-function bepluspb_exclude_list( $opts, $kind ) {
+function bepluspb_exclude_list( $opts, $kind, $context = '' ) {
 	if ( class_exists( 'BEPLUSPB_Compat' ) ) {
-		return BEPLUSPB_Compat::exclusions( $opts, $kind );
+		return BEPLUSPB_Compat::exclusions( $opts, $kind, $context );
 	}
 	$key = array(
 		'js'    => 'js_exclude',

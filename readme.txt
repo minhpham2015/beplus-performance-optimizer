@@ -3,7 +3,7 @@ Contributors: bearsthemes, minhphamit
 Tags: performance, lazy load, cache, minify, optimization
 Requires at least: 5.0
 Tested up to: 7.1.1
-Stable tag: 1.3.6
+Stable tag: 1.3.7
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -41,7 +41,7 @@ accidentally break the admin panel or your own editing experience.
 * Heartbeat control: slow the WordPress Heartbeat down or switch it off in the dashboard and on the front end
 * Resource hints: preconnect and dns-prefetch for the third-party servers your first screen uses
 * Safe Testing: try the optimizations as administrator while visitors see the untouched site, and compare any page with `?bepluspb_off=1`
-* Automatic exclusions for WooCommerce, Elementor, Divi, Slider Revolution, Gravity Forms and payment/CAPTCHA scripts
+* Automatic exclusions for WooCommerce, Elementor, Divi, XStore, Slider Revolution, Gravity Forms and payment/CAPTCHA scripts
 * Cloudflare: purge only the pages you edit instead of the whole zone
 
 Full settings reference (every option, default, and what it does) has moved out of this readme to keep the Description section within WordPress.org's import limits: https://github.com/minhpham2015/beplus-performance-optimizer/blob/master/docs/SETTINGS_REFERENCE.md
@@ -119,6 +119,19 @@ The optional Page Cache Preload only requests your own site's pages.
 8. **Object Cache tab** — Redis/Memcached connection settings, persistent connections, and global cache groups.
 
 == Changelog ==
+
+= 1.3.7 =
+* Fix: Delay JS (Simple and Advanced) broke sliders, menus, product grids and popups on Elementor and XStore pages ("Marionette is not defined", "elementorFrontendConfig is not defined", "React is not defined", "unsupported pseudo: focusable"). A script that runs at once now takes the libraries it needs, and in Advanced mode its inline data and translations, with it. Elementor's library folders are part of its Automatic Exclusions.
+* New: Critical CSS option "Load the rest after the page has loaded" (off by default): the deferred stylesheets are fetched after the load event instead of competing with the first image.
+* New: when another plugin already owns advanced-cache.php, the Cache Files and Status tabs now tell you which plugin it is.
+* New: Delay JS option "Delay even if the script opts out": list keywords (for example gtm.start, pysOptions) to delay tracking scripts that ask plugins not to optimise them.
+* New: XStore (theme and XStore Core) is part of Automatic Exclusions (Advanced tab).
+* Change: Delay JS (Advanced) now delays Elementor and XStore scripts as well (it replays every script in its original order, so they no longer have to be kept out). Delay JS (Simple), Defer and Minify still keep them out.
+* Fix: Critical CSS Generator could not save the result on heavy pages ("This is over the size limit"), or said "Saved" without storing anything on sites whose database alters special characters. The limit is now 250 KB, when the result is still too large embedded files and fonts are left out (and you are told), the saved CSS is plain ASCII, and a save that the database does not keep is reported instead of shown as saved.
+* Fix: the Cloudflare tab. Every button said "Request failed" after a successful answer because of a script error, and Test Connection did not keep the zone it found, so "Purge Cloudflare Now" said "No Cloudflare zone configured". Real errors now show the HTTP code and the start of the answer.
+* Fix: Cloudflare Development Mode "Check Status" now says whether it is ON or OFF instead of showing a dash.
+* Change: on a page with Critical CSS, Elementor's stylesheets no longer block rendering (they load right after the first paint). Pages without Critical CSS are unchanged.
+* Fix: the Status tab no longer says "Another caching/minification plugin is active" because of Elementor, Divi or Beaver Builder; only real caching and minification plugins raise it.
 
 = 1.3.6 =
 * Fix: the Object Cache drop-in no longer slows every page down when Redis or Memcached is unreachable. It now gives up after 1 second instead of waiting up to 60. Re-install the drop-in from the Object Cache tab to get the fix.
@@ -380,6 +393,9 @@ The optional Page Cache Preload only requests your own site's pages.
 * Uninstall script cleans up all options, rules, cache files, and post meta.
 
 == Upgrade Notice ==
+
+= 1.3.7 =
+Fixes Elementor/XStore pages that broke with Delay JS (Simple and Advanced), Critical CSS that could not be saved, and the Cloudflare buttons. Press Test Connection once more on the Cloudflare tab, generate Critical CSS again, and press "Purge ALL Cache" once after updating.
 
 = 1.3.6 =
 Fixes for the Object Cache (connection timeout, `users` group) and for switches that reset default-on options. If you use Object Cache, open its tab and press Install Drop-in again to get the fixes. If you use Browser Caching, press Save once to refresh the rules.

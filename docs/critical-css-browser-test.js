@@ -53,7 +53,7 @@ html, body { margin: 0; font-family: "Inter", sans-serif; --stack: "Inter", sans
 const OTHER_ORIGIN_CSS = `.cross-origin-rule { color: red; }`;
 const PRINT_CSS = `.print-rule { display: none; }`;
 
-const cfg = (extra) => ({ ajaxUrl: '/wp-admin/admin-ajax.php', nonce: 'n0nce', key: 'front', label: 'Front page', storedBytes: 0, enabled: true, inlineAll: false, maxBytes: 150000, settingsUrl: '/wp-admin/options-general.php?page=beplus-performance-booster',
+const cfg = (extra) => ({ ajaxUrl: '/wp-admin/admin-ajax.php', nonce: 'n0nce', key: 'front', label: 'Front page', storedBytes: 0, enabled: true, inlineAll: false, maxBytes: 250000, settingsUrl: '/wp-admin/options-general.php?page=beplus-performance-booster',
   i18n: { title: 'Critical CSS Generator', working: 'Analysing', mobile: 'Mobile', tablet: 'Tablet', desktop: 'Desktop', large: 'Large screen', extraArea: 'Also cover the area just below', failed: 'Could not analyse', rules: 'rules', skipped: 'stylesheets skipped', total: 'Critical CSS', target: 'Saves for', stored: 'Replaces the saved entry', big: 'This is large', tooBig: 'over the size limit', needEnable: 'The Critical CSS switch is off', inlineAll: 'not used while Inline All CSS', save: 'Save Critical CSS', saving: 'Saving', saved: 'Saved. Reload', error: 'Could not save:', preview: 'Show the CSS', again: 'Analyse again', settings: 'Open settings', close: 'Close', optimizedNote: 'Generated from the original stylesheets',
     nothing: 'Nothing could be analysed. The technical details below say why.',
     failNotLoaded: 'The page did not finish loading in the measuring frame within %d s', failSlow: 'The page started loading in the measuring frame but had not finished after %d s',
@@ -93,7 +93,7 @@ const VARIANTS = {
   '/pendingcss': { headScript: "if(window.name.indexOf('bepluspb-ccss-probe:')===0){document.write('<link rel=\"stylesheet\" href=\"/hang.css\">');}" },
 };
 function variantHtml(base, v) {
-  let h = base.replace('"maxBytes":150000', '"maxBytes":150000,"timing":{"hello":2500,"result":4000}');
+  let h = base.replace('"maxBytes":250000', '"maxBytes":250000,"timing":{"hello":2500,"result":4000}');
   if (v.rtl) h = h.replace('<html>', '<html dir="rtl" lang="he-IL">');
   if (v.headScript) h = h.replace('<title>t</title>', '<title>t</title><script>' + v.headScript + '</script>');
   if (v.beforeCfgScript) h = h.replace('<script>window.bepluspbCcss=', v.beforeCfgScript + '<script>window.bepluspbCcss=');

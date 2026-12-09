@@ -11,7 +11,7 @@ define( 'ABSPATH', __DIR__ . '/' );
 $GLOBALS['db'] = array(); $GLOBALS['autoload'] = array(); $GLOBALS['q'] = array( 'rtl' => false, 'front' => false, 'home' => false, 'singular' => false, 'type' => 'post', 'search' => false, 'archive' => false );
 function __( $s ) { return $s; }
 function get_option( $k, $d = false ) { return $GLOBALS['db'][ $k ] ?? $d; }
-function update_option( $k, $v, $autoload = null ) { $GLOBALS['db'][ $k ] = $v; $GLOBALS['autoload'][ $k ] = $autoload; $GLOBALS['updates'] = ( $GLOBALS['updates'] ?? 0 ) + 1; return true; }
+function update_option( $k, $v, $autoload = null ) { if ( ! empty( $GLOBALS['refuse'] ) ) { return false; } $GLOBALS['db'][ $k ] = $v; $GLOBALS['autoload'][ $k ] = $autoload; $GLOBALS['updates'] = ( $GLOBALS['updates'] ?? 0 ) + 1; return true; }
 function is_rtl() { return $GLOBALS['q']['rtl']; } function is_front_page() { return $GLOBALS['q']['front']; } function is_home() { return $GLOBALS['q']['home']; }
 function is_singular() { return $GLOBALS['q']['singular']; } function get_post_type() { return $GLOBALS['q']['type']; } function is_search() { return $GLOBALS['q']['search']; } function is_archive() { return $GLOBALS['q']['archive']; }
 function sanitize_key( $k ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $k ) ); }
@@ -57,7 +57,7 @@ foreach ( array( 'a{b:c' => 'unclosed', 'a{b:c}}' => 'extra close', '}a{b:c}' =>
 	t_ok( isset( $C::sanitize_css( $bad )['error'] ), "refused: $why" );
 }
 t_ok( isset( $C::sanitize_css( array( 'a{}' ) )['error'] ) && isset( $C::sanitize_css( null )['error'] ), 'non-string refused' );
-$big = str_repeat( '.x{color:red}', 13000 ); // ~169 KB
+$big = str_repeat( '.x{color:red}', 20000 ); // ~260 KB
 t_ok( strlen( $big ) > $C::MAX_BYTES && isset( $C::sanitize_css( $big )['error'] ), 'over the size limit refused' );
 t_ok( isset( $C::sanitize_css( str_repeat( 'a', $C::MAX_BYTES * 3 + 1 ) )['error'] ), 'absurd input refused before any processing' );
 t_ok( isset( $C::sanitize_css( "a{b:c}\0" )['css'] ) && false === strpos( $C::sanitize_css( "a{b:c}\0" )['css'], "\0" ), 'NUL bytes removed' );
@@ -140,4 +140,19 @@ t_ok( $C::csp_blocks_inline_styles( array( "style-src 'unsafe-inline'", "default
 t_ok( $C::csp_blocks_inline_styles( array( "STYLE-SRC 'SELF'" ) ), 'directive names and values are case-insensitive' );
 t_ok( false === $C::csp_blocks_inline_styles( 'garbage' ), 'a string instead of a list is treated as one policy without style directives' );
 
+
+// ---- storing is verified, and the text is made database-safe ------------------------------------
+$e = $C::sanitize_css( 'a{content:"' . "\xF0\x9F\x98\x80" . '"}' );
+t_ok( isset( $e['css'] ) && false === strpos( $e['css'], "\xF0\x9F" ) && false !== strpos( $e['css'], '\\1f600' ), '4-byte characters become CSS escapes' );
+$e = $C::sanitize_css( "a{content:\"x\xFF\xFEy\"}" );
+t_ok( isset( $e['css'] ) && preg_match( '//u', $e['css'] ), 'invalid UTF-8 is dropped' );
+$e = $C::sanitize_css( 'a:before{content:"' . "\xEE\x84\x81 \xC3\xA9" . '"}b{x:y}' );
+t_ok( isset( $e['css'] ) && 1 !== preg_match( '/[\x80-\xff]/', $e['css'] ), 'the stored CSS is pure ASCII (no database charset can change its length)' );
+t_ok( false !== strpos( $e['css'], '\\e101' ) && false !== strpos( $e['css'], '\\e9' ), 'BMP characters become escapes too' );
+$GLOBALS['db'] = array(); $C::reset();
+$GLOBALS['refuse'] = true;
+$r = $C::save( 'front', 'body{margin:0}' );
+t_ok( isset( $r['error'] ) && ! isset( $r['ok'] ), 'a write the database refused is reported, not shown as saved' );
+$GLOBALS['refuse'] = false; $C::reset();
+t_ok( true === $C::save( 'front', 'body{margin:0}' )['ok'], 'a normal write still succeeds' );
 echo "OK ($n assertions)\n";

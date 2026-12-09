@@ -97,7 +97,8 @@ class BEPLUSPB_CSS {
 		if ( empty( $opts['css_non_blocking'] ) && ( empty( $opts['critical_css_enabled'] ) || '' === BEPLUSPB_Critical_CSS::css_for_request() ) ) {
 			return $tag; // Critical CSS only: pages without an entry stay untouched.
 		}
-		return BEPLUSPB_Utils::guard_transform( self::make_non_blocking( $tag, bepluspb_exclude_list( $opts, 'css' ), true ), $tag );
+		$context = ( ! empty( $opts['critical_css_enabled'] ) && '' !== BEPLUSPB_Critical_CSS::css_for_request() ) ? 'critical_css' : '';
+		return BEPLUSPB_Utils::guard_transform( self::make_non_blocking( $tag, bepluspb_exclude_list( $opts, 'css', $context ), true ), $tag );
 	}
 
 	// -------------------------------------------------------------------------
@@ -193,11 +194,15 @@ class BEPLUSPB_CSS {
 		// Critical CSS is independent of the Non-Render-Blocking switch: a page with an entry defers everything.
 		$critical = self::critical_css_for( $opts, $html );
 		if ( '' !== $critical || $opts['css_non_blocking'] ) {
-			$exclude = bepluspb_exclude_list( $opts, 'css' );
-			// With critical CSS the first paint no longer needs the theme's stylesheet, so it may be deferred too.
-			$deferred = BEPLUSPB_Utils::guard_transform( self::make_non_blocking( $html, $exclude, '' !== $critical ), $html );
+			// With critical CSS the first paint no longer needs the theme's or the page builder's stylesheets, so they may be deferred too.
+			$exclude = bepluspb_exclude_list( $opts, 'css', '' !== $critical ? 'critical_css' : '' );
+			$after_load = '' !== $critical && ! empty( $opts['critical_css_after_load'] );
+			$deferred   = BEPLUSPB_Utils::guard_transform( self::make_non_blocking( $html, $exclude, '' !== $critical, $after_load ), $html );
 			if ( $deferred === $html ) {
 				$critical = ''; // Nothing was deferred (e.g. a CSP blocks the swap): nothing to bridge.
+			}
+			if ( $after_load && false !== strpos( $deferred, 'data-bpb-late' ) ) {
+				$deferred .= self::loader();
 			}
 			$html = $deferred;
 		}
@@ -213,6 +218,22 @@ class BEPLUSPB_CSS {
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo $html;
+	}
+
+	/**
+	 * Inline script that turns the `bpb-late-css` links into stylesheets once the page has loaded.
+	 *
+	 * It runs at the `load` event (when the page is already complete), after the first user input if that
+	 * comes sooner (so nobody scrolls into unstyled content), and never later than the `load` event plus
+	 * a browser-idle moment. It opts out of Delay JS and other optimisers (it is what loads the CSS). Without JavaScript the `<noscript>` copy of every link applies.
+	 *
+	 * @return string
+	 */
+	public static function loader() {
+		return "\n<script id=\"bepluspb-late-css-loader\" data-no-optimize=\"1\" data-cfasync=\"false\">(function(){var d=0;function g(){if(d)return;d=1;var l=document.querySelectorAll('link[data-bpb-late]');for(var i=0;i<l.length;i++){l[i].rel='stylesheet';l[i].removeAttribute('data-bpb-late');}}"
+			. "function r(){if(window.requestIdleCallback){requestIdleCallback(g,{timeout:1500});}else{setTimeout(g,50);}}"
+			. "['pointerdown','keydown','touchstart','scroll','wheel'].forEach(function(e){window.addEventListener(e,g,{once:true,passive:true});});"
+			. "if(document.readyState==='complete'){r();}else{window.addEventListener('load',r);}})();</script>\n";
 	}
 
 	/**
@@ -387,7 +408,7 @@ class BEPLUSPB_CSS {
 	 *                             Files" list still applies).
 	 * @return string Modified HTML.
 	 */
-	public static function make_non_blocking( $html, $exclude, $defer_theme = false ) {
+	public static function make_non_blocking( $html, $exclude, $defer_theme = false, $after_load = false ) {
 		if ( self::csp_blocks_inline_handlers( self::collect_csp_policies( $html ) ) ) {
 			return $html;
 		}
@@ -420,7 +441,7 @@ class BEPLUSPB_CSS {
 
 		return preg_replace_callback(
 			'/<link[^>]+rel=[\'"]stylesheet[\'"][^>]*>/i',
-			function ( $matches ) use ( $exclude, $theme_handles ) {
+			function ( $matches ) use ( $exclude, $theme_handles, $after_load ) {
 				$tag = $matches[0];
 
 				foreach ( $exclude as $keyword ) {
@@ -449,6 +470,12 @@ class BEPLUSPB_CSS {
 					if ( '' !== $media && 'all' !== $media && 'screen' !== $media ) {
 						return $tag;
 					}
+				}
+
+				if ( $after_load ) {
+					// An unknown rel is not fetched at all: loader() turns it into a stylesheet once the page has loaded.
+					$late = preg_replace( '/rel=[\'"]stylesheet[\'"]/i', 'rel="bpb-late-css" data-bpb-late="1"', $tag );
+					return $late . "\n<noscript>" . $tag . '</noscript>';
 				}
 
 				$preload = preg_replace(

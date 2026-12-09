@@ -32,8 +32,8 @@ class BEPLUSPB_Critical_CSS {
 	/** Option holding every entry. */
 	const OPTION = 'bepluspb_critical_css';
 
-	/** Largest CSS accepted per entry (bytes). Critical CSS is normally 10-40 KB. */
-	const MAX_BYTES = 150000;
+	/** Largest CSS accepted per entry (bytes). Critical CSS is normally 10-40 KB; page-builder sites (Elementor) reach 150-200 KB. */
+	const MAX_BYTES = 250000;
 
 	/** Most entries stored. */
 	const MAX_ENTRIES = 40;
@@ -179,6 +179,7 @@ class BEPLUSPB_Critical_CSS {
 			return array( 'error' => __( 'The CSS is missing or far too large.', 'beplus-performance-booster' ) );
 		}
 		$css = (string) preg_replace( '/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', '', $raw );
+		$css = self::database_safe( $css );
 		$css = str_replace( '<', '', $css );
 		$css = (string) preg_replace( '/@(?:import|charset)\b[^;{}]*;?/i', '', $css );
 		$css = (string) preg_replace( '/expression\s*\(|javascript\s*:|vbscript\s*:|-moz-binding|behavior\s*:/i', '', $css );
@@ -201,6 +202,35 @@ class BEPLUSPB_Critical_CSS {
 			return array( 'error' => sprintf( __( 'The CSS is larger than %d KB. Critical CSS should only hold what the first screen needs.', 'beplus-performance-booster' ), (int) ( self::MAX_BYTES / 1000 ) ) );
 		}
 		return array( 'css' => $css );
+	}
+
+	/**
+	 * Make text storable in a wp_options row whatever the database's character set.
+	 *
+	 * The option is stored serialized and the length of every string is written in bytes. A database
+	 * (table, connection or `$wpdb` conversion) that changes a non-ASCII character changes that
+	 * length, and WordPress then cannot read the option back at all (get_option() returns false).
+	 * So the stored CSS is pure ASCII: invalid UTF-8 is dropped and every other non-ASCII character
+	 * becomes a CSS escape (`\f101 `, `\1F600 `), which means the same inside strings, identifiers
+	 * and url().
+	 *
+	 * @param  string $css CSS.
+	 * @return string
+	 */
+	private static function database_safe( $css ) {
+		if ( ! preg_match( '//u', $css ) ) {
+			$fixed = function_exists( 'iconv' ) ? @iconv( 'UTF-8', 'UTF-8//IGNORE', $css ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Invalid input is expected here.
+			$css   = false !== $fixed ? $fixed : (string) preg_replace( '/[^\x09\x0a\x0d\x20-\x7e]/', '', $css );
+		}
+		$escaped = preg_replace_callback(
+			'/[\x{80}-\x{10FFFF}]/u',
+			static function ( $m ) {
+				$cp = function_exists( 'mb_ord' ) ? mb_ord( $m[0], 'UTF-8' ) : 0xFFFD;
+				return '\\' . dechex( $cp ) . ' ';
+			},
+			$css
+		);
+		return is_string( $escaped ) ? $escaped : $css;
 	}
 
 	/**
@@ -265,9 +295,21 @@ class BEPLUSPB_Critical_CSS {
 			'updated' => time(),
 			'source'  => 'generated' === $source ? 'generated' : 'manual',
 		);
-		// Autoload off: up to MAX_ENTRIES x 150 KB must never be read on every request.
-		update_option( self::OPTION, $entries, false );
+		// Autoload off: up to MAX_ENTRIES x 250 KB must never be read on every request.
+		$written = update_option( self::OPTION, $entries, false );
 		self::reset();
+		// update_option() hides a refused or altered write: read it back (clearing its object-cache entries first).
+		if ( function_exists( 'wp_cache_delete' ) ) {
+			wp_cache_delete( self::OPTION, 'options' );
+			wp_cache_delete( 'notoptions', 'options' );
+		}
+		$stored = self::all();
+		if ( ! isset( $stored[ $key ] ) || $stored[ $key ]['css'] !== $clean['css'] ) {
+			self::reset();
+			/* translators: 1: CSS size in bytes, 2: result of update_option(). */
+			$detail = sprintf( __( '(CSS %1$d bytes; update_option: %2$s)', 'beplus-performance-booster' ), strlen( $clean['css'] ), $written ? 'true' : 'false' );
+			return array( 'error' => __( 'The database did not keep the Critical CSS. Check that the site database is writable and accepts a row this large (MySQL max_allowed_packet), then try again.', 'beplus-performance-booster' ) . ' ' . $detail );
+		}
 		return array(
 			'ok'    => true,
 			'bytes' => strlen( $clean['css'] ),
