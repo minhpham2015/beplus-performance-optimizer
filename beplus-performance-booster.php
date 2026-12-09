@@ -128,6 +128,7 @@ function bepluspb_default_options() {
 
 		// --- Critical CSS (needs Non-Render-Blocking CSS; entries live in their own option, see BEPLUSPB_Critical_CSS) ---
 		'critical_css_enabled'               => 0,   // Print the stored critical CSS of the page type and defer every stylesheet (theme's included).
+		'critical_css_after_load'            => 0,   // With critical CSS: fetch the deferred stylesheets only after the page has loaded.
 
 		// --- Google Fonts ---
 		'google_fonts_mode'                  => 'off',   // off, optimize (font-display + preconnect) or selfhost (download the fonts once, serve them from this site).

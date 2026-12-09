@@ -270,6 +270,7 @@ class BEPLUSPB_Admin {
 			'css_minify',
 			'css_non_blocking',
 			'critical_css_enabled',
+			'critical_css_after_load',
 			'css_inline_all',
 			'css_inline_skip_elementor',
 			'css_remove_unused',

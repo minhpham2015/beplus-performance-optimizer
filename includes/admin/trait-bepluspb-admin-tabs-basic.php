@@ -1148,6 +1148,23 @@ else :
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_critical_css_after_load"><?php esc_html_e( 'Load the rest after the page has loaded', 'beplus-performance-booster' ); ?></label>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<label class="bepluspb-check-label">
+							<input type="checkbox" id="bepluspb_critical_css_after_load"
+								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[critical_css_after_load]" value="1"
+								<?php checked( ! empty( $opts['critical_css_after_load'] ), true ); ?>>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Fetch the deferred stylesheets only once the page has finished loading, so they do not compete with the first image (LCP) for bandwidth.', 'beplus-performance-booster' ); ?></span>
+						</label>
+						<p class="description">
+							<?php esc_html_e( 'They are applied at the load event (or at the first scroll, click or key press, if that comes sooner), and always by a no-JavaScript fallback. Content below the first screen may appear unstyled for a moment on slow connections, so compare LCP and layout shift before and after. Only applies to pages that print Critical CSS.', 'beplus-performance-booster' ); ?>
+						</p>
+					</div>
+				</div>
+
+				<div class="bepluspb-form-row">
+					<div class="bepluspb-form-row-label">
 						<label><?php esc_html_e( 'Saved Critical CSS', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">

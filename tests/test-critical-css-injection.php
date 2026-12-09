@@ -57,6 +57,18 @@ t_ok( 0 === strpos( $out, '<style id="bepluspb-critical-css">body{margin:0}.hero
 t_ok( deferred( $out, 'theme-main-css' ) && deferred( $out, 'plug-css' ), 'with critical CSS the theme stylesheet is deferred as well' );
 t_ok( 1 === substr_count( $out, 'bepluspb-critical-css' ), 'printed once' );
 
+// ---- "Load the rest after the page has loaded" ----
+$out = run_head( $head, array( 'critical_css_after_load' => 1 ) );
+t_ok( 2 === substr_count( $out, 'rel="bpb-late-css" data-bpb-late="1"' ) && false === strpos( $out, 'rel="preload" as="style"' ), 'after-load: links get an unfetched rel instead of a preload' );
+t_ok( 1 === preg_match( '/<link rel="bpb-late-css" data-bpb-late="1"[^>]*id=\'theme-main-css\'/', $out ), 'after-load: id and href are kept' );
+t_ok( 2 === substr_count( $out, '<noscript><link rel=\'stylesheet\'' ), 'after-load: every link keeps its no-JS fallback' );
+t_ok( 1 === substr_count( $out, 'id="bepluspb-late-css-loader"' ) && false !== strpos( $out, "addEventListener('load'" ), 'after-load: one loader script, bound to load' );
+t_ok( 0 === strpos( $out, '<style id="bepluspb-critical-css">' ), 'after-load: critical CSS still first' );
+$out = run_head( $head );
+t_ok( false === strpos( $out, 'bpb-late' ) && false === strpos( $out, 'bepluspb-late-css-loader' ), 'option off: unchanged preload swap, no loader' );
+$out = run_head( $head, array( 'critical_css_after_load' => 1, 'critical_css_enabled' => 0 ) );
+t_ok( false === strpos( $out, 'bpb-late' ), 'after-load needs critical CSS on this page' );
+
 $out = run_head( $head, array( 'critical_css_enabled' => 0 ) );
 t_ok( false === strpos( $out, 'bepluspb-critical-css' ) && ! deferred( $out, 'theme-main-css' ) && deferred( $out, 'plug-css' ), 'feature off: no critical CSS, theme CSS stays blocking (as before)' );
 $out = run_head( $head, array( 'css_non_blocking' => 0 ) );

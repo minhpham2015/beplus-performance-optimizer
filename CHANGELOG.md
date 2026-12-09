@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 > Single release. The fixes below were tested on a live Elementor/XStore site through interim builds numbered 1.3.7 to 1.3.18; none of those was published, so they are folded into this one entry.
 
 ### Added
+- **Critical CSS: "Load the rest after the page has loaded"** (`critical_css_after_load`, default off). On pages that print Critical CSS the deferred stylesheets are no longer fetched at once (they competed with the first image for bandwidth): their links get an unfetched `rel="bpb-late-css"` and `BEPLUSPB_CSS::loader()` turns them into stylesheets at the `load` event (browser idle), or at the first scroll/click/key press if that comes sooner; every link keeps a `<noscript>` copy. Skipped when a CSP blocks inline handlers or when nothing was deferred.
 - **Automatic Exclusions: XStore** (`BEPLUSPB_Compat` rule `xstore`). Detected by the `xstore` theme (parent or child) or the `et-core-plugin/et-core-plugin.php` plugin; keeps `themes/xstore/` and `et-core-plugin/` scripts out of Defer, Delay JS (Simple) and Minify JS. Not verified against the XStore source: if something still breaks, the faulty script URL or inline snippet is needed to extend the rule.
 
 ### Changed
