@@ -789,7 +789,7 @@ else :
 				</div>
 
 				<!-- Inline All CSS: leave Elementor alone -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_css_inline_all" data-bpb-hint="Has no effect until “Inline All CSS” is on.">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_css_inline_skip_elementor"><?php esc_html_e( 'Skip Elementor CSS', 'beplus-performance-booster' ); ?></label>
 					</div>
@@ -858,7 +858,7 @@ else :
 				</div>
 
 				<!-- Unused CSS Selector Safelist -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_css_remove_unused" data-bpb-hint="Has no effect until “Remove Unused CSS” is on.">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_css_unused_safelist"><?php esc_html_e( 'Unused CSS Selector Safelist', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One selector or keyword per line. Trailing * wildcard supported.', 'beplus-performance-booster' ); ?></p>
@@ -876,7 +876,7 @@ else :
 				</div>
 
 				<!-- Unused CSS URL Excludes -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_css_remove_unused" data-bpb-hint="Has no effect until “Remove Unused CSS” is on.">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_css_unused_exclude"><?php esc_html_e( 'Unused CSS URL Excludes', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One URL keyword per line.', 'beplus-performance-booster' ); ?></p>
@@ -1158,11 +1158,9 @@ else :
 					</div>
 				</div>
 
-				<?php if ( ! empty( $opts['critical_css_enabled'] ) && ! empty( $opts['css_inline_all'] ) ) : ?>
-				<p class="bepluspb-warn"><?php esc_html_e( 'Critical CSS is switched on but is not being printed, because "Inline All CSS" is also on. Turn off "Inline All CSS" to use Critical CSS.', 'beplus-performance-booster' ); ?></p>
-				<?php endif; ?>
+				<p class="bepluspb-warn" data-bpb-conflict="bepluspb_critical_css_enabled,bepluspb_css_inline_all"<?php echo ( ! empty( $opts['critical_css_enabled'] ) && ! empty( $opts['css_inline_all'] ) ) ? '' : ' hidden'; ?>><?php esc_html_e( 'Critical CSS is switched on but is not being printed, because "Inline All CSS" is also on. Turn off "Inline All CSS" to use Critical CSS.', 'beplus-performance-booster' ); ?></p>
 
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_critical_css_enabled" data-bpb-hint="Has no effect until “Use Critical CSS” is on.">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_critical_css_after_load"><?php esc_html_e( 'Load the rest after the page has loaded', 'beplus-performance-booster' ); ?></label>
 					</div>

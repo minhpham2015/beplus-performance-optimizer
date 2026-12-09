@@ -1457,3 +1457,9 @@
 	opacity: 0.6;
 	cursor: progress;
 }
+
+/* Option that only matters while another option is on (see admin.js, data-bpb-requires). */
+.bepluspb-form-row.bepluspb-dep-off .bepluspb-form-row-label,
+.bepluspb-form-row.bepluspb-dep-off .bepluspb-form-row-field > :not(.bepluspb-dep-hint) { opacity: .55; }
+.bepluspb-dep-hint { margin: 0 0 6px; font-style: italic; color: #646970; }
+.bepluspb-dep-hint[hidden], .bepluspb-warn[hidden] { display: none; }
