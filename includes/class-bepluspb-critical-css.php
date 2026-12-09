@@ -179,6 +179,7 @@ class BEPLUSPB_Critical_CSS {
 			return array( 'error' => __( 'The CSS is missing or far too large.', 'beplus-performance-booster' ) );
 		}
 		$css = (string) preg_replace( '/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', '', $raw );
+		$css = self::database_safe( $css );
 		$css = str_replace( '<', '', $css );
 		$css = (string) preg_replace( '/@(?:import|charset)\b[^;{}]*;?/i', '', $css );
 		$css = (string) preg_replace( '/expression\s*\(|javascript\s*:|vbscript\s*:|-moz-binding|behavior\s*:/i', '', $css );
@@ -201,6 +202,33 @@ class BEPLUSPB_Critical_CSS {
 			return array( 'error' => sprintf( __( 'The CSS is larger than %d KB. Critical CSS should only hold what the first screen needs.', 'beplus-performance-booster' ), (int) ( self::MAX_BYTES / 1000 ) ) );
 		}
 		return array( 'css' => $css );
+	}
+
+	/**
+	 * Make text storable in a wp_options row whatever the table's character set.
+	 *
+	 * `$wpdb` refuses (returns false, no error shown) a value that is not valid UTF-8, and on a utf8
+	 * (3-byte) table also one with a character outside the Basic Multilingual Plane (emoji in a
+	 * `content:` string). Invalid bytes are dropped; those characters become CSS escapes (`\1F600 `),
+	 * which mean the same inside strings and identifiers.
+	 *
+	 * @param  string $css CSS.
+	 * @return string
+	 */
+	private static function database_safe( $css ) {
+		if ( ! preg_match( '//u', $css ) ) {
+			$fixed = function_exists( 'iconv' ) ? @iconv( 'UTF-8', 'UTF-8//IGNORE', $css ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Invalid input is expected here.
+			$css   = false !== $fixed ? $fixed : (string) preg_replace( '/[^\x09\x0a\x0d\x20-\x7e]/', '', $css );
+		}
+		$escaped = preg_replace_callback(
+			'/[\x{10000}-\x{10FFFF}]/u',
+			static function ( $m ) {
+				$cp = function_exists( 'mb_ord' ) ? mb_ord( $m[0], 'UTF-8' ) : 0xFFFD;
+				return '\\' . dechex( $cp ) . ' ';
+			},
+			$css
+		);
+		return is_string( $escaped ) ? $escaped : $css;
 	}
 
 	/**
@@ -268,6 +296,15 @@ class BEPLUSPB_Critical_CSS {
 		// Autoload off: up to MAX_ENTRIES x 250 KB must never be read on every request.
 		update_option( self::OPTION, $entries, false );
 		self::reset();
+		// update_option() hides a refused write (value too large for max_allowed_packet, character set): read it back.
+		if ( function_exists( 'wp_cache_delete' ) ) {
+			wp_cache_delete( self::OPTION, 'options' );
+		}
+		$stored = self::all();
+		if ( ! isset( $stored[ $key ] ) || $stored[ $key ]['css'] !== $clean['css'] ) {
+			self::reset();
+			return array( 'error' => __( 'The database did not keep the Critical CSS. Check that the table accepts a row this large (MySQL max_allowed_packet) and that the site database is writable, then try again.', 'beplus-performance-booster' ) );
+		}
 		return array(
 			'ok'    => true,
 			'bytes' => strlen( $clean['css'] ),

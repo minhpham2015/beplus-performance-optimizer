@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.9] - 2026-12-09
+
+### Fixed
+- **Critical CSS: "Saved" was shown although nothing was stored.** `BEPLUSPB_Critical_CSS::save()` ignored the return value of `update_option()`, which is `false` when `$wpdb` refuses the write without any error (a value that is not valid UTF-8, or 4-byte characters such as emoji in a `content:` string on a `utf8` table; also a row above `max_allowed_packet`). `sanitize_css()` now makes the text database-safe (`database_safe()`: invalid bytes dropped, characters above U+FFFF written as CSS escapes), and `save()` reads the option back (after clearing its object-cache entry) and returns an error when the entry is not there. Test: `tests/test-critical-css.php`.
+
 ## [1.3.8] - 2026-12-09
 
 ### Fixed
