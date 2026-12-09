@@ -205,12 +205,14 @@ class BEPLUSPB_Critical_CSS {
 	}
 
 	/**
-	 * Make text storable in a wp_options row whatever the table's character set.
+	 * Make text storable in a wp_options row whatever the database's character set.
 	 *
-	 * `$wpdb` refuses (returns false, no error shown) a value that is not valid UTF-8, and on a utf8
-	 * (3-byte) table also one with a character outside the Basic Multilingual Plane (emoji in a
-	 * `content:` string). Invalid bytes are dropped; those characters become CSS escapes (`\1F600 `),
-	 * which mean the same inside strings and identifiers.
+	 * The option is stored serialized and the length of every string is written in bytes. A database
+	 * (table, connection or `$wpdb` conversion) that changes a non-ASCII character changes that
+	 * length, and WordPress then cannot read the option back at all (get_option() returns false).
+	 * So the stored CSS is pure ASCII: invalid UTF-8 is dropped and every other non-ASCII character
+	 * becomes a CSS escape (`\f101 `, `\1F600 `), which means the same inside strings, identifiers
+	 * and url().
 	 *
 	 * @param  string $css CSS.
 	 * @return string
@@ -221,7 +223,7 @@ class BEPLUSPB_Critical_CSS {
 			$css   = false !== $fixed ? $fixed : (string) preg_replace( '/[^\x09\x0a\x0d\x20-\x7e]/', '', $css );
 		}
 		$escaped = preg_replace_callback(
-			'/[\x{10000}-\x{10FFFF}]/u',
+			'/[\x{80}-\x{10FFFF}]/u',
 			static function ( $m ) {
 				$cp = function_exists( 'mb_ord' ) ? mb_ord( $m[0], 'UTF-8' ) : 0xFFFD;
 				return '\\' . dechex( $cp ) . ' ';

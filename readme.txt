@@ -3,7 +3,7 @@ Contributors: bearsthemes, minhphamit
 Tags: performance, lazy load, cache, minify, optimization
 Requires at least: 5.0
 Tested up to: 7.1.1
-Stable tag: 1.3.11
+Stable tag: 1.3.12
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -119,6 +119,9 @@ The optional Page Cache Preload only requests your own site's pages.
 8. **Object Cache tab** — Redis/Memcached connection settings, persistent connections, and global cache groups.
 
 == Changelog ==
+
+= 1.3.12 =
+* Fix: Critical CSS could not be saved on sites whose database changes special characters (icon-font glyphs, accents) while storing them, which made WordPress unable to read the saved CSS back. Saved Critical CSS now contains plain ASCII only (special characters are written as CSS escapes, with the same meaning).
 
 = 1.3.11 =
 * Improve: when Critical CSS cannot be stored, the error also shows what WordPress read back, the stored row size, the column type and whether an external object cache is active.
@@ -396,6 +399,9 @@ The optional Page Cache Preload only requests your own site's pages.
 * Uninstall script cleans up all options, rules, cache files, and post meta.
 
 == Upgrade Notice ==
+
+= 1.3.12 =
+Fixes Critical CSS that could not be saved. Generate and save it again after updating.
 
 = 1.3.11 =
 More details when Critical CSS cannot be stored. No settings change needed.

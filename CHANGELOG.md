@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.12] - 2026-12-09
+
+### Fixed
+- **Critical CSS: stored CSS is now pure ASCII.** Diagnosed on a live site: the row existed (`LENGTH(option_value)` 183054 bytes, `longtext`, no object cache, `update_option()` true) but was about 27 bytes shorter than the serialized value PHP produced, so the `s:N:` byte length no longer matched, `unserialize()` failed and `get_option()` returned `false`; the table stayed at "Nothing saved yet". Something between `$wpdb` and the table (character set conversion) rewrote non-ASCII characters (icon-font glyphs in `content:`). `database_safe()` now turns every non-ASCII character into a CSS escape (`\\e101 `), not only those above U+FFFF, so no charset can change the length. Test: `tests/test-critical-css.php`.
+
 ## [1.3.11] - 2026-12-09
 
 ### Changed
