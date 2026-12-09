@@ -297,40 +297,18 @@ class BEPLUSPB_Critical_CSS {
 		);
 		// Autoload off: up to MAX_ENTRIES x 250 KB must never be read on every request.
 		$written = update_option( self::OPTION, $entries, false );
-		global $wpdb;
-		$db_error = is_object( $wpdb ) && ! empty( $wpdb->last_error ) ? (string) $wpdb->last_error : '';
 		self::reset();
-		// update_option() hides a refused write (value too large for max_allowed_packet, character set): read it back.
+		// update_option() hides a refused or altered write: read it back (clearing its object-cache entries first).
 		if ( function_exists( 'wp_cache_delete' ) ) {
 			wp_cache_delete( self::OPTION, 'options' );
 			wp_cache_delete( 'notoptions', 'options' );
 		}
 		$stored = self::all();
 		if ( ! isset( $stored[ $key ] ) || $stored[ $key ]['css'] !== $clean['css'] ) {
-			$raw    = get_option( self::OPTION, null );
-			$packet = '';
-			if ( is_object( $wpdb ) && method_exists( $wpdb, 'get_row' ) && method_exists( $wpdb, 'prepare' ) ) {
-				$row    = $wpdb->get_row( $wpdb->prepare( 'SHOW VARIABLES LIKE %s', 'max_allowed_packet' ), ARRAY_N ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only diagnostic, only on a failed save.
-				$packet = is_array( $row ) && isset( $row[1] ) ? (string) (int) $row[1] : '';
-			}
 			self::reset();
-			$why = ! is_array( $raw ) ? 'option missing after write' : ( isset( $raw[ $key ] ) ? 'entry changed or rejected on read' : 'entry missing from option' );
-			// Where does the value go? What get_option() returns, what the table holds, which column type, whether an external object cache is on.
-			$seen = is_string( $raw ) ? 'string of ' . strlen( $raw ) . ' bytes' : gettype( $raw );
-			$rows = 'n/a';
-			$type = 'n/a';
-			if ( is_object( $wpdb ) && isset( $wpdb->options ) && method_exists( $wpdb, 'get_var' ) && method_exists( $wpdb, 'prepare' ) ) {
-				// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only diagnostics, only on a failed save.
-				$len  = $wpdb->get_var( $wpdb->prepare( "SELECT LENGTH(option_value) FROM {$wpdb->options} WHERE option_name = %s", self::OPTION ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Core table name.
-				$rows = null === $len ? 'no row' : (int) $len . ' bytes';
-				$col  = $wpdb->get_row( $wpdb->prepare( "SHOW COLUMNS FROM {$wpdb->options} LIKE %s", 'option_value' ), ARRAY_N ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Core table name.
-				$type = is_array( $col ) && isset( $col[1] ) ? (string) $col[1] : 'unknown';
-				// phpcs:enable
-			}
-			$ext = function_exists( 'wp_using_ext_object_cache' ) && wp_using_ext_object_cache() ? 'yes' : 'no';
-			/* translators: 1: CSS size in bytes, 2: update_option result, 3: reason, 4: database error, 5: max_allowed_packet in bytes, 6: what get_option returned, 7: size of the stored row, 8: column type, 9: yes/no. */
-			$detail = sprintf( __( '(CSS %1$d bytes; update_option: %2$s; %3$s; database error: %4$s; max_allowed_packet: %5$s; get_option: %6$s; table row: %7$s; column: %8$s; object cache: %9$s)', 'beplus-performance-booster' ), strlen( $clean['css'] ), $written ? 'true' : 'false', $why, '' !== $db_error ? $db_error : 'none', '' !== $packet ? $packet : 'unknown', $seen, $rows, $type, $ext );
-			return array( 'error' => __( 'The database did not keep the Critical CSS.', 'beplus-performance-booster' ) . ' ' . $detail );
+			/* translators: 1: CSS size in bytes, 2: result of update_option(). */
+			$detail = sprintf( __( '(CSS %1$d bytes; update_option: %2$s)', 'beplus-performance-booster' ), strlen( $clean['css'] ), $written ? 'true' : 'false' );
+			return array( 'error' => __( 'The database did not keep the Critical CSS. Check that the site database is writable and accepts a row this large (MySQL max_allowed_packet), then try again.', 'beplus-performance-booster' ) . ' ' . $detail );
 		}
 		return array(
 			'ok'    => true,

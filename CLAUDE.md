@@ -72,6 +72,15 @@ checking whether it would break the SVN slug binding).
   (Simple) replays `DOMContentLoaded`/`load` listeners for scripts that run after the page loaded (Contact Form 7
   needs it). `delay-advanced.js` is derived from WP Meteor (GPLv3+): keep its attribution if you touch it.
   Browser tests: `docs/delay-js-browser-test.js`.
+  Delay JS exclusion rules (both modes, `BEPLUSPB_JS`): a script that runs at once (administrator's Exclude JS box,
+  Automatic Exclusions, built-in list) must take everything it needs with it, or it throws "X is not defined":
+  Simple mode leaves the recursive dependencies of such a script alone (`dependencies_of_undelayed_scripts()`);
+  Advanced mode also leaves its inline `<handle>-js-before|extra|after|translations` blocks and libraries alone
+  (`id_is_undelayed()`, matched by the WordPress script tag id). Advanced replays every script in order, so
+  Automatic Exclusions rules flagged `replay` (Elementor, XStore) are NOT applied to it: pass the context
+  `'delay_advanced'` to `bepluspb_exclude_list()` / `BEPLUSPB_Compat::exclusions()`. Never put the "never delay"
+  handles (jquery...) into the Advanced rules, and never add `to_do`/`done` to the dependency cache signature
+  (they change per printed script and made it rebuild once per tag).
 - `includes/class-bepluspb-minify.php`, `-css.php`, `-js.php`, `-html.php`,
   `-ucss.php` — asset processing pipeline; `url_to_path()` in minify.php
   resolves enqueued URLs to filesystem paths and is shared by css.php/ucss.php.
@@ -119,6 +128,10 @@ checking whether it would break the SVN slug binding).
   This class still never creates/converts images itself — only swaps the
   URL when the file is already present (produced by WP core 6.5+, a theme
   build step, or another plugin/service).
+- Settings API trap (`BEPLUSPB_Admin::sanitize_options()` is the `sanitize_callback`): it runs on EVERY
+  `update_option( BEPLUSPB_OPTIONS_KEY )`, including the ones made by AJAX handlers, and rebuilds the row from its
+  input. Anything it deliberately keeps from the stored row (the Cloudflare zone) is overwritten by the stale stored
+  value unless the handler passes it through (`$cf_zone_override`, set only by Test Connection for its own save).
 - `includes/class-bepluspb-cloudflare.php` — Cloudflare API integration,
   never runs on a regular front-end page load: zone lookup by API Token
   (`test_connection_and_fetch_zone()`), cache
@@ -150,6 +163,10 @@ checking whether it would break the SVN slug binding).
   ignored on read if it contains `<`; printed only when something was actually deferred and no CSP forbids
   inline `<style>`. It is independent of the Non-Render-Blocking switch (a page with an entry defers all CSS itself). The generator and `assets/js/lcp-analyzer.js` run in the administrator's browser and save
   through nonce → capability checked AJAX; they never run for visitors.
+  Stored CSS is pure ASCII (`database_safe()`: every non-ASCII character becomes a CSS escape) because the option is
+  serialized and a database that alters a character changes the `s:N:` byte length, so `unserialize()` fails and
+  `get_option()` returns false; `save()` reads the option back and reports a refused/altered write instead of "Saved".
+  Size limit `MAX_BYTES` is 250 KB (Elementor pages reach 150-200 KB).
 - `includes/class-bepluspb-google-fonts.php` — head buffer (priority 0 … 10000) that adds `font-display` +
   preconnect to Google Fonts URLs, and in "selfhost" mode swaps downloaded stylesheets for local copies.
 - `includes/class-bepluspb-google-fonts-local.php` — **the only code that downloads content from a third-party

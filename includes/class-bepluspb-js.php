@@ -467,7 +467,9 @@ class BEPLUSPB_JS {
 			isset( $scripts->to_do ) ? (array) $scripts->to_do : array(),
 			isset( $scripts->done ) ? (array) $scripts->done : array()
 		);
-		$now    = count( $scripts->registered ) . ':' . count( $queued );
+		// The signature must not include to_do/done: they change after every printed script, which would rebuild
+		// the whole list once per <script> tag. Registering or enqueueing more scripts (footer) does change it.
+		$now    = count( $scripts->registered ) . ':' . ( isset( $scripts->queue ) ? count( (array) $scripts->queue ) : 0 );
 		if ( $now === $sig ) {
 			return $cache;
 		}

@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- **Delay JS dependency cache is rebuilt only when scripts are registered/enqueued.** Its signature included `to_do`/`done`, which change after every printed script, so the whole list was rebuilt once per `<script>` tag (about 36 ms for 150 chained scripts, now about 1 ms).
+- **Critical CSS: the failed-save diagnostics no longer query the database.** The `LENGTH(option_value)` / `SHOW COLUMNS` / `SHOW VARIABLES` lookups of 1.3.10–1.3.11 found the cause (1.3.12) and are removed, keeping the database surface minimal (CLAUDE.md). The read-back check and a short message stay.
+- CLAUDE.md documents the Delay JS exclusion rules, the ASCII-only Critical CSS storage and the Settings API trap behind the Cloudflare zone bug.
+
 ## [1.3.18] - 2026-12-09
 
 ### Fixed
