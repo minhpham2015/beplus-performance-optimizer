@@ -74,6 +74,11 @@ site( array(), 'divi', 'my-child' );
 t_ok( in_array( 'divi', $C::detected_ids(), true ), 'a child theme of Divi is detected through the parent' );
 site( array(), 'twentytwentyfive', 'divi' );
 t_ok( in_array( 'divi', $C::detected_ids(), true ), '... and through the stylesheet folder' );
+site( array(), 'xstore', 'xstore-child' );
+t_ok( in_array( 'xstore', $C::detected_ids(), true ), 'XStore detected by theme folder (also through a child theme)' );
+site( array( 'et-core-plugin/et-core-plugin.php' ), 'twentytwentyfive', 'twentytwentyfive' );
+t_ok( in_array( 'xstore', $C::detected_ids(), true ), 'XStore detected by its XStore Core plugin' );
+t_ok( in_array( 'themes/xstore/', $C::registry()['xstore']['js'], true ) && in_array( 'et-core-plugin/', $C::registry()['xstore']['js'], true ), 'XStore theme and core plugin scripts are excluded' );
 site( array( 'woocommerce-fake/woocommerce.php' ) );
 t_ok( ! in_array( 'woocommerce', $C::detected_ids(), true ), 'a look-alike folder is not detected' );
 
@@ -120,7 +125,7 @@ $GLOBALS['st']['filter'] = static function ( $rules ) {
 	$rules['not_array'] = 'string';
 	return $rules;
 };
-t_ok( array( 'ok_rule' ) === array_values( array_diff( array_keys( $C::registry() ), array_keys( array( 'woocommerce' => 1, 'elementor' => 1, 'divi' => 1, 'revslider' => 1, 'gravityforms' => 1, 'checkout_js' => 1 ) ) ) ), 'invalid rule ids and non-array rules are dropped' );
+t_ok( array( 'ok_rule' ) === array_values( array_diff( array_keys( $C::registry() ), array_keys( array( 'woocommerce' => 1, 'elementor' => 1, 'divi' => 1, 'revslider' => 1, 'xstore' => 1, 'gravityforms' => 1, 'checkout_js' => 1 ) ) ) ), 'invalid rule ids and non-array rules are dropped' );
 BEPLUSPB_Compat::reset();
 t_ok( in_array( 'good/path.js', $C::automatic( $on, 'js' ), true ), 'filter keywords are used' );
 $auto_js = $C::automatic( $on, 'js' );

@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.13] - 2026-12-09
+
+### Added
+- **Automatic Exclusions: XStore** (`BEPLUSPB_Compat` rule `xstore`). Detected by the `xstore` theme (parent or child) or the `et-core-plugin/et-core-plugin.php` plugin; keeps `themes/xstore/` and `et-core-plugin/` scripts out of Defer and Delay JS (both modes), and Minify JS. Reported: Delay JS broke XStore pages in Simple and Advanced mode. Not verified against a live XStore site: if something still breaks, the faulty script URL or inline snippet is needed to extend the rule. Test: `tests/test-compat-excludes.php`.
+
 ## [1.3.12] - 2026-12-09
 
 ### Fixed

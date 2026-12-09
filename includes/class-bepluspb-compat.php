@@ -63,6 +63,13 @@ class BEPLUSPB_Compat {
 				'css'     => array( 'themes/Divi/', 'themes/Extra/', 'divi-builder/', '/et-cache/' ),
 				'note'    => __( 'The Divi framework scripts and its generated static CSS depend on their load order and are left as they are.', 'beplus-performance-booster' ),
 			),
+			'xstore'       => array(
+				'label'   => 'XStore (theme and XStore Core)',
+				'plugins' => array( 'et-core-plugin/et-core-plugin.php' ),
+				'themes'  => array( 'xstore' ),
+				'js'      => array( 'themes/xstore/', 'et-core-plugin/' ),
+				'note'    => __( 'The XStore header, menu, cart, product and popup scripts (theme and XStore Core) start the page and expect each other at once, so they are kept out of defer and delay.', 'beplus-performance-booster' ),
+			),
 			'revslider'    => array(
 				'label'   => 'Slider Revolution',
 				'plugins' => array( 'revslider/revslider.php' ),
