@@ -311,7 +311,7 @@ class BEPLUSPB_Admin {
 		}
 
 		// ---- Textarea / text fields. ----
-		$sanitized['js_exclude'] = isset( $input['js_exclude'] )
+		$sanitized['js_exclude']       = isset( $input['js_exclude'] )
 			? sanitize_textarea_field( $input['js_exclude'] )
 			: '';
 		$sanitized['js_ignore_optout'] = isset( $input['js_ignore_optout'] )

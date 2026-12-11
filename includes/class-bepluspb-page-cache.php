@@ -862,21 +862,21 @@ class BEPLUSPB_Page_Cache {
 			return '';
 		}
 		$known = array(
-			'WP Rocket'          => array( 'wp rocket', 'wp-rocket', 'wp_rocket' ),
-			'LiteSpeed Cache'    => array( 'litespeed', 'lscwp' ),
-			'W3 Total Cache'     => array( 'w3 total cache', 'w3-total-cache', 'w3tc' ),
-			'WP Super Cache'     => array( 'wp super cache', 'wp-cache-phase1', 'wpcachehome' ),
-			'WP Fastest Cache'   => array( 'wpfastestcache', 'wp fastest cache' ),
-			'Cache Enabler'      => array( 'cache enabler', 'cache-enabler' ),
-			'Breeze'             => array( 'breeze' ),
-			'Hummingbird'        => array( 'hummingbird', 'wphb' ),
+			'WP Rocket'                  => array( 'wp rocket', 'wp-rocket', 'wp_rocket' ),
+			'LiteSpeed Cache'            => array( 'litespeed', 'lscwp' ),
+			'W3 Total Cache'             => array( 'w3 total cache', 'w3-total-cache', 'w3tc' ),
+			'WP Super Cache'             => array( 'wp super cache', 'wp-cache-phase1', 'wpcachehome' ),
+			'WP Fastest Cache'           => array( 'wpfastestcache', 'wp fastest cache' ),
+			'Cache Enabler'              => array( 'cache enabler', 'cache-enabler' ),
+			'Breeze'                     => array( 'breeze' ),
+			'Hummingbird'                => array( 'hummingbird', 'wphb' ),
 			'SiteGround Speed Optimizer' => array( 'sg-cachepress', 'siteground' ),
-			'Comet Cache'        => array( 'comet cache', 'comet-cache', 'zencache' ),
-			'FlyingPress'        => array( 'flyingpress' ),
-			'NitroPack'          => array( 'nitropack' ),
-			'Powered Cache'      => array( 'powered cache', 'powered-cache' ),
-			'Swift Performance'  => array( 'swift performance', 'swift-performance' ),
-			'Hyper Cache'        => array( 'hyper cache', 'hyper-cache' ),
+			'Comet Cache'                => array( 'comet cache', 'comet-cache', 'zencache' ),
+			'FlyingPress'                => array( 'flyingpress' ),
+			'NitroPack'                  => array( 'nitropack' ),
+			'Powered Cache'              => array( 'powered cache', 'powered-cache' ),
+			'Swift Performance'          => array( 'swift performance', 'swift-performance' ),
+			'Hyper Cache'                => array( 'hyper cache', 'hyper-cache' ),
 		);
 		$lower = strtolower( $head );
 		foreach ( $known as $name => $needles ) {
