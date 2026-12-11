@@ -225,7 +225,13 @@ class BEPLUSPB_Critical_CSS {
 		$escaped = preg_replace_callback(
 			'/[\x{80}-\x{10FFFF}]/u',
 			static function ( $m ) {
-				$cp = function_exists( 'mb_ord' ) ? mb_ord( $m[0], 'UTF-8' ) : 0xFFFD;
+				// Decoded by hand: mbstring is not always installed, and a wrong code point would change the glyph.
+				$bytes = array_values( unpack( 'C*', $m[0] ) );
+				$len   = count( $bytes );
+				$cp    = 1 === $len ? $bytes[0] : ( $bytes[0] & ( 0xFF >> ( $len + 1 ) ) );
+				for ( $i = 1; $i < $len; $i++ ) {
+					$cp = ( $cp << 6 ) | ( $bytes[ $i ] & 0x3F );
+				}
 				return '\\' . dechex( $cp ) . ' ';
 			},
 			$css

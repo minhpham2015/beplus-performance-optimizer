@@ -195,7 +195,7 @@ class BEPLUSPB_CSS {
 		$critical = self::critical_css_for( $opts, $html );
 		if ( '' !== $critical || $opts['css_non_blocking'] ) {
 			// With critical CSS the first paint no longer needs the theme's or the page builder's stylesheets, so they may be deferred too.
-			$exclude = bepluspb_exclude_list( $opts, 'css', '' !== $critical ? 'critical_css' : '' );
+			$exclude    = bepluspb_exclude_list( $opts, 'css', '' !== $critical ? 'critical_css' : '' );
 			$after_load = '' !== $critical && ! empty( $opts['critical_css_after_load'] );
 			$deferred   = BEPLUSPB_Utils::guard_transform( self::make_non_blocking( $html, $exclude, '' !== $critical, $after_load ), $html );
 			if ( $deferred === $html ) {
@@ -231,7 +231,7 @@ class BEPLUSPB_CSS {
 	 */
 	public static function loader() {
 		return "\n<script id=\"bepluspb-late-css-loader\" data-no-optimize=\"1\" data-cfasync=\"false\">(function(){var d=0;function g(){if(d)return;d=1;var l=document.querySelectorAll('link[data-bpb-late]');for(var i=0;i<l.length;i++){l[i].rel='stylesheet';l[i].removeAttribute('data-bpb-late');}}"
-			. "function r(){if(window.requestIdleCallback){requestIdleCallback(g,{timeout:1500});}else{setTimeout(g,50);}}"
+			. 'function r(){if(window.requestIdleCallback){requestIdleCallback(g,{timeout:1500});}else{setTimeout(g,50);}}'
 			. "['pointerdown','keydown','touchstart','scroll','wheel'].forEach(function(e){window.addEventListener(e,g,{once:true,passive:true});});"
 			. "if(document.readyState==='complete'){r();}else{window.addEventListener('load',r);}})();</script>\n";
 	}
@@ -406,6 +406,8 @@ class BEPLUSPB_CSS {
 	 * @param  bool   $defer_theme True when critical CSS covers the first paint: the theme's own
 	 *                             stylesheets are then deferred like any other (the "Exclude CSS
 	 *                             Files" list still applies).
+	 * @param  bool   $after_load  True to fetch the deferred stylesheets only after the page has loaded
+	 *                             (they get an unfetched rel that loader() turns into a stylesheet).
 	 * @return string Modified HTML.
 	 */
 	public static function make_non_blocking( $html, $exclude, $defer_theme = false, $after_load = false ) {
