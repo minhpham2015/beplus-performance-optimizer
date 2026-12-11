@@ -449,4 +449,40 @@
 		});
 	});
 
+	// Dependent options: a row with data-bpb-requires="<checkbox id>" is dimmed (and explained) while that
+	// checkbox is off. The inputs stay enabled on purpose: a disabled field is not submitted, so saving
+	// would silently reset the stored value. data-bpb-conflict="idA,idB" shows its element while both are on.
+	(function () {
+		var rows      = document.querySelectorAll('[data-bpb-requires]');
+		var conflicts = document.querySelectorAll('[data-bpb-conflict]');
+		if (!rows.length && !conflicts.length) { return; }
+		function on(id) { var el = document.getElementById(id); return !!(el && el.checked); }
+		function refresh() {
+			rows.forEach(function (row) {
+				var off  = !on(row.getAttribute('data-bpb-requires'));
+				var hint = row.querySelector('.bepluspb-dep-hint');
+				row.classList.toggle('bepluspb-dep-off', off);
+				if (off && !hint && row.getAttribute('data-bpb-hint')) {
+					hint = document.createElement('p');
+					hint.className   = 'bepluspb-dep-hint';
+					hint.textContent = row.getAttribute('data-bpb-hint');
+					var field = row.querySelector('.bepluspb-form-row-field') || row;
+					field.insertBefore(hint, field.firstChild);
+				}
+				if (hint) { hint.hidden = !off; }
+			});
+			conflicts.forEach(function (el) {
+				el.hidden = !el.getAttribute('data-bpb-conflict').split(',').every(on);
+			});
+		}
+		var ids = {};
+		rows.forEach(function (r) { ids[r.getAttribute('data-bpb-requires')] = 1; });
+		conflicts.forEach(function (c) { c.getAttribute('data-bpb-conflict').split(',').forEach(function (i) { ids[i] = 1; }); });
+		Object.keys(ids).forEach(function (id) {
+			var el = document.getElementById(id);
+			if (el) { el.addEventListener('change', refresh); }
+		});
+		refresh();
+	})();
+
 })();

@@ -340,12 +340,28 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 						data.append(key, extra[key]);
 					}
 				}
-				fetch(ajaxUrl, { method: 'POST', body: data })
-					.then(function(r){ return r.json(); })
+				var httpStatus = 0;
+				return fetch(ajaxUrl, { method: 'POST', body: data, credentials: 'same-origin' })
+					.then(function(r){
+						httpStatus = r.status;
+						return r.text();
+					})
+					.then(function(text){
+						var parsed;
+						try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
+						if (!parsed || typeof parsed !== 'object') {
+							// Not JSON: a PHP error page, a firewall/WAF block, an expired nonce ("-1") or a timeout page.
+							var snippet = String(text || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+							var hint = httpStatus === 403 || snippet === '-1'
+								? ' Blocked or expired: reload this page and try again; if it repeats, a firewall/WAF (for example Cloudflare or a security plugin) may be blocking admin-ajax.php.'
+								: '';
+							throw new Error('HTTP ' + httpStatus + (snippet ? ': ' + snippet : '') + hint);
+						}
+						return parsed;
+					})
 					.then(function(res){
 						resultEl.style.color = res.success ? '#46b450' : '#dc3232';
 						resultEl.textContent = (res.data && res.data.message) ? res.data.message : '—';
-						if ( res.success && onSuccess ) { onSuccess(res); }
 						// Keep the button disabled for the cooldown window on success
 						// (mirrors the server-side per-user rate limit) so a second
 						// click can't queue up while Cloudflare is still processing.
@@ -361,8 +377,9 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 						}
 						return res;
 					})
-					.catch(function(){
-						resultEl.textContent = 'Request failed.';
+					.catch(function(err){
+						resultEl.style.color = '#dc3232';
+						resultEl.textContent = 'Request failed' + (err && err.message ? ' (' + err.message + ')' : '.');
 						if (btn) { btn.disabled = false; }
 					});
 			}

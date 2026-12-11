@@ -663,11 +663,16 @@ trait BEPLUSPB_Admin_Tabs_Status {
 			);
 		}
 
-		if ( ! empty( $flagged_plugins ) ) {
-			$names = array();
-			foreach ( $flagged_plugins as $data ) {
+		// Only real caching/minification plugins ('warn') count here. Page builders
+		// ('info', e.g. Elementor) are listed in the plugin table but are not
+		// optimisation plugins, so they must not raise this warning.
+		$names = array();
+		foreach ( $flagged_plugins as $data ) {
+			if ( isset( $data['type'] ) && 'warn' === $data['type'] ) {
 				$names[] = $data['Name'];
 			}
+		}
+		if ( ! empty( $names ) ) {
 			$warnings[] = array(
 				'title'  => __( 'Another caching/minification plugin is active', 'beplus-performance-booster' ),
 				'detail' => sprintf(
@@ -675,6 +680,21 @@ trait BEPLUSPB_Admin_Tabs_Status {
 					__( 'Running two optimisation plugins can produce double-minified or broken assets. Detected: %s. Deactivate one of them to be safe.', 'beplus-performance-booster' ),
 					'<em>' . esc_html( implode( ', ', $names ) ) . '</em>'
 				),
+			);
+		}
+
+		// A foreign page-cache drop-in: say who owns it (two page caches can serve stale pages).
+		if ( class_exists( 'BEPLUSPB_Page_Cache' ) && BEPLUSPB_Page_Cache::is_enabled() && file_exists( BEPLUSPB_Page_Cache::dropin_file() ) && ! BEPLUSPB_Page_Cache::is_our_dropin( BEPLUSPB_Page_Cache::dropin_file() ) ) {
+			$owner      = BEPLUSPB_Page_Cache::foreign_dropin_owner();
+			$warnings[] = array(
+				'title'  => __( 'Another page-cache plugin owns advanced-cache.php', 'beplus-performance-booster' ),
+				'detail' => ( '' !== $owner
+					? sprintf(
+						/* translators: %s: plugin name */
+						__( 'wp-content/advanced-cache.php belongs to %s. Beplus serves cached pages from the plugin instead (slightly slower), and two page caches can serve stale pages after an edit. Keep only one page-cache plugin: deactivate that one to use Beplus\'s faster drop-in, or turn off Beplus Page Cache.', 'beplus-performance-booster' ),
+						'<em>' . esc_html( $owner ) . '</em>'
+					)
+					: __( 'wp-content/advanced-cache.php was written by another plugin (not recognised: check your active page-cache or host-cache plugins). Beplus serves cached pages from the plugin instead (slightly slower), and two page caches can serve stale pages after an edit. Keep only one page-cache plugin.', 'beplus-performance-booster' ) ),
 			);
 		}
 

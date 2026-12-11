@@ -131,4 +131,18 @@ t_ok( false === strpos( $simple( 'https://x.test/a.js', 'h', ' data-cfasync="fal
 t_ok( false === strpos( $simple( 'https://x.test/a.js', 'h', ' data-no-optimize="1"' ), 'data-bepluspb-delay' ), 'simple: data-no-optimize is respected' );
 t_ok( false === strpos( $simple( 'https://x.test/my-keyword.js', 'h' ), 'data-bepluspb-delay' ), 'simple: the user\'s own keyword still works' );
 
+// ---- "Delay even if the script opts out" ------------------------------------------------------------------------------------------
+$GLOBALS['opts']['js_ignore_optout'] = "gtm.start\npysOptions";
+$out = $page( '<script data-cfasync="false" data-pagespeed-no-defer>(function(w){w.dataLayer=1;w["gtm.start"]=1;})(window);</script><script data-cfasync="false">var pysOptions={a:1};</script><script data-cfasync="false">var other=1;</script>' );
+t_ok( $blocked( $out, 'gtm.start' ), 'ignore-opt-out: an opted-out GTM script matching a keyword is delayed' );
+t_ok( $blocked( $out, 'var pysOptions' ), 'ignore-opt-out: second keyword works' );
+t_ok( ! $blocked( $out, 'var other=1' ), 'ignore-opt-out: an opted-out script without a keyword is still respected' );
+$out = $page( '<script data-cfasync="false">window.gtm.start = 1; document.body.classList.remove("no-js");</script>' );
+t_ok( ! $blocked( $out, 'gtm.start' ), 'ignore-opt-out: the built-in never-delay list still wins' );
+t_ok( false !== strpos( $simple( 'https://x.test/gtm.start.js', 'h', ' data-cfasync="false"' ), 'data-bepluspb-delay' ), 'ignore-opt-out: simple mode delays a matching external script' );
+t_ok( false === strpos( $simple( 'https://x.test/other.js', 'h', ' data-cfasync="false"' ), 'data-bepluspb-delay' ), 'ignore-opt-out: simple mode still respects other opt-outs' );
+$GLOBALS['opts']['js_ignore_optout'] = '';
+$out = $page( '<script data-cfasync="false">w["gtm.start"]=1;</script>' );
+t_ok( ! $blocked( $out, 'gtm.start' ), 'ignore-opt-out empty: behaviour unchanged' );
+
 echo "OK ($n assertions)\n";

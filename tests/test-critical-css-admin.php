@@ -46,7 +46,7 @@ function call_h( $name ) { try { BEPLUSPB_Admin::$name(); } catch ( Done $e ) { 
 reset_ctx(); BEPLUSPB_Admin::enqueue_ccss_generator();
 t_ok( 'bepluspb-ccss-generator' === $GLOBALS['enqueued'][0] && 'https://ex.com/wp-content/plugins/beplus/assets/js/critical-css-generator.js' === $GLOBALS['enqueued'][1] && true === $GLOBALS['enqueued'][4], 'administrator on the front end: generator enqueued in the footer' );
 $c = $GLOBALS['localized'][2];
-t_ok( 'bepluspbCcss' === $GLOBALS['localized'][1] && 'nonce-for-bepluspb_ccss_save' === $c['nonce'] && 'front' === $c['key'] && 'Front page' === $c['label'] && 0 === $c['storedBytes'] && true === $c['enabled'] && false === $c['inlineAll'] && 150000 === $c['maxBytes'], 'config: nonce, current page type, flags, limit' );
+t_ok( 'bepluspbCcss' === $GLOBALS['localized'][1] && 'nonce-for-bepluspb_ccss_save' === $c['nonce'] && 'front' === $c['key'] && 'Front page' === $c['label'] && 0 === $c['storedBytes'] && true === $c['enabled'] && false === $c['inlineAll'] && 250000 === $c['maxBytes'], 'config: nonce, current page type, flags, limit' );
 t_ok( ! empty( $c['i18n']['save'] ), 'texts provided' );
 BEPLUSPB_Critical_CSS::save( 'front', 'a{b:c}' ); BEPLUSPB_Admin::enqueue_ccss_generator();
 t_ok( 6 === $GLOBALS['localized'][2]['storedBytes'], 'existing entry size reported' );
@@ -80,7 +80,7 @@ $bad = array(
 	'array css'         => array( 'key' => 'front', 'css' => array( 'a{b:c}' ) ),
 	'unbalanced css'    => array( 'key' => 'front', 'css' => 'a{b:c' ),
 	'no rules'          => array( 'key' => 'front', 'css' => '/* x */ ' ),
-	'huge css'          => array( 'key' => 'front', 'css' => str_repeat( '.x{color:red}', 13000 ) ),
+	'huge css'          => array( 'key' => 'front', 'css' => str_repeat( '.x{color:red}', 20000 ) ),
 	'absurd css'        => array( 'key' => 'front', 'css' => str_repeat( 'a', 460000 ) ),
 );
 foreach ( $bad as $why => $post ) {

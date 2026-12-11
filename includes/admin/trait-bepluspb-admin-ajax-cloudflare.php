@@ -43,7 +43,13 @@ trait BEPLUSPB_Admin_Ajax_Cloudflare {
 			$opts['cloudflare_api_token'] = $api_token;
 			$opts['cloudflare_zone_id']   = $result['zone_id'];
 			$opts['cloudflare_zone_name'] = $result['zone_name'];
+			// sanitize_options() keeps the zone already stored; hand it the new one for this single save.
+			self::$cf_zone_override = array(
+				'id'   => sanitize_text_field( (string) $result['zone_id'] ),
+				'name' => sanitize_text_field( (string) $result['zone_name'] ),
+			);
 			update_option( BEPLUSPB_OPTIONS_KEY, $opts );
+			self::$cf_zone_override = null;
 
 			wp_send_json_success( $result );
 		} else {

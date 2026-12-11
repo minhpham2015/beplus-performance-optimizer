@@ -505,16 +505,11 @@
 		return a.length - b.length;
 	}
 
-	/** Union of the items of every analysis, in source order, re-wrapped in their at-rule blocks. */
-	function mergeToCss(results) {
-		var byPath = {};
-		results.forEach(function (r) {
-			if (!r || !r.items) { return; }
-			r.items.forEach(function (it) { byPath[it.p.join('/')] = it; });
-		});
-		var list = Object.keys(byPath).map(function (k) { return byPath[k]; });
-		list.sort(function (a, b) { return comparePaths(a.p, b.p); });
+	var AT_ASSET = /^@(?:-webkit-)?(?:font-face|keyframes)\b/i;
+	var BIG_DATA_DECL = /[^;{}]*:[^;{}]*url\(\s*["']?data:[^)]{1000,}\)[^;{}]*;?/gi;
+	var trimmedStage = 0; // 0 = nothing removed, 1 = embedded data: files, 2 = also fonts/animations
 
+	function wrapItems(list) {
 		var out = '';
 		var open = []; // currently open wrappers: { id, h }
 		list.forEach(function (it) {
@@ -525,6 +520,37 @@
 			out += it.c;
 		});
 		while (open.length) { out += '}'; open.pop(); }
+		return out;
+	}
+
+	/** Over the size limit: drop what the first paint can live without, until it fits (fonts and files load with the full CSS). */
+	function trimItems(list) {
+		var max = cfg.maxBytes;
+		// 1. Files embedded in the CSS (data: URIs of 1 KB or more) and the @font-face rules that hold one.
+		list = list.filter(function (it) { return !(AT_ASSET.test(it.c) && /url\(\s*["']?data:/i.test(it.c)); }).map(function (it) {
+			return { p: it.p, w: it.w, c: it.c.replace(BIG_DATA_DECL, '') };
+		}).filter(function (it) { return /\{/.test(it.c); });
+		trimmedStage = 1;
+		if (wrapItems(list).length <= max) { return list; }
+		// 2. All @font-face and @keyframes rules.
+		list = list.filter(function (it) { return !AT_ASSET.test(it.c); });
+		trimmedStage = 2;
+		return list;
+	}
+
+	/** Union of the items of every analysis, in source order, re-wrapped in their at-rule blocks. */
+	function mergeToCss(results) {
+		var byPath = {};
+		results.forEach(function (r) {
+			if (!r || !r.items) { return; }
+			r.items.forEach(function (it) { byPath[it.p.join('/')] = it; });
+		});
+		var list = Object.keys(byPath).map(function (k) { return byPath[k]; });
+		list.sort(function (a, b) { return comparePaths(a.p, b.p); });
+
+		trimmedStage = 0;
+		var out = wrapItems(list);
+		if (out.length > cfg.maxBytes) { out = wrapItems(trimItems(list)); }
 		return out;
 	}
 
@@ -708,6 +734,7 @@
 		]));
 		if (!cfg.enabled) { box.appendChild(el('p', { class: 'warn', text: t('needEnable') })); }
 		if (cfg.inlineAll) { box.appendChild(el('p', { class: 'warn', text: t('inlineAll') })); }
+		if (state.trimmed) { box.appendChild(el('p', { class: 'warn', text: t(state.trimmed === 1 ? 'trimmed1' : 'trimmed2') })); }
 		if (bytes > BIG_BYTES) { box.appendChild(el('p', { class: 'warn', text: t('big') })); }
 		var tooBig = bytes > cfg.maxBytes;
 		if (tooBig) { box.appendChild(el('p', { class: 'err', text: t('tooBig') })); }
@@ -800,6 +827,7 @@
 		try { result = analyse(window, extraArea ? EXTRA_AREA : 0); } catch (e) { result = { failed: true, kind: 'error', message: String(e && e.message || e), waited: 0, info: {} }; }
 		state.results[device] = result;
 		state.css = mergeToCss(resultList());
+		state.trimmed = trimmedStage;
 		state.note = result.failed ? '' : t('hereDone').replace('%s', t(device));
 		render();
 	}
@@ -808,6 +836,7 @@
 	function complete() {
 		var results = resultList();
 		state.css = mergeToCss(results);
+		state.trimmed = trimmedStage;
 		render();
 		if (results.some(function (r) { return !r || r.failed; })) {
 			diagnose(function (diag) { state.diag = diag; render(); });

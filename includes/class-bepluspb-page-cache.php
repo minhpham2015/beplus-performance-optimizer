@@ -847,6 +847,49 @@ class BEPLUSPB_Page_Cache {
 	}
 
 	/**
+	 * Name of the plugin that owns a foreign advanced-cache.php, recognised by its header; '' when the file
+	 * is missing, ours, or not recognised. Reads at most the first 8 KB of the one fixed drop-in path.
+	 *
+	 * @return string
+	 */
+	public static function foreign_dropin_owner() {
+		$dst = self::dropin_file();
+		if ( ! is_file( $dst ) || self::is_our_dropin( $dst ) ) {
+			return '';
+		}
+		$head = file_get_contents( $dst, false, null, 0, 8192 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		if ( false === $head ) {
+			return '';
+		}
+		$known = array(
+			'WP Rocket'                  => array( 'wp rocket', 'wp-rocket', 'wp_rocket' ),
+			'LiteSpeed Cache'            => array( 'litespeed', 'lscwp' ),
+			'W3 Total Cache'             => array( 'w3 total cache', 'w3-total-cache', 'w3tc' ),
+			'WP Super Cache'             => array( 'wp super cache', 'wp-cache-phase1', 'wpcachehome' ),
+			'WP Fastest Cache'           => array( 'wpfastestcache', 'wp fastest cache' ),
+			'Cache Enabler'              => array( 'cache enabler', 'cache-enabler' ),
+			'Breeze'                     => array( 'breeze' ),
+			'Hummingbird'                => array( 'hummingbird', 'wphb' ),
+			'SiteGround Speed Optimizer' => array( 'sg-cachepress', 'siteground' ),
+			'Comet Cache'                => array( 'comet cache', 'comet-cache', 'zencache' ),
+			'FlyingPress'                => array( 'flyingpress' ),
+			'NitroPack'                  => array( 'nitropack' ),
+			'Powered Cache'              => array( 'powered cache', 'powered-cache' ),
+			'Swift Performance'          => array( 'swift performance', 'swift-performance' ),
+			'Hyper Cache'                => array( 'hyper cache', 'hyper-cache' ),
+		);
+		$lower = strtolower( $head );
+		foreach ( $known as $name => $needles ) {
+			foreach ( $needles as $needle ) {
+				if ( false !== strpos( $lower, $needle ) ) {
+					return $name;
+				}
+			}
+		}
+		return '';
+	}
+
+	/**
 	 * Install (or refresh) the advanced-cache.php stub. A foreign drop-in is
 	 * never overwritten.
 	 *

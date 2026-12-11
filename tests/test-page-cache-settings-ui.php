@@ -30,6 +30,8 @@ class BEPLUSPB_Page_Cache {
 	public static $stats_requested = null;
 	public static function get_status( $with_stats = true ) { self::$stats_requested = $with_stats; return self::$status; }
 	public static function is_enabled( $opts = null ) { return self::$enabled; }
+	public static $owner = 'WP Rocket';
+	public static function foreign_dropin_owner() { return self::$owner; }
 	public static function sanitize_ttl_hours( $h ) { return (int) $h; }
 	public static function sanitize_choice( $v, $allowed, $d ) { return in_array( $v, $allowed, true ) ? $v : $d; }
 	public static function detected_vary_cookies() { return array(); }
@@ -92,6 +94,7 @@ $html = render( healthy( array( 'mode' => 'plugin', 'running' => false, 'wp_cach
 t_ok( false !== strpos( $html, 'Active — served from the plugin' ) && false !== strpos( $html, 'define( \'WP_CACHE\', true );' ) && false !== strpos( $html, 'never edits wp-config.php' ), 'without WP_CACHE it shows the line to add (and says the plugin never edits wp-config.php)' );
 $html = render( healthy( array( 'mode' => 'plugin', 'dropin' => 'foreign' ) ), true );
 t_ok( false !== strpos( $html, 'Another plugin already owns wp-content/advanced-cache.php' ) && false === strpos( $html, 'define( \'WP_CACHE\'' ), 'a foreign drop-in is explained' );
+t_ok( false !== strpos( $html, 'Detected owner: WP Rocket.' ), 'the owner of a foreign drop-in is named' );
 $html = render( healthy( array( 'observers' => false ) ), true );
 t_ok( false !== strpos( $html, 'Compatibility check' ), 'failed compatibility check is shown' );
 $html = render( healthy( array( 'bypassed' => array( 'Wordfence (firewall / blocking)', 'Age Gate' ) ) ), true );

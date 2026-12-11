@@ -475,10 +475,14 @@ class BEPLUSPB_Cloudflare {
 			);
 		}
 
+		$enabled = isset( $result['data']['value'] ) && 'on' === $result['data']['value'];
+
 		return array(
 			'success' => true,
-			'message' => '',
-			'enabled' => 'on' === $result['data']['value'],
+			'message' => $enabled
+				? __( 'Development Mode is ON (Cloudflare turns it off by itself after 3 hours).', 'beplus-performance-booster' )
+				: __( 'Development Mode is OFF.', 'beplus-performance-booster' ),
+			'enabled' => $enabled,
 		);
 	}
 

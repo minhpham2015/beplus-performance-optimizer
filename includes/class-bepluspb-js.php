@@ -21,6 +21,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class BEPLUSPB_JS {
 
+	/** Set by the advanced rewrite on an opted-out inline script that the "Delay even if the script opts out" keywords select. */
+	const FORCE_DELAY_ATTR = 'data-bepluspb-force-delay';
+
 	/**
 	 * The ob_get_level() value recorded immediately before advanced mode's
 	 * ob_start() call.
@@ -269,14 +272,49 @@ class BEPLUSPB_JS {
 	 * Whether a <script> tag carries one of the conventional "do not optimise" attributes that other
 	 * performance plugins use (WP Rocket, Autoptimize, Cloudflare, WP Meteor, SG Optimizer...).
 	 *
-	 * @param  string $tag Opening <script ...> tag.
+	 * @param  string $tag     Opening <script ...> tag.
+	 * @param  string $content Inline code, for the "ignore opt-out" keywords (optional).
 	 * @return bool
 	 */
-	public static function has_opt_out_attr( $tag ) {
-		return 1 === preg_match(
+	public static function has_opt_out_attr( $tag, $content = '' ) {
+		$has = 1 === preg_match(
 			'/\s(?:(?:data-no-optimize|data-no-defer|data-no-delay|data-pagespeed-no-defer|data-wpmeteor-nooptimize|nowprocket)(?=[\s=>\/])|data-cfasync\s*=\s*["\']?false\b)/i',
 			(string) $tag
 		);
+		if ( ! $has ) {
+			return false;
+		}
+		// Pass 1 of the advanced rewrite saw the inline code and decided to delay this script anyway.
+		if ( false !== strpos( (string) $tag, self::FORCE_DELAY_ATTR ) ) {
+			return false;
+		}
+		return ! self::ignores_opt_out( $tag, $content );
+	}
+
+	/**
+	 * Whether the administrator asked Delay JS to ignore the opt-out attributes of this script
+	 * ("Delay these scripts even if they ask not to be optimised": keywords matched against the tag and,
+	 * for inline scripts, the code). The built-in never-delay list and the Exclude JS box still apply.
+	 *
+	 * @param  string $tag     Opening <script ...> tag.
+	 * @param  string $content Inline code ('' for an external script).
+	 * @return bool
+	 */
+	public static function ignores_opt_out( $tag, $content = '' ) {
+		if ( ! function_exists( 'bepluspb_get_options' ) ) {
+			return false;
+		}
+		$opts = bepluspb_get_options();
+		if ( empty( $opts['js_ignore_optout'] ) ) {
+			return false;
+		}
+		$haystack = (string) $tag . "\n" . (string) $content;
+		foreach ( bepluspb_parse_exclude_list( $opts['js_ignore_optout'] ) as $keyword ) {
+			if ( '' !== $keyword && false !== stripos( $haystack, $keyword ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// =========================================================================
@@ -314,6 +352,13 @@ class BEPLUSPB_JS {
 		// the file it relies on, or one of that file's dependencies, would make it
 		// throw "X is not defined" and leave forms/AJAX widgets uninitialised.
 		if ( in_array( $handle, self::inline_after_dependencies(), true ) ) {
+			return $tag;
+		}
+
+		// A script that is NOT delayed (the administrator's Exclude JS box, Automatic Exclusions, the built-in
+		// list) runs at once, so every library it depends on must run at once too: otherwise it throws
+		// "Marionette is not defined", "$(...).smartmenus is not a function", "unsupported pseudo: focusable"...
+		if ( in_array( $handle, self::dependencies_of_undelayed_scripts(), true ) ) {
 			return $tag;
 		}
 
@@ -401,6 +446,141 @@ class BEPLUSPB_JS {
 		}
 		$cache = array_keys( $keep );
 		return $cache;
+	}
+
+	/**
+	 * Whether a script is kept out of Simple delay by its own handle/URL: never-delay handles, the administrator's
+	 * and Automatic Exclusions keywords, and the built-in list.
+	 *
+	 * @param  string $handle Script handle.
+	 * @param  string $src    Script URL.
+	 * @param  array  $exclude Effective exclude keywords.
+	 * @param  string $context '' (Simple) or 'delay_advanced'.
+	 * @return bool
+	 */
+	private static function is_undelayed_by_rule( $handle, $src, $exclude, $context = '' ) {
+		// Simple mode never swaps these; Advanced mode replays jQuery with everything else, in order.
+		if ( '' === $context && in_array( $handle, array( 'jquery', 'jquery-core', 'jquery-migrate', 'wc-cart-fragments' ), true ) ) {
+			return true;
+		}
+		if ( self::is_builtin_excluded( $src ) || self::is_builtin_excluded( $handle ) ) {
+			return true;
+		}
+		foreach ( $exclude as $keyword ) {
+			if ( ! empty( $keyword ) && '' !== (string) $src && false !== strpos( (string) $src, $keyword ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Scripts that are kept out of Delay JS by a rule, and the libraries they need.
+	 *
+	 * `self`: enqueued/printed handles excluded by rule (the administrator's Exclude JS box, Automatic Exclusions, the
+	 * built-in list, never-delay handles). `deps`: every recursive dependency of those. Rebuilt when more scripts
+	 * are enqueued after the first call (footer scripts).
+	 *
+	 * @param  string $context '' (Simple) or 'delay_advanced'.
+	 * @return array{self:string[],deps:string[]}
+	 */
+	private static function undelayed_scripts_info( $context = '' ) {
+		static $caches = array();
+		static $sigs   = array();
+		$empty         = array(
+			'self' => array(),
+			'deps' => array(),
+		);
+		$cache         = isset( $caches[ $context ] ) ? $caches[ $context ] : $empty;
+		$sig           = isset( $sigs[ $context ] ) ? $sigs[ $context ] : '';
+		if ( ! function_exists( 'wp_scripts' ) ) {
+			return $cache;
+		}
+		$scripts = wp_scripts();
+		if ( empty( $scripts->registered ) || ! is_array( $scripts->registered ) ) {
+			return $cache;
+		}
+		$queued = array_merge(
+			isset( $scripts->queue ) ? (array) $scripts->queue : array(),
+			isset( $scripts->to_do ) ? (array) $scripts->to_do : array(),
+			isset( $scripts->done ) ? (array) $scripts->done : array()
+		);
+		// The signature must not include to_do/done: they change after every printed script, which would rebuild
+		// the whole list once per <script> tag. Registering or enqueueing more scripts (footer) does change it.
+		$now = count( $scripts->registered ) . ':' . ( isset( $scripts->queue ) ? count( (array) $scripts->queue ) : 0 );
+		if ( $now === $sig ) {
+			return $cache;
+		}
+		$sigs[ $context ] = $now;
+		$opts             = bepluspb_get_options();
+		$exclude          = bepluspb_exclude_list( $opts, 'js', $context );
+
+		// Every enqueued script plus everything it pulls in.
+		$all  = array();
+		$walk = function ( $handle ) use ( &$walk, &$all, $scripts ) {
+			if ( isset( $all[ $handle ] ) || empty( $scripts->registered[ $handle ] ) ) {
+				return;
+			}
+			$all[ $handle ] = true;
+			foreach ( (array) $scripts->registered[ $handle ]->deps as $dep ) {
+				$walk( $dep );
+			}
+		};
+		foreach ( $queued as $handle ) {
+			$walk( $handle );
+		}
+
+		$keep  = array();
+		$self  = array();
+		$visit = function ( $handle ) use ( &$visit, &$keep, $scripts ) {
+			if ( isset( $keep[ $handle ] ) || empty( $scripts->registered[ $handle ] ) ) {
+				return;
+			}
+			$keep[ $handle ] = true;
+			foreach ( (array) $scripts->registered[ $handle ]->deps as $dep ) {
+				$visit( $dep );
+			}
+		};
+		foreach ( array_keys( $all ) as $handle ) {
+			$src = isset( $scripts->registered[ $handle ]->src ) ? (string) $scripts->registered[ $handle ]->src : '';
+			if ( self::is_undelayed_by_rule( $handle, $src, $exclude, $context ) ) {
+				$self[] = $handle;
+				foreach ( (array) $scripts->registered[ $handle ]->deps as $dep ) {
+					$visit( $dep ); // The script itself follows its own rule; its libraries must not be delayed.
+				}
+			}
+		}
+		$caches[ $context ] = array(
+			'self' => $self,
+			'deps' => array_keys( $keep ),
+		);
+		return $caches[ $context ];
+	}
+
+	/**
+	 * Handles that must not be delayed in Simple mode because an enqueued script that is not delayed needs them.
+	 *
+	 * @return string[]
+	 */
+	private static function dependencies_of_undelayed_scripts() {
+		$info = self::undelayed_scripts_info();
+		return $info['deps'];
+	}
+
+	/**
+	 * Whether a WordPress script tag id (`handle-js`, `handle-js-extra`, `-before`, `-after`, `-translations`) belongs
+	 * to a script that runs at once or to a library such a script needs (Advanced mode: the inline data, the
+	 * translations and the library files of an undelayed script must run in front of it, not after the first touch).
+	 *
+	 * @param  string $id The tag's id attribute.
+	 * @return bool
+	 */
+	private static function id_is_undelayed( $id ) {
+		if ( 1 !== preg_match( '/^(.+)-js(?:-(?:extra|before|after|translations))?$/D', (string) $id, $m ) ) {
+			return false;
+		}
+		$info = self::undelayed_scripts_info( 'delay_advanced' );
+		return in_array( $m[1], $info['self'], true ) || in_array( $m[1], $info['deps'], true );
 	}
 
 	/**
@@ -573,7 +753,7 @@ class BEPLUSPB_JS {
 		// Rewrite all <script> tags to block execution until first interaction.
 		// -----------------------------------------------------------------
 
-		$exclude      = bepluspb_exclude_list( $opts, 'js' );
+		$exclude      = bepluspb_exclude_list( $opts, 'js', 'delay_advanced' );
 		$delimiter    = 'BEPLUSPB' . wp_generate_password( 16, false );
 		$replacements = array();
 
@@ -612,8 +792,18 @@ class BEPLUSPB_JS {
 				$content_length = $end_matches[0][1] - $content_start;
 				$content        = substr( $buffer, $content_start, $content_length );
 
+				// The inline data/translations/before/after of an undelayed script, and of the libraries it needs.
+				if ( ! $is_nooptimize && preg_match( '/\sid=([\'"])(.*?)\1/i', $tag_str, $id_m ) && self::id_is_undelayed( $id_m[2] ) ) {
+					$tag_str       = preg_replace( '/^<script/i', '<script data-bepluspb-nooptimize="true"', $tag_str );
+					$is_nooptimize = true;
+				}
+
 				// Conventional opt-out attributes and the built-in never-delay list.
-				if ( ! $is_nooptimize && ( self::has_opt_out_attr( $tag_str ) || self::is_builtin_excluded( $content ) ) ) {
+				if ( ! $is_nooptimize && ! $has_src && self::ignores_opt_out( $tag_str, $content ) && preg_match( '/\sdata-(?:no-optimize|no-defer|no-delay|pagespeed-no-defer|wpmeteor-nooptimize|cfasync)\b|\snowprocket\b/i', $tag_str ) && ! self::is_builtin_excluded( $content ) ) {
+					// Keep the keyword decision for Pass 2, which no longer sees the inline code.
+					$tag_str = preg_replace( '/^<script/i', '<script ' . self::FORCE_DELAY_ATTR . '="1"', $tag_str );
+				}
+				if ( ! $is_nooptimize && ( self::has_opt_out_attr( $tag_str, $content ) || self::is_builtin_excluded( $content ) ) ) {
 					$tag_str       = preg_replace( '/^<script/i', '<script data-bepluspb-nooptimize="true"', $tag_str );
 					$is_nooptimize = true;
 				}
@@ -663,7 +853,7 @@ class BEPLUSPB_JS {
 				if ( self::has_opt_out_attr( $tag ) ) {
 					return $tag;
 				}
-				if ( preg_match( '/\sid=([\'"])(.*?)\1/i', $tag, $idm ) && self::is_builtin_excluded( $idm[2] ) ) {
+				if ( preg_match( '/\sid=([\'"])(.*?)\1/i', $tag, $idm ) && ( self::is_builtin_excluded( $idm[2] ) || self::id_is_undelayed( $idm[2] ) ) ) {
 					return $tag;
 				}
 

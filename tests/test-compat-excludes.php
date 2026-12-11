@@ -74,6 +74,11 @@ site( array(), 'divi', 'my-child' );
 t_ok( in_array( 'divi', $C::detected_ids(), true ), 'a child theme of Divi is detected through the parent' );
 site( array(), 'twentytwentyfive', 'divi' );
 t_ok( in_array( 'divi', $C::detected_ids(), true ), '... and through the stylesheet folder' );
+site( array(), 'xstore', 'xstore-child' );
+t_ok( in_array( 'xstore', $C::detected_ids(), true ), 'XStore detected by theme folder (also through a child theme)' );
+site( array( 'et-core-plugin/et-core-plugin.php' ), 'twentytwentyfive', 'twentytwentyfive' );
+t_ok( in_array( 'xstore', $C::detected_ids(), true ), 'XStore detected by its XStore Core plugin' );
+t_ok( in_array( 'themes/xstore/', $C::registry()['xstore']['js'], true ) && in_array( 'et-core-plugin/', $C::registry()['xstore']['js'], true ), 'XStore theme and core plugin scripts are excluded' );
 site( array( 'woocommerce-fake/woocommerce.php' ) );
 t_ok( ! in_array( 'woocommerce', $C::detected_ids(), true ), 'a look-alike folder is not detected' );
 
@@ -120,7 +125,7 @@ $GLOBALS['st']['filter'] = static function ( $rules ) {
 	$rules['not_array'] = 'string';
 	return $rules;
 };
-t_ok( array( 'ok_rule' ) === array_values( array_diff( array_keys( $C::registry() ), array_keys( array( 'woocommerce' => 1, 'elementor' => 1, 'divi' => 1, 'revslider' => 1, 'gravityforms' => 1, 'checkout_js' => 1 ) ) ) ), 'invalid rule ids and non-array rules are dropped' );
+t_ok( array( 'ok_rule' ) === array_values( array_diff( array_keys( $C::registry() ), array_keys( array( 'woocommerce' => 1, 'elementor' => 1, 'divi' => 1, 'revslider' => 1, 'xstore' => 1, 'gravityforms' => 1, 'checkout_js' => 1 ) ) ) ), 'invalid rule ids and non-array rules are dropped' );
 BEPLUSPB_Compat::reset();
 t_ok( in_array( 'good/path.js', $C::automatic( $on, 'js' ), true ), 'filter keywords are used' );
 $auto_js = $C::automatic( $on, 'js' );
@@ -159,9 +164,26 @@ t_ok( false !== strpos( BEPLUSPB_JS::defer_scripts( $woo_tag, 'wc-cart', $woo_sr
 $stripe = '<script src="https://js.stripe.com/v3/"></script>';
 t_ok( $stripe === BEPLUSPB_JS::defer_scripts( $stripe, 'stripe', 'https://js.stripe.com/v3/' ), 'Stripe is never deferred, with or without a payment plugin' );
 
+// ---- Delay JS (Advanced) replays every script in order: page builders are not kept out of it ----------------------
+site( array( 'elementor/elementor.php', 'woocommerce/woocommerce.php' ), 'xstore', 'xstore' );
+$simple   = $C::automatic( $on, 'js' );
+$advanced = $C::automatic( $on, 'js', 'delay_advanced' );
+t_ok( in_array( 'elementor/assets/js/', $simple, true ) && in_array( 'themes/xstore/', $simple, true ), 'Simple/defer/minify still exclude Elementor and XStore' );
+t_ok( ! in_array( 'elementor/assets/js/', $advanced, true ) && ! in_array( 'themes/xstore/', $advanced, true ), 'Advanced delay does not exclude Elementor or XStore' );
+t_ok( in_array( 'woocommerce/assets/js/', $advanced, true ) && in_array( 'js.stripe.com', $advanced, true ), 'Advanced delay still excludes WooCommerce and payment scripts' );
+t_ok( $C::automatic( $on, 'css', 'delay_advanced' ) === $C::automatic( $on, 'css' ), 'the context only affects JS' );
+
+// ---- Critical CSS covers the first paint: the page builders' CSS may be deferred ----------------------------------
+$css_plain = $C::automatic( $on, 'css' );
+$css_crit  = $C::automatic( $on, 'css', 'critical_css' );
+t_ok( in_array( 'elementor/assets/css/', $css_plain, true ) && in_array( '/uploads/elementor/', $css_plain, true ), 'without critical CSS Elementor stylesheets stay blocking' );
+t_ok( ! in_array( 'elementor/assets/css/', $css_crit, true ) && ! in_array( '/uploads/elementor/', $css_crit, true ), 'with critical CSS Elementor stylesheets are no longer excluded' );
+t_ok( in_array( 'woocommerce/assets/css/', $css_crit, true ), 'with critical CSS other rules still apply' );
+t_ok( $C::automatic( $on, 'js', 'critical_css' ) === $C::automatic( $on, 'js' ), 'the critical_css context only affects CSS' );
+
 // ---- Wiring and safety ----------------------------------------------------------
 $root = dirname( __DIR__ ) . '/includes/';
-foreach ( array( 'class-bepluspb-js.php' => 4, 'class-bepluspb-css.php' => 3, 'class-bepluspb-minify.php' => 3, 'class-bepluspb-page-cache.php' => 1 ) as $file => $count ) {
+foreach ( array( 'class-bepluspb-js.php' => 5, 'class-bepluspb-css.php' => 3, 'class-bepluspb-minify.php' => 3, 'class-bepluspb-page-cache.php' => 1 ) as $file => $count ) {
 	$src = file_get_contents( $root . $file );
 	t_ok( $count === substr_count( $src, 'bepluspb_exclude_list(' ), "$file reads the effective list ($count places)" );
 	t_ok( 0 === preg_match( "/bepluspb_parse_exclude_list\(\s*\\\$opts\[\s*'(js_exclude|css_exclude|cache_exclude_pages)'/", $src ), "$file no longer reads the raw Exclude setting" );
