@@ -317,7 +317,10 @@ else :
 								if ( isset( $preset['types'] ) && ! in_array( $type, (array) $preset['types'], true ) ) {
 									continue;
 								}
-								$detected = BEPLUSPB_Delay_Rules::preset_detected( $preset );
+								// Only groups for plugins/themes that exist on this site; a ticked one stays visible so it can be unticked.
+								if ( ! BEPLUSPB_Delay_Rules::preset_detected( $preset ) && ! in_array( $id, $ticked, true ) ) {
+									continue;
+								}
 								?>
 							<label class="bepluspb-check-label" style="display:block;margin:4px 0;">
 								<input type="checkbox"
@@ -325,9 +328,6 @@ else :
 									<?php checked( in_array( $id, $ticked, true ) ); ?>>
 								<span class="bepluspb-check-text">
 									<strong><?php echo esc_html( isset( $preset['label'] ) ? $preset['label'] : $id ); ?></strong>
-									<?php if ( ! $detected ) : ?>
-										<em>(<?php esc_html_e( 'not detected on this site', 'beplus-performance-booster' ); ?>)</em>
-									<?php endif; ?>
 									<?php if ( ! empty( $preset['note'] ) ) : ?>
 										<span class="description"> &mdash; <?php echo esc_html( $preset['note'] ); ?></span>
 									<?php endif; ?>

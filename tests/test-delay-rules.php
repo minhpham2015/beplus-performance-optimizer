@@ -33,7 +33,11 @@ function is_front_page() { return 'home' === $GLOBALS['page']; }
 function is_home() { return false; }
 function is_user_logged_in() { return $GLOBALS['admin']; }
 function current_user_can( $c ) { return $GLOBALS['admin']; }
-function get_option( $k, $d = false ) { return $d; }
+function get_option( $k, $d = false ) { return 'active_plugins' === $k ? $GLOBALS['plugins'] : $d; }
+function get_template() { return $GLOBALS['theme']; }
+function get_stylesheet() { return $GLOBALS['theme']; }
+$GLOBALS['plugins'] = array();
+$GLOBALS['theme'] = 'twentytwentyfive';
 
 class WPS_Dep { public $deps; public $src; function __construct( $src, $deps ) { $this->src = $src; $this->deps = $deps; } }
 class WPS_Stub { public $registered = array(); public $queue = array(); public $to_do = array(); public $done = array(); function get_data( $h, $k ) { return false; } }
@@ -69,6 +73,21 @@ $rules = BEPLUSPB_Delay_Rules::sanitize_rules(
 );
 t_ok( array( 'product' ) === array_keys( $rules ), 'only known page types with something ticked are stored' );
 t_ok( array( 'ppom', 'gallery' ) === $rules['product']['presets'], 'unknown and unticked presets dropped: ' . json_encode( $rules ) );
+
+// ---- Detection of the plugin/theme a preset is for, and prefix handles. ----
+$presets = BEPLUSPB_Delay_Rules::presets();
+t_ok( ! BEPLUSPB_Delay_Rules::preset_detected( $presets['flatsome'] ) && ! BEPLUSPB_Delay_Rules::preset_detected( $presets['xstore'] ) && ! BEPLUSPB_Delay_Rules::preset_detected( $presets['elementor'] ), 'nothing is detected on a plain site' );
+t_ok( BEPLUSPB_Delay_Rules::preset_detected( $presets['jquery'] ), 'the jQuery group is always offered' );
+$GLOBALS['theme'] = 'Flatsome';
+t_ok( BEPLUSPB_Delay_Rules::preset_detected( $presets['flatsome'] ), 'theme detected (case-insensitive)' );
+$GLOBALS['theme'] = 'twentytwentyfive';
+$GLOBALS['plugins'] = array( 'elementor/elementor.php', 'woocommerce-product-addon/woocommerce-product-addon.php' );
+t_ok( BEPLUSPB_Delay_Rules::preset_detected( $presets['elementor'] ) && BEPLUSPB_Delay_Rules::preset_detected( $presets['ppom'] ), 'plugins detected by path' );
+$GLOBALS['plugins'] = array();
+$GLOBALS['opts'] = array( 'js_delay_rules' => array( 'home' => array( 'presets' => array( 'flatsome', 'elementor' ) ) ) );
+$GLOBALS['page'] = 'home'; BEPLUSPB_Delay_Rules::reset();
+t_ok( '' !== BEPLUSPB_Delay_Rules::excluded_reason( 'flatsome-js', 'x.js' ) && '' !== BEPLUSPB_Delay_Rules::excluded_reason( 'Elementor-Frontend', 'x.js' ), 'a prefix handle (flatsome-*, elementor-*) matches' );
+t_ok( '' === BEPLUSPB_Delay_Rules::excluded_reason( 'my-flatsome-js', 'x.js' ) && '' === BEPLUSPB_Delay_Rules::excluded_reason( 'elementor', 'x.js' ), 'a prefix only matches at the start of the handle' );
 
 // ---- Page type. ----
 foreach ( array( 'product', 'shop', 'home', '' ) as $p ) {

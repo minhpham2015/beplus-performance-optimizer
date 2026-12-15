@@ -183,15 +183,63 @@ class BEPLUSPB_Delay_Rules {
 				'types'   => array( 'product', 'shop' ),
 				'handles' => array( 'ppom-inputs', 'ppom-price', 'ppom-variation-rules', 'ppom-tooltip-lib', 'ppom-sm-popup', 'wc-accounting', 'accounting', 'jquery-ui-core', 'jquery-ui-datepicker' ),
 				'paths'   => array( 'woocommerce-product-addon/', 'ppom' ),
-				'detect'  => 'ppom',
+				'detect'  => array( 'plugins' => array( 'ppom', 'woocommerce-product-addon/' ), 'constants' => array( 'PPOM_VERSION' ), 'classes' => array( 'NM_PersonalizedProduct' ) ),
 			),
 			'xstore'     => array(
 				'label'   => __( 'XStore theme and XStore Core', 'beplus-performance-booster' ),
-				'note'    => __( 'XStore theme scripts, the swatches (option buttons) from XStore Core, and Elementor\'s frontend script.', 'beplus-performance-booster' ),
+				'note'    => __( 'XStore theme scripts and the swatches (option buttons) from XStore Core.', 'beplus-performance-booster' ),
 				'types'   => self::PAGE_TYPES,
-				'handles' => array( 'etheme_general_all_js', 'etheme_woocommerce_all_scripts', 'etheme_elementor_all_widgets_js', 'et-woo-swatches', 'et_swiper-slider', 'photoswipe_optimize', 'elementor-frontend' ),
+				'handles' => array( 'etheme_general_all_js', 'etheme_woocommerce_all_scripts', 'etheme_elementor_all_widgets_js', 'et-woo-swatches', 'et_swiper-slider', 'photoswipe_optimize' ),
 				'paths'   => array( '/themes/xstore/js/', 'et-core-plugin/', 'etheme' ),
-				'detect'  => 'xstore',
+				'detect'  => array( 'themes' => array( 'xstore' ), 'plugins' => array( 'et-core-plugin/' ) ),
+			),
+			'elementor'  => array(
+				'label'   => __( 'Elementor', 'beplus-performance-booster' ),
+				'note'    => __( 'Elementor and Elementor Pro front-end scripts (widgets, sliders, popups).', 'beplus-performance-booster' ),
+				'types'   => self::PAGE_TYPES,
+				'handles' => array( 'elementor-*', 'swiper' ),
+				'paths'   => array( 'elementor/assets/js/', 'elementor-pro/assets/js/', 'elementor/assets/lib/', 'elementor-pro/assets/lib/' ),
+				'detect'  => array( 'constants' => array( 'ELEMENTOR_VERSION' ), 'plugins' => array( 'elementor/', 'elementor-pro/' ) ),
+			),
+			'divi'       => array(
+				'label'   => __( 'Divi / Extra / Divi Builder', 'beplus-performance-booster' ),
+				'note'    => __( 'Divi framework and module scripts.', 'beplus-performance-booster' ),
+				'types'   => self::PAGE_TYPES,
+				'handles' => array( 'divi-*', 'et-builder-*', 'et-core-*', 'et-jquery-*', 'et_pb_*', 'et-divi-*' ),
+				'paths'   => array( 'themes/divi/js/', 'themes/extra/scripts/', 'divi-builder/' ),
+				'detect'  => array( 'themes' => array( 'divi', 'extra' ), 'plugins' => array( 'divi-builder/' ) ),
+			),
+			'flatsome'   => array(
+				'label'   => __( 'Flatsome', 'beplus-performance-booster' ),
+				'note'    => __( 'Flatsome theme scripts (header, sliders, product gallery, live search).', 'beplus-performance-booster' ),
+				'types'   => self::PAGE_TYPES,
+				'handles' => array( 'flatsome-*', 'flickity' ),
+				'paths'   => array( 'themes/flatsome/assets/js/' ),
+				'detect'  => array( 'themes' => array( 'flatsome' ) ),
+			),
+			'avada'      => array(
+				'label'   => __( 'Avada / Fusion Builder', 'beplus-performance-booster' ),
+				'note'    => __( 'Avada theme and Fusion Builder scripts.', 'beplus-performance-booster' ),
+				'types'   => self::PAGE_TYPES,
+				'handles' => array( 'avada-*', 'fusion-*', 'cssua' ),
+				'paths'   => array( 'themes/avada/assets/js/', 'fusion-builder/assets/js/', 'fusion-core/js/' ),
+				'detect'  => array( 'themes' => array( 'avada' ), 'plugins' => array( 'fusion-builder/' ) ),
+			),
+			'wpbakery'   => array(
+				'label'   => __( 'WPBakery Page Builder', 'beplus-performance-booster' ),
+				'note'    => __( 'WPBakery front-end scripts (rows, sliders, tabs, grids).', 'beplus-performance-booster' ),
+				'types'   => self::PAGE_TYPES,
+				'handles' => array( 'wpb_composer_front_js', 'vc_*', 'vc-*', 'wpb-*' ),
+				'paths'   => array( 'js_composer/assets/js/' ),
+				'detect'  => array( 'plugins' => array( 'js_composer/' ), 'constants' => array( 'WPB_VC_VERSION' ) ),
+			),
+			'bricks'     => array(
+				'label'   => __( 'Bricks', 'beplus-performance-booster' ),
+				'note'    => __( 'Bricks front-end scripts.', 'beplus-performance-booster' ),
+				'types'   => self::PAGE_TYPES,
+				'handles' => array( 'bricks-*' ),
+				'paths'   => array( 'themes/bricks/assets/js/' ),
+				'detect'  => array( 'themes' => array( 'bricks' ) ),
 			),
 		);
 		if ( function_exists( 'apply_filters' ) ) {
@@ -220,19 +268,41 @@ class BEPLUSPB_Delay_Rules {
 	 */
 	public static function preset_detected( $preset ) {
 		$detect = isset( $preset['detect'] ) ? $preset['detect'] : true;
-		if ( 'xstore' === $detect ) {
-			return class_exists( 'BEPLUSPB_Compat' ) && in_array( 'xstore', BEPLUSPB_Compat::detected_ids(), true );
+		if ( ! is_array( $detect ) ) {
+			return (bool) $detect;
 		}
-		if ( 'ppom' === $detect ) {
-			$plugins = function_exists( 'get_option' ) ? array_map( 'strval', (array) get_option( 'active_plugins', array() ) ) : array();
-			foreach ( $plugins as $plugin ) {
-				if ( false !== stripos( $plugin, 'ppom' ) || 0 === stripos( $plugin, 'woocommerce-product-addon/' ) ) {
+		foreach ( isset( $detect['themes'] ) ? (array) $detect['themes'] : array() as $theme ) {
+			foreach ( array( 'get_template', 'get_stylesheet' ) as $fn ) {
+				if ( function_exists( $fn ) && strtolower( (string) $fn() ) === strtolower( (string) $theme ) ) {
 					return true;
 				}
 			}
-			return defined( 'PPOM_VERSION' ) || class_exists( 'NM_PersonalizedProduct' );
 		}
-		return (bool) $detect;
+		$plugins = array();
+		if ( function_exists( 'get_option' ) ) {
+			$plugins = array_map( 'strval', (array) get_option( 'active_plugins', array() ) );
+			if ( function_exists( 'is_multisite' ) && is_multisite() && function_exists( 'get_site_option' ) ) {
+				$plugins = array_merge( $plugins, array_map( 'strval', array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) ) );
+			}
+		}
+		foreach ( isset( $detect['plugins'] ) ? (array) $detect['plugins'] : array() as $needle ) {
+			foreach ( $plugins as $plugin ) {
+				if ( '' !== (string) $needle && false !== stripos( $plugin, (string) $needle ) ) {
+					return true;
+				}
+			}
+		}
+		foreach ( isset( $detect['constants'] ) ? (array) $detect['constants'] : array() as $constant ) {
+			if ( is_string( $constant ) && defined( $constant ) ) {
+				return true;
+			}
+		}
+		foreach ( isset( $detect['classes'] ) ? (array) $detect['classes'] : array() as $class ) {
+			if ( is_string( $class ) && class_exists( $class, false ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// -------------------------------------------------------------------------
@@ -415,7 +485,8 @@ class BEPLUSPB_Delay_Rules {
 					continue;
 				}
 				foreach ( isset( $presets[ $id ]['handles'] ) ? (array) $presets[ $id ]['handles'] : array() as $handle ) {
-					if ( is_string( $handle ) && '' !== $handle && strlen( $handle ) <= self::MAX_LINE_LEN ) {
+					// A handle, or a prefix ending in * (builder scripts share a prefix: elementor-*, flatsome-*).
+					if ( is_string( $handle ) && strlen( $handle ) <= self::MAX_LINE_LEN && 1 === preg_match( '/^[A-Za-z0-9_.\-]{2,}\*?$/D', $handle ) ) {
 						self::$rules[] = array(
 							'kind'  => 'handle',
 							'value' => strtolower( $handle ),
@@ -469,7 +540,9 @@ class BEPLUSPB_Delay_Rules {
 		$src    = substr( (string) $src, 0, self::MAX_SUBJECT );
 		foreach ( self::rules() as $rule ) {
 			if ( 'handle' === $rule['kind'] ) {
-				if ( '' !== $handle && $handle === $rule['value'] ) {
+				$want   = $rule['value'];
+				$prefix = '*' === substr( $want, -1 );
+				if ( '' !== $handle && ( $prefix ? 0 === strpos( $handle, substr( $want, 0, -1 ) ) : $handle === $want ) ) {
 					return $rule['why'];
 				}
 				continue;
