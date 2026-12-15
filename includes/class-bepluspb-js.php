@@ -16,6 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// Delay-only exclusions and page rules (also loaded by the bootstrap; require_once keeps either order safe).
+require_once __DIR__ . '/class-bepluspb-delay-rules.php';
+
 /**
  * Class BEPLUSPB_JS
  */
@@ -66,6 +69,7 @@ class BEPLUSPB_JS {
 				// Simple mode: placeholder swap via script_loader_tag + delay.js loader.
 				add_filter( 'script_loader_tag', array( __CLASS__, 'delay_scripts' ), 20, 3 );
 				add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_delay_script' ) );
+				add_action( 'wp_footer', array( __CLASS__, 'print_debug_report' ), PHP_INT_MAX );
 			}
 		}
 
@@ -332,7 +336,7 @@ class BEPLUSPB_JS {
 	public static function delay_scripts( $tag, $handle, $src ) {
 		$never_delay = array( 'jquery', 'jquery-core', 'jquery-migrate', 'wc-cart-fragments', 'bepluspb-delay-js', 'bepluspb-lazy-fallback' );
 		if ( in_array( $handle, $never_delay, true ) ) {
-			return $tag;
+			return self::kept( $tag, $handle, $src, 'never-delay handle' );
 		}
 
 		if ( empty( $src ) || false === strpos( $tag, ' src=' ) ) {
@@ -344,7 +348,13 @@ class BEPLUSPB_JS {
 		}
 
 		if ( self::has_opt_out_attr( $tag ) || self::is_builtin_excluded( $src ) || self::is_builtin_excluded( $handle ) ) {
-			return $tag;
+			return self::kept( $tag, $handle, $src, 'opt-out attribute or built-in never-delay list' );
+		}
+
+		// Delay-only rules: the "Exclude from Delay JS" box and the presets/keywords of this page type.
+		$rule_reason = BEPLUSPB_Delay_Rules::excluded_reason( $handle, $src );
+		if ( '' !== $rule_reason ) {
+			return self::kept( $tag, $handle, $src, $rule_reason );
 		}
 
 		// An inline script attached with wp_add_inline_script( ..., 'after' ) runs
@@ -352,29 +362,30 @@ class BEPLUSPB_JS {
 		// the file it relies on, or one of that file's dependencies, would make it
 		// throw "X is not defined" and leave forms/AJAX widgets uninitialised.
 		if ( in_array( $handle, self::inline_after_dependencies(), true ) ) {
-			return $tag;
+			return self::kept( $tag, $handle, $src, 'needed by an inline script that runs at once (after block)' );
 		}
 
 		// A script that is NOT delayed (the administrator's Exclude JS box, Automatic Exclusions, the built-in
 		// list) runs at once, so every library it depends on must run at once too: otherwise it throws
 		// "Marionette is not defined", "$(...).smartmenus is not a function", "unsupported pseudo: focusable"...
 		if ( in_array( $handle, self::dependencies_of_undelayed_scripts(), true ) ) {
-			return $tag;
+			return self::kept( $tag, $handle, $src, 'library of a script that runs at once' );
 		}
 
 		// The list above is built once per request; an 'after' block added later
 		// (for example by a shortcode, for a footer script) is caught here.
 		if ( function_exists( 'wp_scripts' ) && wp_scripts()->get_data( $handle, 'after' ) ) {
-			return $tag;
+			return self::kept( $tag, $handle, $src, 'has an inline after block' );
 		}
 
 		$opts    = bepluspb_get_options();
 		$exclude = bepluspb_exclude_list( $opts, 'js' );
 		foreach ( $exclude as $keyword ) {
 			if ( ! empty( $keyword ) && false !== strpos( $src, $keyword ) ) {
-				return $tag;
+				return self::kept( $tag, $handle, $src, 'Exclude JS Files: ' . $keyword );
 			}
 		}
+		BEPLUSPB_Delay_Rules::record( '' !== $handle ? $handle . ' ' . $src : $src, true );
 
 		$tag = preg_replace_callback(
 			'/<script([^>]*)\ssrc=(["\'])([^"\']+)\2([^>]*)>/i',
@@ -407,6 +418,30 @@ class BEPLUSPB_JS {
 		);
 
 		return $tag;
+	}
+
+	/**
+	 * Return a script tag unchanged and remember why, for the debug report.
+	 *
+	 * @param  string $tag    Script tag.
+	 * @param  string $handle Handle.
+	 * @param  string $src    URL.
+	 * @param  string $reason Why the script is not delayed.
+	 * @return string The tag.
+	 */
+	private static function kept( $tag, $handle, $src, $reason ) {
+		BEPLUSPB_Delay_Rules::record( '' !== (string) $handle ? $handle . ' ' . $src : $src, false, $reason );
+		return $tag;
+	}
+
+	/**
+	 * Print the Delay JS debug report (administrators who asked for it only, see BEPLUSPB_Delay_Rules::debug_requested()).
+	 */
+	public static function print_debug_report() {
+		$report = BEPLUSPB_Delay_Rules::report();
+		if ( '' !== $report ) {
+			echo $report; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- an HTML comment built by BEPLUSPB_Delay_Rules::report(), which neutralises <, > and --.
+		}
 	}
 
 	/**
@@ -471,7 +506,9 @@ class BEPLUSPB_JS {
 				return true;
 			}
 		}
-		return false;
+		// Delay-only rules (global box, presets and keywords of this page type): the script, and through the callers
+		// its libraries and inline data, run at once.
+		return '' !== BEPLUSPB_Delay_Rules::excluded_reason( $handle, $src );
 	}
 
 	/**
@@ -601,7 +638,7 @@ class BEPLUSPB_JS {
 		wp_localize_script(
 			'bepluspb-delay-js',
 			'bepluspbDelayConfig',
-			array( 'skip' => array_values( $exclude ) )
+			array( 'skip' => array_values( array_unique( array_merge( $exclude, BEPLUSPB_Delay_Rules::plain_keywords() ) ) ) )
 		);
 	}
 
@@ -634,6 +671,9 @@ class BEPLUSPB_JS {
 		if ( BEPLUSPB_Utils::is_buffer_excluded_request() ) {
 			return;
 		}
+
+		// Decide the page type now, while the main query is certainly intact (the rewrite runs at shutdown).
+		BEPLUSPB_Delay_Rules::page_type();
 
 		self::$buffer_level = ob_get_level();
 		ob_start( array( __CLASS__, 'advanced_rewrite' ) );
@@ -808,6 +848,16 @@ class BEPLUSPB_JS {
 					$is_nooptimize = true;
 				}
 
+				// Delay-only rules typed by the administrator (box and page keywords, plain or re:) also match inline code.
+				if ( ! $is_nooptimize ) {
+					$inline_reason = BEPLUSPB_Delay_Rules::inline_excluded_reason( $content );
+					if ( '' !== $inline_reason ) {
+						$tag_str       = preg_replace( '/^<script/i', '<script data-bepluspb-nooptimize="true"', $tag_str );
+						$is_nooptimize = true;
+						BEPLUSPB_Delay_Rules::record( 'inline: ' . trim( $content ), false, $inline_reason );
+					}
+				}
+
 				// If not already marked nooptimize, check if content matches an exclusion.
 				if ( ! $is_nooptimize ) {
 					foreach ( $exclude as $keyword ) {
@@ -854,6 +904,7 @@ class BEPLUSPB_JS {
 					return $tag;
 				}
 				if ( preg_match( '/\sid=([\'"])(.*?)\1/i', $tag, $idm ) && ( self::is_builtin_excluded( $idm[2] ) || self::id_is_undelayed( $idm[2] ) ) ) {
+					BEPLUSPB_Delay_Rules::record( 'id ' . $idm[2], false, 'script that runs at once, or its libraries and inline data' );
 					return $tag;
 				}
 
@@ -879,12 +930,22 @@ class BEPLUSPB_JS {
 				if ( $src ) {
 					foreach ( $exclude as $keyword ) {
 						if ( ! empty( $keyword ) && false !== strpos( $src, $keyword ) ) {
+							BEPLUSPB_Delay_Rules::record( $src, false, 'Exclude JS Files / Automatic Exclusions: ' . $keyword );
 							return $tag;
 						}
 					}
 					if ( self::is_builtin_excluded( $src ) ) {
+						BEPLUSPB_Delay_Rules::record( $src, false, 'built-in never-delay list' );
 						return $tag;
 					}
+					// Delay-only rules. The tag id gives the handle even when Minify JS renamed the file.
+					$rule_handle = preg_match( '/\sid=([\'"])(.*?)\1/i', $tag, $rule_idm ) ? BEPLUSPB_Delay_Rules::handle_from_id( $rule_idm[2] ) : '';
+					$rule_reason = BEPLUSPB_Delay_Rules::excluded_reason( $rule_handle, $src );
+					if ( '' !== $rule_reason ) {
+						BEPLUSPB_Delay_Rules::record( ( '' !== $rule_handle ? $rule_handle . ' ' : '' ) . $src, false, $rule_reason );
+						return $tag;
+					}
+					BEPLUSPB_Delay_Rules::record( ( '' !== $rule_handle ? $rule_handle . ' ' : '' ) . $src, true );
 					// Rename src → data-bepluspb-src.
 					$tag = preg_replace( '/(\s+)src=/i', '$1data-bepluspb-src=', $tag );
 				}
@@ -971,7 +1032,18 @@ class BEPLUSPB_JS {
 			$buffer
 		);
 
-		return $inert ? strtr( $buffer, $inert ) : $buffer;
+		$buffer = $inert ? strtr( $buffer, $inert ) : $buffer;
+
+		// Debug report (administrator who asked for it): an HTML comment before </body>.
+		$report = BEPLUSPB_Delay_Rules::report();
+		if ( '' !== $report ) {
+			// The LAST </body>: an earlier one may sit inside a script string.
+			$body_at = strripos( $buffer, '</body>' );
+			if ( false !== $body_at ) {
+				$buffer = substr_replace( $buffer, $report, $body_at, 0 );
+			}
+		}
+		return $buffer;
 	}
 
 	/**

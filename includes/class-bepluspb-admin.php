@@ -305,6 +305,7 @@ class BEPLUSPB_Admin {
 			'predictive_navigation_enabled',
 			'safe_mode_admins_only',
 			'auto_exclude',
+			'js_delay_debug',
 		);
 		foreach ( $booleans as $key ) {
 			$sanitized[ $key ] = ! empty( $input[ $key ] ) ? 1 : 0;
@@ -317,6 +318,35 @@ class BEPLUSPB_Admin {
 		$sanitized['js_ignore_optout'] = isset( $input['js_ignore_optout'] )
 			? sanitize_textarea_field( $input['js_ignore_optout'] )
 			: '';
+
+		// ---- Delay JS exclusions (Delay-only box, per page type rules). The form sends a marker field: a save from
+		// another screen or an AJAX switch does not include these fields and must keep what is stored. ----
+		$delay_saved  = get_option( BEPLUSPB_OPTIONS_KEY, array() );
+		$delay_saved  = is_array( $delay_saved ) ? $delay_saved : array();
+		$delay_errors = array();
+		if ( isset( $input['js_delay_form'] ) ) {
+			$sanitized['js_delay_exclude'] = BEPLUSPB_Delay_Rules::sanitize_text( isset( $input['js_delay_exclude'] ) ? sanitize_textarea_field( $input['js_delay_exclude'] ) : '', $delay_errors );
+			$sanitized['js_delay_rules']   = BEPLUSPB_Delay_Rules::sanitize_rules( isset( $input['js_delay_rules'] ) ? $input['js_delay_rules'] : array(), $delay_errors );
+			// Rows of page types the form did not offer (WooCommerce switched off for a while) are kept as they were.
+			if ( isset( $delay_saved['js_delay_rules'] ) && is_array( $delay_saved['js_delay_rules'] ) ) {
+				foreach ( array_diff( BEPLUSPB_Delay_Rules::PAGE_TYPES, array_keys( BEPLUSPB_Delay_Rules::available_page_types() ) ) as $hidden_type ) {
+					if ( isset( $delay_saved['js_delay_rules'][ $hidden_type ] ) ) {
+						$sanitized['js_delay_rules'][ $hidden_type ] = $delay_saved['js_delay_rules'][ $hidden_type ];
+					}
+				}
+			}
+		} else {
+			$sanitized['js_delay_exclude'] = isset( $delay_saved['js_delay_exclude'] ) ? (string) $delay_saved['js_delay_exclude'] : '';
+			$sanitized['js_delay_rules']   = isset( $delay_saved['js_delay_rules'] ) && is_array( $delay_saved['js_delay_rules'] ) ? $delay_saved['js_delay_rules'] : array();
+		}
+		if ( $delay_errors ) {
+			add_settings_error(
+				BEPLUSPB_OPTIONS_KEY,
+				'bepluspb_delay_rules',
+				esc_html( __( 'Delay JS exclusions: some lines were not saved.', 'beplus-performance-booster' ) . ' ' . implode( ' ', array_slice( $delay_errors, 0, 5 ) ) ),
+				'warning'
+			);
+		}
 
 		// ---- Cloudflare API Token. Zone id/name are NOT sanitized from this
 		// form — they are only ever written by the "Test Connection" AJAX
