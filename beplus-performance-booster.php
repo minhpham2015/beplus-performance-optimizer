@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Beplus Performance Booster
  * Description: Smart caching, JS/CSS minification, lazy loading, and site cleanup in one lightweight plugin — frontend performance without touching the admin.
- * Version: 1.3.7
+ * Version: 1.3.8
  * Author:      Minh BePlus
  * Author URI:  https://beplusthemes.com/
  * License:     GPLv2 or later
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // CONSTANTS
 // ---------------------------------------------------------------------------
 
-define( 'BEPLUSPB_VERSION', '1.3.7' );
+define( 'BEPLUSPB_VERSION', '1.3.8' );
 define( 'BEPLUSPB_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BEPLUSPB_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'BEPLUSPB_OPTIONS_KEY', 'bepluspb_settings' );
@@ -69,6 +69,9 @@ function bepluspb_default_options() {
 		'js_delay_rdelay'                    => 0,           // ms to wait after above-fold images load (advanced mode).
 		'js_defer'                           => 0,
 		'js_exclude'                         => '',
+		'js_delay_exclude'                   => '', // Exclude from Delay JS only (not Defer/Minify): keywords, `re:<pattern>` for a regular expression.
+		'js_delay_rules'                     => array(), // Per page type (product/shop/home): array( 'presets' => ids, 'keywords' => text ).
+		'js_delay_debug'                     => 0,   // Administrators: ?bepluspb-delay-debug=1 prints which scripts are delayed/kept.
 		'js_ignore_optout'                   => '', // Keywords: delay matching scripts even if they carry data-cfasync="false", data-no-optimize... (e.g. gtm.start).
 
 		// --- CSS Optimization ---
@@ -329,6 +332,7 @@ require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-compat.php';
 require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-heartbeat.php';
 require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-resource-hints.php';
 require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-css.php';
+require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-delay-rules.php';
 require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-js.php';
 require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-images.php';
 require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-lazy-html.php';
@@ -499,7 +503,8 @@ function bepluspb_boot_frontend() {
 	// customers, editors) is optimised exactly like a visitor, since the files are static.
 	// Return true from this filter to preview exactly what visitors get. Safe testing is the
 	// opposite: the administrator is the only one who gets the optimised page.
-	$optimize_admins = $preview || (bool) apply_filters( 'bepluspb_optimize_for_admins', false ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- prefixed.
+	// Delay JS debug: an administrator who adds ?bepluspb-delay-debug=1 (with the option on) sees what visitors get.
+	$optimize_admins = $preview || BEPLUSPB_Delay_Rules::debug_requested( $opts ) || (bool) apply_filters( 'bepluspb_optimize_for_admins', false ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- prefixed.
 	if ( ! $optimize_admins && $is_admin_user ) {
 		return;
 	}

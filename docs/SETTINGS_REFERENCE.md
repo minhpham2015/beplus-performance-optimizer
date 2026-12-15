@@ -45,6 +45,35 @@ Pages with this parameter are never page-cached. To switch it off for whole page
 `false` from the `bepluspb_delay_js_enabled` filter (for example
 `add_filter( 'bepluspb_delay_js_enabled', fn( $on ) => is_page( 'checkout' ) ? false : $on );`).
 
+**Exclude from Delay JS only / Delay JS rules by page type / Delay JS debug**
+Default: empty / all presets off / off
+
+*Exclude from Delay JS only* — one keyword per line, matched against the script URL, handle
+(and, for inline scripts, the code). Does not affect Defer or Minify. A line starting with
+`re:` is a case-insensitive regular expression (`re:swiper(-bundle)?\.min\.js`, no slashes):
+invalid, control-character or over-200-character patterns are not saved, at most 20 are kept.
+
+*Delay JS rules by page type* — Single product and Shop/categories (only when WooCommerce is
+active) and Home page. Tick the groups whose scripts must run at once on that page type only:
+jQuery core (off by default), WooCommerce front end, product gallery, variation buttons, PPOM,
+XStore, Elementor, Divi/Extra, Flatsome, Avada/Fusion, WPBakery and Bricks. A group is listed only when its
+plugin or theme is active (a ticked group always stays visible so it can be unticked). Builder groups also
+match handle prefixes such as `elementor-*` or `flatsome-*`. Groups match the script handle as well as the URL, so they still work after Minify JS
+renamed the file to `uploads/bepluspb-cache/{handle}-{hash}.js`. Libraries and inline data of a
+kept script are kept too. Each page type also has an extra keyword box. Letting scripts run at
+once can raise INP on mobile: enable only what a page needs and measure again.
+
+*Scripts seen on these pages* — each page type lists the scripts (handles) that an administrator's debug
+visit saw on that kind of page; tick one to let it run at once there. The list is the union over visits (at most
+200 per page type), kept in the non-autoloaded option `bepluspb_delay_seen`, written only by an administrator's
+debug request and only when it changed. "Clear this list when saving" forgets it. Scripts without a handle are
+not listed (use the keyword box).
+
+*Delay JS debug* — with the option on, an administrator who adds `?bepluspb-delay-debug=1`
+to a URL gets that page optimised like a visitor's page, plus an HTML comment before `</body>`
+listing every script as DELAYED or KEPT and the rule that kept it. Visitors never see it; the
+page cache never stores it. Filters: `bepluspb_delay_presets`, `bepluspb_delay_page_type`.
+
 **Defer Non-Critical JS**
 Default: off
 

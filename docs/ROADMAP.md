@@ -4,7 +4,7 @@ Progress-tracking file. When asked "how far along are we?", read this file and u
 
 Status: `TODO` · `DOING` · `REVIEW` (code + automated tests done, waiting for a smoke test on real WordPress) · `DONE` · `BLOCKED`
 
-Last updated: 2026-12-09 · Current version: 1.3.7 (single release of all the 2026-12-09 fixes) on branch `claude/sleepy-curie-wkjhm6` (not yet merged into `master`, which is at 1.3.6) · Default branch: `master`
+Last updated: 2026-12-15 · Current version: 1.3.8 (Delay JS exclusions by page type) on branch `staging` (1.3.7, the single release of the 2026-12-09 fixes, is already in `master`) · Default branch: `master`
 
 > **About milestone names:** items #6–#10 and #13 were originally planned for 1.3.0/1.4.0 but actually shipped together in **1.3.5**. The 1.3.0/1.4.0 names are now just feature groups, not version numbers. The real 1.4.0 milestone will contain #11, #12, #14, #15.
 >

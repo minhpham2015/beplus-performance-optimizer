@@ -266,6 +266,231 @@ else :
 	}
 
 	/**
+	 * Delay JS exclusions that apply to Delay JS only: the global box (keywords and `re:` regular expressions),
+	 * the presets and keywords per page type, and the debug switch. Product and shop rows only appear when
+	 * WooCommerce is active.
+	 *
+	 * @param array $opts Options.
+	 */
+	private static function render_delay_rules_rows( $opts ) {
+		$name    = BEPLUSPB_OPTIONS_KEY;
+		$types   = BEPLUSPB_Delay_Rules::available_page_types();
+		$presets = BEPLUSPB_Delay_Rules::presets();
+		$rules   = isset( $opts['js_delay_rules'] ) && is_array( $opts['js_delay_rules'] ) ? $opts['js_delay_rules'] : array();
+		?>
+				<!-- Exclude from Delay JS only -->
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_js_delay" data-bpb-hint="Has no effect until “Delay JS” is on.">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_js_delay_exclude"><?php esc_html_e( 'Exclude from Delay JS only', 'beplus-performance-booster' ); ?></label>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'One keyword per line. Does not affect Defer or Minify.', 'beplus-performance-booster' ); ?></p>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<input type="hidden" name="<?php echo esc_attr( $name ); ?>[js_delay_form]" value="1">
+						<textarea id="bepluspb_js_delay_exclude"
+							name="<?php echo esc_attr( $name ); ?>[js_delay_exclude]"
+							rows="4" class="large-text code"><?php echo esc_textarea( isset( $opts['js_delay_exclude'] ) ? $opts['js_delay_exclude'] : '' ); ?></textarea>
+						<p class="description">
+							<?php esc_html_e( 'A script whose URL, handle or code contains a keyword runs at once (its libraries and inline data too). Start a line with re: for a regular expression (case-insensitive, no slashes needed).', 'beplus-performance-booster' ); ?><br>
+							<?php esc_html_e( 'Example: ppom-', 'beplus-performance-booster' ); ?> &middot; <code>re:swiper(-bundle)?\.min\.js</code><br>
+							<?php esc_html_e( 'Invalid or too long regular expressions are not saved. Every script you let run at once can raise INP on mobile: use the page rules below to limit it to the pages that need it, and measure again.', 'beplus-performance-booster' ); ?>
+						</p>
+					</div>
+				</div>
+
+				<!-- Delay JS rules per page type -->
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_js_delay" data-bpb-hint="Has no effect until “Delay JS” is on.">
+					<div class="bepluspb-form-row-label">
+						<label><?php esc_html_e( 'Delay JS rules by page type', 'beplus-performance-booster' ); ?></label>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'All off by default.', 'beplus-performance-booster' ); ?></p>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<?php foreach ( $types as $type => $label ) : ?>
+							<?php
+							$page_rules = isset( $rules[ $type ] ) && is_array( $rules[ $type ] ) ? $rules[ $type ] : array();
+							$ticked     = isset( $page_rules['presets'] ) ? (array) $page_rules['presets'] : array();
+							?>
+						<details class="bepluspb-delay-type" style="margin:0 0 10px;border:1px solid #dcdcde;border-radius:4px;padding:8px 12px;" <?php echo ( $ticked || ! empty( $page_rules['keywords'] ) ) ? 'open' : ''; ?>>
+							<summary style="cursor:pointer;font-weight:600;"><?php echo esc_html( $label ); ?></summary>
+							<p class="description"><?php esc_html_e( 'Scripts of the ticked groups run at once on these pages only. Only groups whose plugin or theme is active are listed.', 'beplus-performance-booster' ); ?></p>
+							<?php
+							$recommended_here = false;
+							foreach ( $presets as $rec_preset ) {
+								if ( in_array( $type, isset( $rec_preset['rec'] ) ? (array) $rec_preset['rec'] : array(), true ) && BEPLUSPB_Delay_Rules::preset_detected( $rec_preset ) ) {
+									$recommended_here = true;
+									break;
+								}
+							}
+							if ( $recommended_here ) :
+								?>
+							<p><button type="button" class="button bepluspb-delay-recommend"><?php esc_html_e( 'Tick the recommended groups for this page', 'beplus-performance-booster' ); ?></button>
+								<span class="description"><?php esc_html_e( 'Nothing is saved until you click Save Changes. Review the list: every group you tick can raise INP on mobile.', 'beplus-performance-booster' ); ?></span></p>
+							<?php endif; ?>
+							<?php foreach ( $presets as $id => $preset ) : ?>
+								<?php
+								if ( isset( $preset['types'] ) && ! in_array( $type, (array) $preset['types'], true ) ) {
+									continue;
+								}
+								// Only groups for plugins/themes that exist on this site; a ticked one stays visible so it can be unticked.
+								if ( ! BEPLUSPB_Delay_Rules::preset_detected( $preset ) && ! in_array( $id, $ticked, true ) ) {
+									continue;
+								}
+								?>
+							<label class="bepluspb-check-label" style="display:block;margin:4px 0;">
+								<input type="checkbox"
+									name="<?php echo esc_attr( $name ); ?>[js_delay_rules][<?php echo esc_attr( $type ); ?>][presets][<?php echo esc_attr( $id ); ?>]" value="1"
+									<?php echo in_array( $type, isset( $preset['rec'] ) ? (array) $preset['rec'] : array(), true ) && BEPLUSPB_Delay_Rules::preset_detected( $preset ) ? 'data-bpb-recommended="1"' : ''; ?>
+									<?php checked( in_array( $id, $ticked, true ) ); ?>>
+								<span class="bepluspb-check-text">
+									<strong><?php echo esc_html( isset( $preset['label'] ) ? $preset['label'] : $id ); ?></strong>
+									<?php if ( ! empty( $preset['note'] ) ) : ?>
+										<span class="description"> &mdash; <?php echo esc_html( $preset['note'] ); ?></span>
+									<?php endif; ?>
+									<span class="description" style="opacity:.8;">
+										<?php
+										printf(
+											/* translators: 1: number of script handles, 2: number of URL keywords. */
+											esc_html__( '[%1$d handles, %2$d URL keywords]', 'beplus-performance-booster' ),
+											count( isset( $preset['handles'] ) ? (array) $preset['handles'] : array() ),
+											count( isset( $preset['paths'] ) ? (array) $preset['paths'] : array() )
+										);
+										?>
+									</span>
+								</span>
+							</label>
+							<?php endforeach; ?>
+							<?php
+							$seen      = BEPLUSPB_Delay_Rules::seen( $type );
+							$files_on  = isset( $page_rules['files'] ) ? array_map( 'strval', (array) $page_rules['files'] ) : array();
+							$file_rows = $seen['items'];
+							foreach ( $files_on as $file_on ) {
+								if ( ! isset( $file_rows[ $file_on ] ) ) {
+									$file_rows[ $file_on ] = array(
+										'u' => '',
+										's' => '?',
+									);
+								}
+							}
+							// Delayed scripts first: those are the candidates.
+							uasort(
+								$file_rows,
+								static function ( $a, $b ) {
+									return strcmp( $a['s'], $b['s'] );
+								}
+							);
+							?>
+							<details style="margin:10px 0;" <?php echo $files_on ? 'open' : ''; ?>>
+								<summary style="cursor:pointer;font-weight:600;">
+									<?php
+									printf(
+										/* translators: %d: number of scripts. */
+										esc_html__( 'Scripts seen on these pages (%d)', 'beplus-performance-booster' ),
+										count( $file_rows )
+									);
+									?>
+								</summary>
+								<?php if ( ! $file_rows ) : ?>
+								<p class="description">
+									<?php
+									printf(
+										/* translators: %s: URL parameter. */
+										esc_html__( 'Nothing seen yet. Turn on "Delay JS debug", then open one of these pages while logged in as an administrator with %s added to its address. The scripts of that visit are listed here.', 'beplus-performance-booster' ),
+										'<code>?' . esc_html( BEPLUSPB_Delay_Rules::DEBUG_PARAM ) . '=1</code>'
+									);
+									?>
+								</p>
+								<?php else : ?>
+								<p class="description">
+									<?php
+									if ( $seen['time'] > 0 ) {
+										echo esc_html(
+											sprintf(
+												/* translators: %s: date and time of the last visit that added scripts. */
+												__( 'Last updated %s. Tick a script to let it run at once on these pages.', 'beplus-performance-booster' ),
+												wp_date( 'Y-m-d H:i', $seen['time'] )
+											)
+										);
+									} else {
+										esc_html_e( 'Tick a script to let it run at once on these pages.', 'beplus-performance-booster' );
+									}
+									?>
+								</p>
+								<div style="max-height:260px;overflow:auto;border:1px solid #dcdcde;padding:6px 10px;background:#fff;">
+									<?php foreach ( $file_rows as $file_handle => $file_row ) : ?>
+									<label class="bepluspb-check-label" style="display:block;margin:2px 0;">
+										<input type="checkbox"
+											name="<?php echo esc_attr( $name ); ?>[js_delay_rules][<?php echo esc_attr( $type ); ?>][files][<?php echo esc_attr( $file_handle ); ?>]" value="1"
+											<?php checked( in_array( (string) $file_handle, $files_on, true ) ); ?>>
+										<code><?php echo esc_html( $file_handle ); ?></code>
+										<span class="description">
+											<?php
+											if ( 'k' === $file_row['s'] ) {
+												esc_html_e( '(runs at once)', 'beplus-performance-booster' );
+											} elseif ( 'd' === $file_row['s'] ) {
+												esc_html_e( '(delayed)', 'beplus-performance-booster' );
+											}
+											echo ' ' . esc_html( $file_row['u'] );
+											?>
+										</span>
+									</label>
+									<?php endforeach; ?>
+								</div>
+								<label class="bepluspb-check-label" style="display:block;margin-top:6px;">
+									<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[js_delay_seen_clear][<?php echo esc_attr( $type ); ?>]" value="1">
+									<span class="bepluspb-check-text"><?php esc_html_e( 'Clear this list when saving', 'beplus-performance-booster' ); ?></span>
+								</label>
+								<?php endif; ?>
+							</details>
+							<p style="margin:8px 0 2px;"><label for="bepluspb_delay_kw_<?php echo esc_attr( $type ); ?>"><?php esc_html_e( 'Extra keywords for these pages (one per line, re: allowed)', 'beplus-performance-booster' ); ?></label></p>
+							<textarea id="bepluspb_delay_kw_<?php echo esc_attr( $type ); ?>"
+								name="<?php echo esc_attr( $name ); ?>[js_delay_rules][<?php echo esc_attr( $type ); ?>][keywords]"
+								rows="3" class="large-text code"><?php echo esc_textarea( isset( $page_rules['keywords'] ) ? $page_rules['keywords'] : '' ); ?></textarea>
+						</details>
+						<?php endforeach; ?>
+						<p class="description">
+							<?php esc_html_e( 'Groups are matched on the script handle as well as the URL, so they still work after Minify JS has renamed the file. How many scripts a group really frees on a given page is shown by the Delay JS debug report ("Kept by preset ...").', 'beplus-performance-booster' ); ?>
+						</p>
+					</div>
+				</div>
+
+				<script>
+				(function () {
+					document.querySelectorAll('.bepluspb-delay-recommend').forEach(function (btn) {
+						btn.addEventListener('click', function () {
+							var box = btn.closest('details');
+							if (!box) { return; }
+							box.querySelectorAll('input[data-bpb-recommended]').forEach(function (cb) { cb.checked = true; });
+						});
+					});
+				})();
+				</script>
+
+				<!-- Delay JS debug -->
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_js_delay" data-bpb-hint="Has no effect until “Delay JS” is on.">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_js_delay_debug"><?php esc_html_e( 'Delay JS debug', 'beplus-performance-booster' ); ?></label>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<label class="bepluspb-check-label">
+							<input type="checkbox" id="bepluspb_js_delay_debug"
+								name="<?php echo esc_attr( $name ); ?>[js_delay_debug]" value="1"
+								<?php checked( ! empty( $opts['js_delay_debug'] ) ); ?>>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Let administrators list the delayed and kept scripts of a page.', 'beplus-performance-booster' ); ?></span>
+						</label>
+						<p class="description">
+							<?php
+							printf(
+								/* translators: %s: URL parameter. */
+								esc_html__( 'While logged in as an administrator, add %s to a page address and view the page source: an HTML comment before the closing body tag lists every script as DELAYED or KEPT, with the rule that kept it. That request is optimised like a visitor\'s page; nobody else sees the comment, and the page cache never stores it.', 'beplus-performance-booster' ),
+								'<code>?' . esc_html( BEPLUSPB_Delay_Rules::DEBUG_PARAM ) . '=1</code>'
+							);
+							?>
+						</p>
+					</div>
+				</div>
+		<?php
+	}
+
+	/**
 	 * Render the "Safe Testing" card: try the optimisations as administrator before visitors get them.
 	 *
 	 * @param array $opts Current option values.
@@ -708,6 +933,8 @@ else :
 						</p>
 					</div>
 				</div>
+
+				<?php self::render_delay_rules_rows( $opts ); ?>
 
 				<!-- Remove JS Handles -->
 				<div class="bepluspb-form-row">

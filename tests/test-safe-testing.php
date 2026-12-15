@@ -20,6 +20,9 @@ foreach ( array( 'bepluspb_boot_frontend', 'bepluspb_is_bypass_request' ) as $fn
 	eval( $m[0] );
 }
 
+if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', __DIR__ . '/' ); }
+function __( $s ) { return $s; }
+require_once dirname( __DIR__ ) . '/includes/class-bepluspb-delay-rules.php';
 $GLOBALS['calls'] = array(); $GLOBALS['state'] = array();
 foreach ( array( 'Minify', 'JS', 'Cleanup', 'CSS', 'UCSS', 'Images', 'Lazy_HTML', 'Priority_Images', 'Resource_Hints', 'Google_Fonts', 'HTML', 'CDN', 'Page_Cache' ) as $c ) {
 	eval( "class BEPLUSPB_$c { public static function init( \$o ) { \$GLOBALS['calls'][] = '$c'; } }" );
@@ -47,6 +50,10 @@ t_ok( $all === run( $on ), 'visitor: every module starts' );
 t_ok( $all === run( $on, 'member' ), 'other logged-in users are optimised like visitors' );
 t_ok( array( 'Page_Cache' ) === run( $on, 'admin' ), 'administrator sees the untouched page (page cache set up only)' );
 t_ok( $all === run( $on, 'admin', array(), false, true ), 'the bepluspb_optimize_for_admins filter still works' );
+// Delay JS debug: an administrator with the option on and the URL parameter sees what visitors get; nobody else changes.
+t_ok( $all === run( $on + array( 'js_delay_debug' => 1 ), 'admin', array( 'bepluspb-delay-debug' => '1' ) ), 'Delay JS debug request: the administrator gets the optimised page' );
+t_ok( array( 'Page_Cache' ) === run( $on, 'admin', array( 'bepluspb-delay-debug' => '1' ) ), 'the parameter alone (option off) changes nothing for an administrator' );
+t_ok( array( 'Page_Cache' ) === run( $on + array( 'js_delay_debug' => 1 ), 'admin' ), 'the option alone (no parameter) changes nothing for an administrator' );
 t_ok( array() === run( array( 'cache_enabled' => 0 ) ), 'master switch off: nothing' );
 t_ok( array() === run( $on, 'visitor', array(), true ), 'wp-admin: nothing' );
 
