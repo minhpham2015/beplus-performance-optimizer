@@ -138,7 +138,8 @@ class BEPLUSPB_Delay_Rules {
 	/**
 	 * The presets. `handles` are compared with the script handle (exactly, case-insensitive); `paths` are plain
 	 * substrings of the script URL; `types` are the page types the preset is offered for; `detect` tells whether
-	 * the plugin/theme it is for is active (informational: a preset can be ticked without it).
+	 * the plugin/theme it is for is active (the settings screen lists only detected presets); `rec` are the page types
+	 * the "tick recommended" button ticks it for.
 	 *
 	 * @return array id => preset
 	 */
@@ -148,6 +149,7 @@ class BEPLUSPB_Delay_Rules {
 				'label'   => __( 'jQuery core', 'beplus-performance-booster' ),
 				'note'    => __( 'Off by default. Delay JS (Advanced) replays jQuery with everything else; keeping it unblocked makes the scripts that need it start at once. Delay JS (Simple) never delays jQuery.', 'beplus-performance-booster' ),
 				'types'   => self::PAGE_TYPES,
+				'rec'     => array(),
 				'handles' => array( 'jquery', 'jquery-core', 'jquery-migrate' ),
 				'paths'   => array( '/wp-includes/js/jquery/jquery.min.js', '/wp-includes/js/jquery/jquery-migrate' ),
 				'detect'  => true,
@@ -156,6 +158,7 @@ class BEPLUSPB_Delay_Rules {
 				'label'   => __( 'WooCommerce front end', 'beplus-performance-booster' ),
 				'note'    => __( 'woocommerce, add-to-cart and BlockUI scripts.', 'beplus-performance-booster' ),
 				'types'   => array( 'product', 'shop', 'home' ),
+				'rec'     => array( 'product', 'shop' ),
 				// Not wc-cart-fragments: running it at once fires an AJAX request on every page load.
 				'handles' => array( 'woocommerce', 'wc-add-to-cart', 'wc-jquery-blockui', 'jquery-blockui' ),
 				'paths'   => array( 'assets/js/frontend/woocommerce', 'assets/js/frontend/add-to-cart.', 'jquery-blockui' ),
@@ -165,6 +168,7 @@ class BEPLUSPB_Delay_Rules {
 				'label'   => __( 'Product gallery (slider, zoom, lightbox)', 'beplus-performance-booster' ),
 				'note'    => __( 'WooCommerce gallery scripts and the XStore Swiper/PhotoSwipe files.', 'beplus-performance-booster' ),
 				'types'   => array( 'product', 'shop' ),
+				'rec'     => array( 'product' ),
 				'handles' => array( 'wc-single-product', 'wc-zoom', 'zoom', 'flexslider', 'wc-flexslider', 'photoswipe', 'photoswipe-ui-default', 'wc-photoswipe', 'photoswipe_optimize', 'et_swiper-slider', 'swiper' ),
 				'paths'   => array( 'woocommerce/assets/js/flexslider/', 'woocommerce/assets/js/zoom/', 'woocommerce/assets/js/photoswipe/', 'single-product', 'photoswipe', 'swiper' ),
 				'detect'  => self::woocommerce_active(),
@@ -173,6 +177,7 @@ class BEPLUSPB_Delay_Rules {
 				'label'   => __( 'Variation buttons (size, colour...)', 'beplus-performance-booster' ),
 				'note'    => __( 'add-to-cart-variation with its Underscore and wp-util libraries.', 'beplus-performance-booster' ),
 				'types'   => array( 'product', 'shop' ),
+				'rec'     => array( 'product' ),
 				'handles' => array( 'wc-add-to-cart-variation', 'wc-add-to-cart', 'underscore', 'wp-util' ),
 				'paths'   => array( 'add-to-cart-variation' ),
 				'detect'  => self::woocommerce_active(),
@@ -181,6 +186,7 @@ class BEPLUSPB_Delay_Rules {
 				'label'   => __( 'PPOM product fields', 'beplus-performance-booster' ),
 				'note'    => __( 'PPOM for WooCommerce input, price, rules and popup scripts, plus the libraries they use.', 'beplus-performance-booster' ),
 				'types'   => array( 'product', 'shop' ),
+				'rec'     => array( 'product' ),
 				'handles' => array( 'ppom-inputs', 'ppom-price', 'ppom-variation-rules', 'ppom-tooltip-lib', 'ppom-sm-popup', 'wc-accounting', 'accounting', 'jquery-ui-core', 'jquery-ui-datepicker' ),
 				'paths'   => array( 'woocommerce-product-addon/', 'ppom' ),
 				'detect'  => array( 'plugins' => array( 'ppom', 'woocommerce-product-addon/' ), 'constants' => array( 'PPOM_VERSION' ), 'classes' => array( 'NM_PersonalizedProduct' ) ),
@@ -189,6 +195,7 @@ class BEPLUSPB_Delay_Rules {
 				'label'   => __( 'XStore theme and XStore Core', 'beplus-performance-booster' ),
 				'note'    => __( 'XStore theme scripts and the swatches (option buttons) from XStore Core.', 'beplus-performance-booster' ),
 				'types'   => self::PAGE_TYPES,
+				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'etheme_general_all_js', 'etheme_woocommerce_all_scripts', 'etheme_elementor_all_widgets_js', 'et-woo-swatches', 'et_swiper-slider', 'photoswipe_optimize' ),
 				'paths'   => array( '/themes/xstore/js/', 'et-core-plugin/', 'etheme' ),
 				'detect'  => array( 'themes' => array( 'xstore' ), 'plugins' => array( 'et-core-plugin/' ) ),
@@ -197,6 +204,7 @@ class BEPLUSPB_Delay_Rules {
 				'label'   => __( 'Elementor', 'beplus-performance-booster' ),
 				'note'    => __( 'Elementor and Elementor Pro front-end scripts (widgets, sliders, popups).', 'beplus-performance-booster' ),
 				'types'   => self::PAGE_TYPES,
+				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'elementor-*', 'swiper' ),
 				'paths'   => array( 'elementor/assets/js/', 'elementor-pro/assets/js/', 'elementor/assets/lib/', 'elementor-pro/assets/lib/' ),
 				'detect'  => array( 'constants' => array( 'ELEMENTOR_VERSION' ), 'plugins' => array( 'elementor/', 'elementor-pro/' ) ),
@@ -205,6 +213,7 @@ class BEPLUSPB_Delay_Rules {
 				'label'   => __( 'Divi / Extra / Divi Builder', 'beplus-performance-booster' ),
 				'note'    => __( 'Divi framework and module scripts.', 'beplus-performance-booster' ),
 				'types'   => self::PAGE_TYPES,
+				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'divi-*', 'et-builder-*', 'et-core-*', 'et-jquery-*', 'et_pb_*', 'et-divi-*' ),
 				'paths'   => array( 'themes/divi/js/', 'themes/extra/scripts/', 'divi-builder/' ),
 				'detect'  => array( 'themes' => array( 'divi', 'extra' ), 'plugins' => array( 'divi-builder/' ) ),
@@ -213,6 +222,7 @@ class BEPLUSPB_Delay_Rules {
 				'label'   => __( 'Flatsome', 'beplus-performance-booster' ),
 				'note'    => __( 'Flatsome theme scripts (header, sliders, product gallery, live search).', 'beplus-performance-booster' ),
 				'types'   => self::PAGE_TYPES,
+				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'flatsome-*', 'flickity' ),
 				'paths'   => array( 'themes/flatsome/assets/js/' ),
 				'detect'  => array( 'themes' => array( 'flatsome' ) ),
@@ -221,6 +231,7 @@ class BEPLUSPB_Delay_Rules {
 				'label'   => __( 'Avada / Fusion Builder', 'beplus-performance-booster' ),
 				'note'    => __( 'Avada theme and Fusion Builder scripts.', 'beplus-performance-booster' ),
 				'types'   => self::PAGE_TYPES,
+				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'avada-*', 'fusion-*', 'cssua' ),
 				'paths'   => array( 'themes/avada/assets/js/', 'fusion-builder/assets/js/', 'fusion-core/js/' ),
 				'detect'  => array( 'themes' => array( 'avada' ), 'plugins' => array( 'fusion-builder/' ) ),
@@ -229,6 +240,7 @@ class BEPLUSPB_Delay_Rules {
 				'label'   => __( 'WPBakery Page Builder', 'beplus-performance-booster' ),
 				'note'    => __( 'WPBakery front-end scripts (rows, sliders, tabs, grids).', 'beplus-performance-booster' ),
 				'types'   => self::PAGE_TYPES,
+				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'wpb_composer_front_js', 'vc_*', 'vc-*', 'wpb-*' ),
 				'paths'   => array( 'js_composer/assets/js/' ),
 				'detect'  => array( 'plugins' => array( 'js_composer/' ), 'constants' => array( 'WPB_VC_VERSION' ) ),
@@ -237,9 +249,64 @@ class BEPLUSPB_Delay_Rules {
 				'label'   => __( 'Bricks', 'beplus-performance-booster' ),
 				'note'    => __( 'Bricks front-end scripts.', 'beplus-performance-booster' ),
 				'types'   => self::PAGE_TYPES,
+				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'bricks-*' ),
 				'paths'   => array( 'themes/bricks/assets/js/' ),
 				'detect'  => array( 'themes' => array( 'bricks' ) ),
+			),
+			'woodmart'   => array(
+				'label'   => __( 'Woodmart', 'beplus-performance-booster' ),
+				'note'    => __( 'Woodmart theme scripts (header, product gallery, swatches, quick view).', 'beplus-performance-booster' ),
+				'types'   => self::PAGE_TYPES,
+				'rec'     => self::PAGE_TYPES,
+				'handles' => array( 'wd-*', 'woodmart-*' ),
+				'paths'   => array( 'themes/woodmart/js/' ),
+				'detect'  => array( 'themes' => array( 'woodmart' ) ),
+			),
+			'porto'      => array(
+				'label'   => __( 'Porto', 'beplus-performance-booster' ),
+				'note'    => __( 'Porto theme scripts.', 'beplus-performance-booster' ),
+				'types'   => self::PAGE_TYPES,
+				'rec'     => self::PAGE_TYPES,
+				'handles' => array( 'porto-*', 'porto_*' ),
+				'paths'   => array( 'themes/porto/js/' ),
+				'detect'  => array( 'themes' => array( 'porto' ) ),
+			),
+			'astra'      => array(
+				'label'   => __( 'Astra', 'beplus-performance-booster' ),
+				'note'    => __( 'Astra theme scripts (menu, sticky header, WooCommerce extras).', 'beplus-performance-booster' ),
+				'types'   => self::PAGE_TYPES,
+				'rec'     => self::PAGE_TYPES,
+				'handles' => array( 'astra-*' ),
+				'paths'   => array( 'themes/astra/assets/js/' ),
+				'detect'  => array( 'themes' => array( 'astra' ) ),
+			),
+			'kadence'    => array(
+				'label'   => __( 'Kadence', 'beplus-performance-booster' ),
+				'note'    => __( 'Kadence theme and Kadence Blocks scripts.', 'beplus-performance-booster' ),
+				'types'   => self::PAGE_TYPES,
+				'rec'     => self::PAGE_TYPES,
+				'handles' => array( 'kadence-*' ),
+				'paths'   => array( 'themes/kadence/assets/js/', 'kadence-blocks/dist/' ),
+				'detect'  => array( 'themes' => array( 'kadence' ), 'plugins' => array( 'kadence-blocks/' ) ),
+			),
+			'beaver'     => array(
+				'label'   => __( 'Beaver Builder', 'beplus-performance-booster' ),
+				'note'    => __( 'Beaver Builder front-end scripts.', 'beplus-performance-booster' ),
+				'types'   => self::PAGE_TYPES,
+				'rec'     => self::PAGE_TYPES,
+				'handles' => array( 'fl-builder*', 'jquery-bxslider' ),
+				'paths'   => array( 'bb-plugin/js/', 'beaver-builder-lite-version/js/' ),
+				'detect'  => array( 'plugins' => array( 'bb-plugin/', 'beaver-builder-lite-version/' ), 'constants' => array( 'FL_BUILDER_VERSION' ) ),
+			),
+			'revslider'  => array(
+				'label'   => __( 'Slider Revolution', 'beplus-performance-booster' ),
+				'note'    => __( 'Slider Revolution scripts: a slider that starts late shows an empty area at the top of the page.', 'beplus-performance-booster' ),
+				'types'   => self::PAGE_TYPES,
+				'rec'     => self::PAGE_TYPES,
+				'handles' => array( 'revmin', 'tp-tools', 'rs-*', 'revslider*' ),
+				'paths'   => array( 'revslider/', 'rs-plugin' ),
+				'detect'  => array( 'plugins' => array( 'revslider/' ), 'constants' => array( 'RS_REVISION' ) ),
 			),
 		);
 		if ( function_exists( 'apply_filters' ) ) {
@@ -667,6 +734,18 @@ class BEPLUSPB_Delay_Rules {
 			$lines[]  = ( $row[1] ? 'DELAYED ' : 'KEPT    ' ) . $row[0] . ( '' !== $row[2] ? '  <- ' . $row[2] : '' );
 		}
 		$lines[] = sprintf( 'Delayed: %d, kept: %d', $delayed, count( self::$debug_rows ) - $delayed );
+		// How many scripts each rule source kept (the settings screen cannot know this without loading the page).
+		$by_rule = array();
+		foreach ( self::$debug_rows as $row ) {
+			if ( ! $row[1] && '' !== $row[2] ) {
+				$source             = preg_match( '/^(preset \S+|[^:(]+)/', $row[2], $m ) ? trim( $m[1] ) : $row[2];
+				$by_rule[ $source ] = isset( $by_rule[ $source ] ) ? $by_rule[ $source ] + 1 : 1;
+			}
+		}
+		arsort( $by_rule );
+		foreach ( $by_rule as $source => $count ) {
+			$lines[] = sprintf( 'Kept by %s: %d', $source, $count );
+		}
 		// A comment cannot contain "--" or end early: neutralise anything that could.
 		$text = str_replace( array( '--', '>', '<' ), array( '- -', '&gt;', '&lt;' ), implode( "\n", $lines ) );
 		return "\n<!--\n" . $text . "\n-->\n";

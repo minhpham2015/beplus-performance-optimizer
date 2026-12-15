@@ -89,6 +89,20 @@ $GLOBALS['page'] = 'home'; BEPLUSPB_Delay_Rules::reset();
 t_ok( '' !== BEPLUSPB_Delay_Rules::excluded_reason( 'flatsome-js', 'x.js' ) && '' !== BEPLUSPB_Delay_Rules::excluded_reason( 'Elementor-Frontend', 'x.js' ), 'a prefix handle (flatsome-*, elementor-*) matches' );
 t_ok( '' === BEPLUSPB_Delay_Rules::excluded_reason( 'my-flatsome-js', 'x.js' ) && '' === BEPLUSPB_Delay_Rules::excluded_reason( 'elementor', 'x.js' ), 'a prefix only matches at the start of the handle' );
 
+$GLOBALS['theme'] = 'woodmart';
+t_ok( BEPLUSPB_Delay_Rules::preset_detected( BEPLUSPB_Delay_Rules::presets()['woodmart'] ), 'Woodmart detected by theme' );
+$GLOBALS['theme'] = 'twentytwentyfive';
+$GLOBALS['plugins'] = array( 'revslider/revslider.php', 'bb-plugin/fl-builder.php' );
+t_ok( BEPLUSPB_Delay_Rules::preset_detected( $presets['revslider'] ) && BEPLUSPB_Delay_Rules::preset_detected( $presets['beaver'] ), 'Slider Revolution and Beaver Builder detected by plugin' );
+$GLOBALS['plugins'] = array();
+foreach ( BEPLUSPB_Delay_Rules::presets() as $pid => $pr ) {
+	t_ok( isset( $pr['rec'] ) && is_array( $pr['rec'] ) && array() === array_diff( $pr['rec'], $pr['types'] ), "preset $pid: recommended page types are a subset of its page types" );
+	foreach ( $pr['handles'] as $hh ) {
+		t_ok( 1 === preg_match( '/^[A-Za-z0-9_.\-]{2,}\*?$/D', $hh ), "preset $pid: handle $hh is well formed" );
+	}
+}
+t_ok( array() === $presets['jquery']['rec'], 'jQuery is never part of the recommended ticks' );
+
 // ---- Page type. ----
 foreach ( array( 'product', 'shop', 'home', '' ) as $p ) {
 	BEPLUSPB_Delay_Rules::reset();
@@ -198,6 +212,14 @@ $GLOBALS['opts']['js_delay_rules'] = array( 'product' => array( 'presets' => arr
 $GLOBALS['page'] = 'product';
 $out = $rewrite->invoke( null, $html );
 t_ok( 1 === preg_match( '#<!--\nBeplus Delay JS debug.*KEPT\s+ppom-inputs.*preset ppom.*DELAYED.*-->\n</body>#s', $out ), 'administrator report lists kept scripts with the rule, before </body>' );
+BEPLUSPB_Delay_Rules::reset();
+BEPLUSPB_Delay_Rules::record( 'evil --> <script>alert(1)</script>', false, 'x --' );
+$rep = BEPLUSPB_Delay_Rules::report();
+BEPLUSPB_Delay_Rules::reset();
+BEPLUSPB_Delay_Rules::record( 'a', false, 'preset ppom (handle ppom-inputs)' );
+BEPLUSPB_Delay_Rules::record( 'b', false, 'preset ppom (handle ppom-price)' );
+BEPLUSPB_Delay_Rules::record( 'c', true );
+t_ok( false !== strpos( BEPLUSPB_Delay_Rules::report(), 'Kept by preset ppom: 2' ), 'the report counts the scripts kept by each preset' );
 BEPLUSPB_Delay_Rules::reset();
 BEPLUSPB_Delay_Rules::record( 'evil --> <script>alert(1)</script>', false, 'x --' );
 $rep = BEPLUSPB_Delay_Rules::report();
