@@ -144,7 +144,7 @@ class BEPLUSPB_Delay_Rules {
 	 */
 	public static function presets() {
 		$presets = array(
-			'jquery'      => array(
+			'jquery'     => array(
 				'label'   => __( 'jQuery core', 'beplus-performance-booster' ),
 				'note'    => __( 'Off by default. Delay JS (Advanced) replays jQuery with everything else; keeping it unblocked makes the scripts that need it start at once. Delay JS (Simple) never delays jQuery.', 'beplus-performance-booster' ),
 				'types'   => self::PAGE_TYPES,
@@ -152,7 +152,7 @@ class BEPLUSPB_Delay_Rules {
 				'paths'   => array( '/wp-includes/js/jquery/jquery.min.js', '/wp-includes/js/jquery/jquery-migrate' ),
 				'detect'  => true,
 			),
-			'woo'         => array(
+			'woo'        => array(
 				'label'   => __( 'WooCommerce front end', 'beplus-performance-booster' ),
 				'note'    => __( 'woocommerce, add-to-cart and BlockUI scripts.', 'beplus-performance-booster' ),
 				'types'   => array( 'product', 'shop', 'home' ),
@@ -161,7 +161,7 @@ class BEPLUSPB_Delay_Rules {
 				'paths'   => array( 'assets/js/frontend/woocommerce', 'assets/js/frontend/add-to-cart.', 'jquery-blockui' ),
 				'detect'  => self::woocommerce_active(),
 			),
-			'gallery'     => array(
+			'gallery'    => array(
 				'label'   => __( 'Product gallery (slider, zoom, lightbox)', 'beplus-performance-booster' ),
 				'note'    => __( 'WooCommerce gallery scripts and the XStore Swiper/PhotoSwipe files.', 'beplus-performance-booster' ),
 				'types'   => array( 'product', 'shop' ),
@@ -169,7 +169,7 @@ class BEPLUSPB_Delay_Rules {
 				'paths'   => array( 'woocommerce/assets/js/flexslider/', 'woocommerce/assets/js/zoom/', 'woocommerce/assets/js/photoswipe/', 'single-product', 'photoswipe', 'swiper' ),
 				'detect'  => self::woocommerce_active(),
 			),
-			'variations'  => array(
+			'variations' => array(
 				'label'   => __( 'Variation buttons (size, colour...)', 'beplus-performance-booster' ),
 				'note'    => __( 'add-to-cart-variation with its Underscore and wp-util libraries.', 'beplus-performance-booster' ),
 				'types'   => array( 'product', 'shop' ),
@@ -177,7 +177,7 @@ class BEPLUSPB_Delay_Rules {
 				'paths'   => array( 'add-to-cart-variation' ),
 				'detect'  => self::woocommerce_active(),
 			),
-			'ppom'        => array(
+			'ppom'       => array(
 				'label'   => __( 'PPOM product fields', 'beplus-performance-booster' ),
 				'note'    => __( 'PPOM for WooCommerce input, price, rules and popup scripts, plus the libraries they use.', 'beplus-performance-booster' ),
 				'types'   => array( 'product', 'shop' ),
@@ -185,7 +185,7 @@ class BEPLUSPB_Delay_Rules {
 				'paths'   => array( 'woocommerce-product-addon/', 'ppom' ),
 				'detect'  => 'ppom',
 			),
-			'xstore'      => array(
+			'xstore'     => array(
 				'label'   => __( 'XStore theme and XStore Core', 'beplus-performance-booster' ),
 				'note'    => __( 'XStore theme scripts, the swatches (option buttons) from XStore Core, and Elementor\'s frontend script.', 'beplus-performance-booster' ),
 				'types'   => self::PAGE_TYPES,
@@ -275,10 +275,10 @@ class BEPLUSPB_Delay_Rules {
 	 * @return string Newline-separated valid lines.
 	 */
 	public static function sanitize_text( $text, &$errors = array() ) {
-		$out    = array();
-		$regex  = 0;
-		$lines  = preg_split( '/\R/', (string) $text );
-		$lines  = is_array( $lines ) ? $lines : array();
+		$out   = array();
+		$regex = 0;
+		$lines = preg_split( '/\R/', (string) $text );
+		$lines = is_array( $lines ) ? $lines : array();
 		foreach ( $lines as $line ) {
 			$line = trim( $line );
 			if ( '' === $line ) {
@@ -429,6 +429,7 @@ class BEPLUSPB_Delay_Rules {
 						self::$rules[] = array(
 							'kind'  => 'kw',
 							'value' => $path,
+							/* translators: %s: preset id. */
 							'why'   => sprintf( __( 'preset %s', 'beplus-performance-booster' ), $id ) . ' (' . $path . ')',
 						);
 					}
