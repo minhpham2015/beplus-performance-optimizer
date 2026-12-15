@@ -189,7 +189,11 @@ class BEPLUSPB_Delay_Rules {
 				'rec'     => array( 'product' ),
 				'handles' => array( 'ppom-inputs', 'ppom-price', 'ppom-variation-rules', 'ppom-tooltip-lib', 'ppom-sm-popup', 'wc-accounting', 'accounting', 'jquery-ui-core', 'jquery-ui-datepicker' ),
 				'paths'   => array( 'woocommerce-product-addon/', 'ppom' ),
-				'detect'  => array( 'plugins' => array( 'ppom', 'woocommerce-product-addon/' ), 'constants' => array( 'PPOM_VERSION' ), 'classes' => array( 'NM_PersonalizedProduct' ) ),
+				'detect'  => array(
+					'plugins'   => array( 'ppom', 'woocommerce-product-addon/' ),
+					'constants' => array( 'PPOM_VERSION' ),
+					'classes'   => array( 'NM_PersonalizedProduct' ),
+				),
 			),
 			'xstore'     => array(
 				'label'   => __( 'XStore theme and XStore Core', 'beplus-performance-booster' ),
@@ -198,7 +202,10 @@ class BEPLUSPB_Delay_Rules {
 				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'etheme_general_all_js', 'etheme_woocommerce_all_scripts', 'etheme_elementor_all_widgets_js', 'et-woo-swatches', 'et_swiper-slider', 'photoswipe_optimize' ),
 				'paths'   => array( '/themes/xstore/js/', 'et-core-plugin/', 'etheme' ),
-				'detect'  => array( 'themes' => array( 'xstore' ), 'plugins' => array( 'et-core-plugin/' ) ),
+				'detect'  => array(
+					'themes'  => array( 'xstore' ),
+					'plugins' => array( 'et-core-plugin/' ),
+				),
 			),
 			'elementor'  => array(
 				'label'   => __( 'Elementor', 'beplus-performance-booster' ),
@@ -207,7 +214,10 @@ class BEPLUSPB_Delay_Rules {
 				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'elementor-*', 'swiper' ),
 				'paths'   => array( 'elementor/assets/js/', 'elementor-pro/assets/js/', 'elementor/assets/lib/', 'elementor-pro/assets/lib/' ),
-				'detect'  => array( 'constants' => array( 'ELEMENTOR_VERSION' ), 'plugins' => array( 'elementor/', 'elementor-pro/' ) ),
+				'detect'  => array(
+					'constants' => array( 'ELEMENTOR_VERSION' ),
+					'plugins'   => array( 'elementor/', 'elementor-pro/' ),
+				),
 			),
 			'divi'       => array(
 				'label'   => __( 'Divi / Extra / Divi Builder', 'beplus-performance-booster' ),
@@ -216,7 +226,10 @@ class BEPLUSPB_Delay_Rules {
 				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'divi-*', 'et-builder-*', 'et-core-*', 'et-jquery-*', 'et_pb_*', 'et-divi-*' ),
 				'paths'   => array( 'themes/divi/js/', 'themes/extra/scripts/', 'divi-builder/' ),
-				'detect'  => array( 'themes' => array( 'divi', 'extra' ), 'plugins' => array( 'divi-builder/' ) ),
+				'detect'  => array(
+					'themes'  => array( 'divi', 'extra' ),
+					'plugins' => array( 'divi-builder/' ),
+				),
 			),
 			'flatsome'   => array(
 				'label'   => __( 'Flatsome', 'beplus-performance-booster' ),
@@ -234,7 +247,10 @@ class BEPLUSPB_Delay_Rules {
 				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'avada-*', 'fusion-*', 'cssua' ),
 				'paths'   => array( 'themes/avada/assets/js/', 'fusion-builder/assets/js/', 'fusion-core/js/' ),
-				'detect'  => array( 'themes' => array( 'avada' ), 'plugins' => array( 'fusion-builder/' ) ),
+				'detect'  => array(
+					'themes'  => array( 'avada' ),
+					'plugins' => array( 'fusion-builder/' ),
+				),
 			),
 			'wpbakery'   => array(
 				'label'   => __( 'WPBakery Page Builder', 'beplus-performance-booster' ),
@@ -243,7 +259,10 @@ class BEPLUSPB_Delay_Rules {
 				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'wpb_composer_front_js', 'vc_*', 'vc-*', 'wpb-*' ),
 				'paths'   => array( 'js_composer/assets/js/' ),
-				'detect'  => array( 'plugins' => array( 'js_composer/' ), 'constants' => array( 'WPB_VC_VERSION' ) ),
+				'detect'  => array(
+					'plugins'   => array( 'js_composer/' ),
+					'constants' => array( 'WPB_VC_VERSION' ),
+				),
 			),
 			'bricks'     => array(
 				'label'   => __( 'Bricks', 'beplus-performance-booster' ),
@@ -288,7 +307,10 @@ class BEPLUSPB_Delay_Rules {
 				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'kadence-*' ),
 				'paths'   => array( 'themes/kadence/assets/js/', 'kadence-blocks/dist/' ),
-				'detect'  => array( 'themes' => array( 'kadence' ), 'plugins' => array( 'kadence-blocks/' ) ),
+				'detect'  => array(
+					'themes'  => array( 'kadence' ),
+					'plugins' => array( 'kadence-blocks/' ),
+				),
 			),
 			'beaver'     => array(
 				'label'   => __( 'Beaver Builder', 'beplus-performance-booster' ),
@@ -297,7 +319,10 @@ class BEPLUSPB_Delay_Rules {
 				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'fl-builder*', 'jquery-bxslider' ),
 				'paths'   => array( 'bb-plugin/js/', 'beaver-builder-lite-version/js/' ),
-				'detect'  => array( 'plugins' => array( 'bb-plugin/', 'beaver-builder-lite-version/' ), 'constants' => array( 'FL_BUILDER_VERSION' ) ),
+				'detect'  => array(
+					'plugins'   => array( 'bb-plugin/', 'beaver-builder-lite-version/' ),
+					'constants' => array( 'FL_BUILDER_VERSION' ),
+				),
 			),
 			'revslider'  => array(
 				'label'   => __( 'Slider Revolution', 'beplus-performance-booster' ),
@@ -306,7 +331,10 @@ class BEPLUSPB_Delay_Rules {
 				'rec'     => self::PAGE_TYPES,
 				'handles' => array( 'revmin', 'tp-tools', 'rs-*', 'revslider*' ),
 				'paths'   => array( 'revslider/', 'rs-plugin' ),
-				'detect'  => array( 'plugins' => array( 'revslider/' ), 'constants' => array( 'RS_REVISION' ) ),
+				'detect'  => array(
+					'plugins'   => array( 'revslider/' ),
+					'constants' => array( 'RS_REVISION' ),
+				),
 			),
 		);
 		if ( function_exists( 'apply_filters' ) ) {
