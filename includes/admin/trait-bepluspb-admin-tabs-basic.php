@@ -359,9 +359,9 @@ else :
 							</label>
 							<?php endforeach; ?>
 							<?php
-							$seen        = BEPLUSPB_Delay_Rules::seen( $type );
-							$files_on    = isset( $page_rules['files'] ) ? array_map( 'strval', (array) $page_rules['files'] ) : array();
-							$file_rows   = $seen['items'];
+							$seen      = BEPLUSPB_Delay_Rules::seen( $type );
+							$files_on  = isset( $page_rules['files'] ) ? array_map( 'strval', (array) $page_rules['files'] ) : array();
+							$file_rows = $seen['items'];
 							foreach ( $files_on as $file_on ) {
 								if ( ! isset( $file_rows[ $file_on ] ) ) {
 									$file_rows[ $file_on ] = array(
