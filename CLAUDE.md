@@ -91,6 +91,9 @@ checking whether it would break the SVN slug binding).
   `compile_regex()` (length/count caps, invalid = dropped on save, never matches at runtime, subjects truncated) — never
   build a regex from request data. The rules plug into `BEPLUSPB_JS::is_undelayed_by_rule()` so dependencies and inline
   data are kept automatically. The debug report is an HTML comment for `manage_options` users only (escape `--`, `<`, `>`).
+  The ONLY front-end DB write of this feature is `save_seen()`: an administrator's debug request (`debug_on()`) merges the
+  valid handles it saw into the non-autoloaded `bepluspb_delay_seen` option (capped, only when changed, via `update_option`).
+  Never call it for visitors and never store request data other than validated handles and cleaned URLs.
 - `includes/class-bepluspb-minify.php`, `-css.php`, `-js.php`, `-html.php`,
   `-ucss.php` — asset processing pipeline; `url_to_path()` in minify.php
   resolves enqueued URLs to filesystem paths and is shared by css.php/ucss.php.
