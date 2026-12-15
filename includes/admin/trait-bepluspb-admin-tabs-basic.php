@@ -358,6 +358,88 @@ else :
 								</span>
 							</label>
 							<?php endforeach; ?>
+							<?php
+							$seen        = BEPLUSPB_Delay_Rules::seen( $type );
+							$files_on    = isset( $page_rules['files'] ) ? array_map( 'strval', (array) $page_rules['files'] ) : array();
+							$file_rows   = $seen['items'];
+							foreach ( $files_on as $file_on ) {
+								if ( ! isset( $file_rows[ $file_on ] ) ) {
+									$file_rows[ $file_on ] = array(
+										'u' => '',
+										's' => '?',
+									);
+								}
+							}
+							// Delayed scripts first: those are the candidates.
+							uasort(
+								$file_rows,
+								static function ( $a, $b ) {
+									return strcmp( $a['s'], $b['s'] );
+								}
+							);
+							?>
+							<details style="margin:10px 0;" <?php echo $files_on ? 'open' : ''; ?>>
+								<summary style="cursor:pointer;font-weight:600;">
+									<?php
+									printf(
+										/* translators: %d: number of scripts. */
+										esc_html__( 'Scripts seen on these pages (%d)', 'beplus-performance-booster' ),
+										count( $file_rows )
+									);
+									?>
+								</summary>
+								<?php if ( ! $file_rows ) : ?>
+								<p class="description">
+									<?php
+									printf(
+										/* translators: %s: URL parameter. */
+										esc_html__( 'Nothing seen yet. Turn on "Delay JS debug", then open one of these pages while logged in as an administrator with %s added to its address. The scripts of that visit are listed here.', 'beplus-performance-booster' ),
+										'<code>?' . esc_html( BEPLUSPB_Delay_Rules::DEBUG_PARAM ) . '=1</code>'
+									);
+									?>
+								</p>
+								<?php else : ?>
+								<p class="description">
+									<?php
+									if ( $seen['time'] > 0 ) {
+										echo esc_html(
+											sprintf(
+												/* translators: %s: date and time of the last visit that added scripts. */
+												__( 'Last updated %s. Tick a script to let it run at once on these pages.', 'beplus-performance-booster' ),
+												wp_date( 'Y-m-d H:i', $seen['time'] )
+											)
+										);
+									} else {
+										esc_html_e( 'Tick a script to let it run at once on these pages.', 'beplus-performance-booster' );
+									}
+									?>
+								</p>
+								<div style="max-height:260px;overflow:auto;border:1px solid #dcdcde;padding:6px 10px;background:#fff;">
+									<?php foreach ( $file_rows as $file_handle => $file_row ) : ?>
+									<label class="bepluspb-check-label" style="display:block;margin:2px 0;">
+										<input type="checkbox"
+											name="<?php echo esc_attr( $name ); ?>[js_delay_rules][<?php echo esc_attr( $type ); ?>][files][<?php echo esc_attr( $file_handle ); ?>]" value="1"
+											<?php checked( in_array( (string) $file_handle, $files_on, true ) ); ?>>
+										<code><?php echo esc_html( $file_handle ); ?></code>
+										<span class="description">
+											<?php
+											if ( 'k' === $file_row['s'] ) {
+												esc_html_e( '(runs at once)', 'beplus-performance-booster' );
+											} elseif ( 'd' === $file_row['s'] ) {
+												esc_html_e( '(delayed)', 'beplus-performance-booster' );
+											}
+											echo ' ' . esc_html( $file_row['u'] );
+											?>
+										</span>
+									</label>
+									<?php endforeach; ?>
+								</div>
+								<label class="bepluspb-check-label" style="display:block;margin-top:6px;">
+									<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[js_delay_seen_clear][<?php echo esc_attr( $type ); ?>]" value="1">
+									<span class="bepluspb-check-text"><?php esc_html_e( 'Clear this list when saving', 'beplus-performance-booster' ); ?></span>
+								</label>
+								<?php endif; ?>
+							</details>
 							<p style="margin:8px 0 2px;"><label for="bepluspb_delay_kw_<?php echo esc_attr( $type ); ?>"><?php esc_html_e( 'Extra keywords for these pages (one per line, re: allowed)', 'beplus-performance-booster' ); ?></label></p>
 							<textarea id="bepluspb_delay_kw_<?php echo esc_attr( $type ); ?>"
 								name="<?php echo esc_attr( $name ); ?>[js_delay_rules][<?php echo esc_attr( $type ); ?>][keywords]"

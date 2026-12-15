@@ -35,6 +35,9 @@ class BEPLUSPB_Delay_Rules {
 	const MAX_INLINE    = 20480;  // Longest inline script text that is matched against a rule.
 	const DEBUG_PARAM   = 'bepluspb-delay-debug';
 	const MAX_DEBUG_ROW = 400;
+	const SEEN_OPTION   = 'bepluspb_delay_seen'; // Scripts seen on debug visits, per page type (not autoloaded).
+	const MAX_SEEN      = 200;                   // Scripts remembered per page type.
+	const MAX_FILES     = 200;                   // Files ticked per page type.
 
 	/**
 	 * Memoised page type of this request.
@@ -506,10 +509,19 @@ class BEPLUSPB_Delay_Rules {
 			$keywords = isset( $posted[ $type ]['keywords'] ) && is_string( $posted[ $type ]['keywords'] )
 				? self::sanitize_text( $posted[ $type ]['keywords'], $errors )
 				: '';
-			if ( $ticked || '' !== $keywords ) {
+			$files    = array();
+			if ( isset( $posted[ $type ]['files'] ) && is_array( $posted[ $type ]['files'] ) ) {
+				foreach ( $posted[ $type ]['files'] as $handle => $value ) {
+					if ( $value && self::valid_handle( (string) $handle ) && count( $files ) < self::MAX_FILES ) {
+						$files[] = (string) $handle;
+					}
+				}
+			}
+			if ( $ticked || '' !== $keywords || $files ) {
 				$clean[ $type ] = array(
 					'presets'  => array_values( array_unique( $ticked ) ),
 					'keywords' => $keywords,
+					'files'    => array_values( array_unique( $files ) ),
 				);
 			}
 		}
@@ -599,6 +611,17 @@ class BEPLUSPB_Delay_Rules {
 							'why'   => sprintf( __( 'preset %s', 'beplus-performance-booster' ), $id ) . ' (' . $path . ')',
 						);
 					}
+				}
+			}
+			// Files ticked in the "scripts seen" list: exact handles.
+			foreach ( isset( $page['files'] ) ? array_slice( (array) $page['files'], 0, self::MAX_FILES ) : array() as $file ) {
+				if ( self::valid_handle( $file ) ) {
+					self::$rules[] = array(
+						'kind'  => 'handle',
+						'value' => strtolower( $file ),
+						/* translators: %s: script handle. */
+						'why'   => sprintf( __( 'file ticked for this page type (%s)', 'beplus-performance-booster' ), $file ),
+					);
 				}
 			}
 			if ( ! empty( $page['keywords'] ) ) {
@@ -738,12 +761,142 @@ class BEPLUSPB_Delay_Rules {
 	 * @param string $what     Handle, URL or start of the inline code.
 	 * @param bool   $delayed  Whether the script is delayed.
 	 * @param string $reason   Why it is kept (empty when delayed).
+	 * @param string $handle  Script handle, when known (the "scripts seen" list is built from these).
+	 * @param string $url     Script URL, when known.
 	 */
-	public static function record( $what, $delayed, $reason = '' ) {
+	public static function record( $what, $delayed, $reason = '', $handle = '', $url = '' ) {
 		if ( ! self::debug_on() || count( self::$debug_rows ) >= self::MAX_DEBUG_ROW ) {
 			return;
 		}
-		self::$debug_rows[] = array( self::short( preg_replace( '/\s+/', ' ', (string) $what ), 140 ), $delayed, (string) $reason );
+		self::$debug_rows[] = array( self::short( preg_replace( '/\s+/', ' ', (string) $what ), 140 ), $delayed, (string) $reason, (string) $handle, (string) $url );
+	}
+
+	// -------------------------------------------------------------------------
+	// Scripts seen on debug visits (the file list of the settings screen)
+	// -------------------------------------------------------------------------
+
+	/**
+	 * A handle that may be stored and ticked.
+	 *
+	 * @param mixed $handle Handle.
+	 * @return bool
+	 */
+	public static function valid_handle( $handle ) {
+		return is_string( $handle ) && 1 === preg_match( '/^[A-Za-z0-9_.\-]{1,100}$/D', $handle );
+	}
+
+	/**
+	 * Scripts remembered for a page type: handle => array( 'u' => short URL, 's' => 'd' (delayed) | 'k' (kept) ).
+	 *
+	 * @param string $type Page type.
+	 * @return array{time:int,items:array}
+	 */
+	public static function seen( $type ) {
+		$empty = array(
+			'time'  => 0,
+			'items' => array(),
+		);
+		if ( ! function_exists( 'get_option' ) || ! in_array( $type, self::PAGE_TYPES, true ) ) {
+			return $empty;
+		}
+		$all = get_option( self::SEEN_OPTION, array() );
+		if ( ! is_array( $all ) || empty( $all[ $type ]['items'] ) || ! is_array( $all[ $type ]['items'] ) ) {
+			return $empty;
+		}
+		$items = array();
+		foreach ( $all[ $type ]['items'] as $handle => $item ) {
+			$handle = (string) $handle;
+			if ( self::valid_handle( $handle ) && is_array( $item ) ) {
+				$items[ $handle ] = array(
+					'u' => isset( $item['u'] ) ? self::clean_url( $item['u'] ) : '',
+					's' => isset( $item['s'] ) && 'k' === $item['s'] ? 'k' : 'd',
+				);
+			}
+		}
+		return array(
+			'time'  => isset( $all[ $type ]['time'] ) ? (int) $all[ $type ]['time'] : 0,
+			'items' => $items,
+		);
+	}
+
+	/**
+	 * A URL for display: no query string, no control characters, at most 160 characters.
+	 *
+	 * @param mixed $url URL.
+	 * @return string
+	 */
+	private static function clean_url( $url ) {
+		$url = is_string( $url ) ? preg_replace( '/[\x00-\x1F\x7F<>"\'`\\\\]/', '', strtok( $url, '?#' ) ) : '';
+		return self::short( (string) $url, 160 );
+	}
+
+	/**
+	 * Merge the scripts of this debug request into the list of the page type (union over visits, newest state wins).
+	 * Only for an administrator's debug request (debug_on()), only handles that pass valid_handle(), written with
+	 * update_option() and only when something changed.
+	 */
+	public static function save_seen() {
+		$type = self::page_type();
+		if ( '' === $type || ! self::debug_on() || ! function_exists( 'update_option' ) || ! function_exists( 'get_option' ) ) {
+			return;
+		}
+		$current = self::seen( $type );
+		$items   = $current['items'];
+		$changed = false;
+		foreach ( self::$debug_rows as $row ) {
+			$handle = isset( $row[3] ) ? $row[3] : '';
+			if ( ! self::valid_handle( $handle ) ) {
+				continue;
+			}
+			$new = array(
+				'u' => '' !== $row[4] ? self::clean_url( $row[4] ) : ( isset( $items[ $handle ]['u'] ) ? $items[ $handle ]['u'] : '' ),
+				's' => $row[1] ? 'd' : 'k',
+			);
+			if ( ! isset( $items[ $handle ] ) ) {
+				if ( count( $items ) >= self::MAX_SEEN ) {
+					continue;
+				}
+			} elseif ( $items[ $handle ] === $new ) {
+				continue;
+			}
+			$items[ $handle ] = $new;
+			$changed          = true;
+		}
+		if ( ! $changed ) {
+			return;
+		}
+		$stored = get_option( self::SEEN_OPTION, array() );
+		$stored = is_array( $stored ) ? $stored : array();
+
+		$stored[ $type ] = array(
+			'time'  => time(),
+			'items' => $items,
+		);
+		update_option( self::SEEN_OPTION, $stored, false );
+	}
+
+	/**
+	 * Forget the scripts remembered for some page types (the "Clear list" tick of the settings form).
+	 *
+	 * @param array $types Page types.
+	 */
+	public static function forget_seen( $types ) {
+		if ( ! function_exists( 'get_option' ) || ! function_exists( 'update_option' ) ) {
+			return;
+		}
+		$all = get_option( self::SEEN_OPTION, array() );
+		if ( ! is_array( $all ) ) {
+			return;
+		}
+		$before = count( $all );
+		foreach ( (array) $types as $type ) {
+			if ( in_array( $type, self::PAGE_TYPES, true ) ) {
+				unset( $all[ $type ] );
+			}
+		}
+		if ( count( $all ) !== $before ) {
+			update_option( self::SEEN_OPTION, $all, false );
+		}
 	}
 
 	/**

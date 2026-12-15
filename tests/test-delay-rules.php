@@ -33,7 +33,9 @@ function is_front_page() { return 'home' === $GLOBALS['page']; }
 function is_home() { return false; }
 function is_user_logged_in() { return $GLOBALS['admin']; }
 function current_user_can( $c ) { return $GLOBALS['admin']; }
-function get_option( $k, $d = false ) { return 'active_plugins' === $k ? $GLOBALS['plugins'] : $d; }
+$GLOBALS['store'] = array(); $GLOBALS['writes'] = 0;
+function get_option( $k, $d = false ) { if ( 'active_plugins' === $k ) { return $GLOBALS['plugins']; } return array_key_exists( $k, $GLOBALS['store'] ) ? $GLOBALS['store'][ $k ] : $d; }
+function update_option( $k, $v, $autoload = null ) { $GLOBALS['store'][ $k ] = $v; $GLOBALS['writes']++; $GLOBALS['autoload'] = $autoload; return true; }
 function get_template() { return $GLOBALS['theme']; }
 function get_stylesheet() { return $GLOBALS['theme']; }
 $GLOBALS['plugins'] = array();
@@ -224,5 +226,56 @@ BEPLUSPB_Delay_Rules::reset();
 BEPLUSPB_Delay_Rules::record( 'evil --> <script>alert(1)</script>', false, 'x --' );
 $rep = BEPLUSPB_Delay_Rules::report();
 t_ok( 1 === substr_count( $rep, '-->' ) && false === strpos( $rep, '<script' ), 'the report cannot close its comment or inject markup' );
+
+// ---- Scripts seen on debug visits and the ticked files. ----
+$GLOBALS['opts'] = array( 'js_delay_debug' => 1 );
+$GLOBALS['admin'] = true; $_GET['bepluspb-delay-debug'] = '1'; $GLOBALS['page'] = 'product'; $GLOBALS['store'] = array(); $GLOBALS['writes'] = 0;
+BEPLUSPB_Delay_Rules::reset();
+BEPLUSPB_Delay_Rules::record( 'a', true, '', 'ppom-inputs', 'https://x.test/wp-content/uploads/bepluspb-cache/ppom-inputs-abc.js?ver=1' );
+BEPLUSPB_Delay_Rules::record( 'b', false, 'built-in', 'woocommerce', 'https://x.test/woo.js' );
+BEPLUSPB_Delay_Rules::record( 'c', true, '', 'bad handle <script>', 'https://x.test/c.js' );
+BEPLUSPB_Delay_Rules::record( 'd', true, '', '', 'https://x.test/nohandle.js' );
+BEPLUSPB_Delay_Rules::save_seen();
+$seen = BEPLUSPB_Delay_Rules::seen( 'product' );
+t_ok( array( 'ppom-inputs', 'woocommerce' ) === array_keys( $seen['items'] ), 'only valid handles are remembered: ' . json_encode( array_keys( $seen['items'] ) ) );
+t_ok( 'd' === $seen['items']['ppom-inputs']['s'] && 'k' === $seen['items']['woocommerce']['s'], 'state delayed/kept is remembered' );
+t_ok( false === strpos( $seen['items']['ppom-inputs']['u'], '?' ), 'the query string is not stored' );
+t_ok( false === $GLOBALS['autoload'], 'the list is stored without autoload' );
+$w = $GLOBALS['writes'];
+BEPLUSPB_Delay_Rules::save_seen();
+t_ok( $w === $GLOBALS['writes'], 'nothing is written when nothing changed' );
+BEPLUSPB_Delay_Rules::reset();
+BEPLUSPB_Delay_Rules::record( 'x', false, 'r', 'swiper', 'https://x.test/swiper.js' );
+BEPLUSPB_Delay_Rules::save_seen();
+t_ok( 3 === count( BEPLUSPB_Delay_Rules::seen( 'product' )['items'] ), 'visits are merged (union)' );
+t_ok( array() === BEPLUSPB_Delay_Rules::seen( 'shop' )['items'], 'other page types are untouched' );
+$GLOBALS['admin'] = false; $GLOBALS['writes'] = 0;
+BEPLUSPB_Delay_Rules::reset();
+BEPLUSPB_Delay_Rules::record( 'y', true, '', 'zzz', 'https://x.test/z.js' );
+BEPLUSPB_Delay_Rules::save_seen();
+t_ok( 0 === $GLOBALS['writes'], 'a visitor never writes the list' );
+$GLOBALS['admin'] = true;
+$GLOBALS['page'] = 'home'; BEPLUSPB_Delay_Rules::reset();
+for ( $i = 0; $i < 250; $i++ ) { BEPLUSPB_Delay_Rules::record( "s$i", true, '', "script-$i", "https://x.test/s$i.js" ); }
+BEPLUSPB_Delay_Rules::save_seen();
+t_ok( BEPLUSPB_Delay_Rules::MAX_SEEN >= count( BEPLUSPB_Delay_Rules::seen( 'home' )['items'] ), 'the list is capped' );
+BEPLUSPB_Delay_Rules::forget_seen( array( 'product', 'bogus' ) );
+t_ok( array() === BEPLUSPB_Delay_Rules::seen( 'product' )['items'] && array() !== BEPLUSPB_Delay_Rules::seen( 'home' )['items'], 'Clear list forgets only the chosen page type' );
+
+$files = BEPLUSPB_Delay_Rules::sanitize_rules( array( 'product' => array( 'files' => array( 'swiper' => '1', 'woo.js' => '1', 'bad handle' => '1', '<b>' => '1', 'off' => '' ) ) ) );
+t_ok( array( 'swiper', 'woo.js' ) === $files['product']['files'], 'ticked files are validated: ' . json_encode( $files ) );
+$GLOBALS['opts'] = array( 'js_delay_rules' => array( 'product' => array( 'files' => array( 'swiper' ) ) ) );
+$GLOBALS['page'] = 'product'; BEPLUSPB_Delay_Rules::reset();
+t_ok( '' !== BEPLUSPB_Delay_Rules::excluded_reason( 'Swiper', 'x.js' ) && '' === BEPLUSPB_Delay_Rules::excluded_reason( 'swiper-extra', 'x.js' ), 'a ticked file keeps exactly that handle' );
+$GLOBALS['page'] = 'home'; BEPLUSPB_Delay_Rules::reset();
+t_ok( '' === BEPLUSPB_Delay_Rules::excluded_reason( 'swiper', 'x.js' ), 'a file ticked for product does not apply on home' );
+
+// Advanced end to end: the visit fills the list.
+$GLOBALS['opts'] = array( 'js_delay_debug' => 1, 'js_exclude' => '', 'js_delay_rdelay' => 0 ); $GLOBALS['page'] = 'shop'; $GLOBALS['store'] = array();
+$GLOBALS['wps']->done = array( 'jquery', 'ppom-inputs', 'et_swiper-slider', 'unrelated-slider' );
+BEPLUSPB_Delay_Rules::reset(); $GLOBALS['wps']->registered['scenario-x'] = new WPS_Dep( '', array() );
+$rewrite->invoke( null, $html ); BEPLUSPB_Delay_Rules::save_seen();
+$s = BEPLUSPB_Delay_Rules::seen( 'shop' )['items'];
+t_ok( isset( $s['unrelated-slider'] ) && 'd' === $s['unrelated-slider']['s'] && false !== strpos( $s['unrelated-slider']['u'], 'some-slider/slider.js' ), 'an Advanced visit lists the delayed scripts with their URL' );
 
 echo "PASS: Delay JS rules assertions ($n)\n";

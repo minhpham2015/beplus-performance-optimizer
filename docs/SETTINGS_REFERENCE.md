@@ -63,6 +63,12 @@ renamed the file to `uploads/bepluspb-cache/{handle}-{hash}.js`. Libraries and i
 kept script are kept too. Each page type also has an extra keyword box. Letting scripts run at
 once can raise INP on mobile: enable only what a page needs and measure again.
 
+*Scripts seen on these pages* — each page type lists the scripts (handles) that an administrator's debug
+visit saw on that kind of page; tick one to let it run at once there. The list is the union over visits (at most
+200 per page type), kept in the non-autoloaded option `bepluspb_delay_seen`, written only by an administrator's
+debug request and only when it changed. "Clear this list when saving" forgets it. Scripts without a handle are
+not listed (use the keyword box).
+
 *Delay JS debug* — with the option on, an administrator who adds `?bepluspb-delay-debug=1`
 to a URL gets that page optimised like a visitor's page, plus an HTML comment before `</body>`
 listing every script as DELAYED or KEPT and the rule that kept it. Visitors never see it; the

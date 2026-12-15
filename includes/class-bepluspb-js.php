@@ -385,7 +385,7 @@ class BEPLUSPB_JS {
 				return self::kept( $tag, $handle, $src, 'Exclude JS Files: ' . $keyword );
 			}
 		}
-		BEPLUSPB_Delay_Rules::record( '' !== $handle ? $handle . ' ' . $src : $src, true );
+		BEPLUSPB_Delay_Rules::record( '' !== $handle ? $handle . ' ' . $src : $src, true, '', (string) $handle, (string) $src );
 
 		$tag = preg_replace_callback(
 			'/<script([^>]*)\ssrc=(["\'])([^"\']+)\2([^>]*)>/i',
@@ -430,7 +430,7 @@ class BEPLUSPB_JS {
 	 * @return string The tag.
 	 */
 	private static function kept( $tag, $handle, $src, $reason ) {
-		BEPLUSPB_Delay_Rules::record( '' !== (string) $handle ? $handle . ' ' . $src : $src, false, $reason );
+		BEPLUSPB_Delay_Rules::record( '' !== (string) $handle ? $handle . ' ' . $src : $src, false, $reason, (string) $handle, (string) $src );
 		return $tag;
 	}
 
@@ -438,6 +438,7 @@ class BEPLUSPB_JS {
 	 * Print the Delay JS debug report (administrators who asked for it only, see BEPLUSPB_Delay_Rules::debug_requested()).
 	 */
 	public static function print_debug_report() {
+		BEPLUSPB_Delay_Rules::save_seen();
 		$report = BEPLUSPB_Delay_Rules::report();
 		if ( '' !== $report ) {
 			echo $report; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- an HTML comment built by BEPLUSPB_Delay_Rules::report(), which neutralises <, > and --.
@@ -904,7 +905,7 @@ class BEPLUSPB_JS {
 					return $tag;
 				}
 				if ( preg_match( '/\sid=([\'"])(.*?)\1/i', $tag, $idm ) && ( self::is_builtin_excluded( $idm[2] ) || self::id_is_undelayed( $idm[2] ) ) ) {
-					BEPLUSPB_Delay_Rules::record( 'id ' . $idm[2], false, 'script that runs at once, or its libraries and inline data' );
+					BEPLUSPB_Delay_Rules::record( 'id ' . $idm[2], false, 'script that runs at once, or its libraries and inline data', BEPLUSPB_Delay_Rules::handle_from_id( $idm[2] ) );
 					return $tag;
 				}
 
@@ -928,24 +929,26 @@ class BEPLUSPB_JS {
 
 				// Check exclusions for external scripts.
 				if ( $src ) {
+					// The tag id gives the handle even when Minify JS renamed the file.
+					$rule_handle = preg_match( '/\sid=([\'"])(.*?)\1/i', $tag, $rule_idm ) ? BEPLUSPB_Delay_Rules::handle_from_id( $rule_idm[2] ) : '';
+					$rule_label  = ( '' !== $rule_handle ? $rule_handle . ' ' : '' ) . $src;
 					foreach ( $exclude as $keyword ) {
 						if ( ! empty( $keyword ) && false !== strpos( $src, $keyword ) ) {
-							BEPLUSPB_Delay_Rules::record( $src, false, 'Exclude JS Files / Automatic Exclusions: ' . $keyword );
+							BEPLUSPB_Delay_Rules::record( $rule_label, false, 'Exclude JS Files / Automatic Exclusions: ' . $keyword, $rule_handle, $src );
 							return $tag;
 						}
 					}
 					if ( self::is_builtin_excluded( $src ) ) {
-						BEPLUSPB_Delay_Rules::record( $src, false, 'built-in never-delay list' );
+						BEPLUSPB_Delay_Rules::record( $rule_label, false, 'built-in never-delay list', $rule_handle, $src );
 						return $tag;
 					}
-					// Delay-only rules. The tag id gives the handle even when Minify JS renamed the file.
-					$rule_handle = preg_match( '/\sid=([\'"])(.*?)\1/i', $tag, $rule_idm ) ? BEPLUSPB_Delay_Rules::handle_from_id( $rule_idm[2] ) : '';
+					// Delay-only rules.
 					$rule_reason = BEPLUSPB_Delay_Rules::excluded_reason( $rule_handle, $src );
 					if ( '' !== $rule_reason ) {
-						BEPLUSPB_Delay_Rules::record( ( '' !== $rule_handle ? $rule_handle . ' ' : '' ) . $src, false, $rule_reason );
+						BEPLUSPB_Delay_Rules::record( $rule_label, false, $rule_reason, $rule_handle, $src );
 						return $tag;
 					}
-					BEPLUSPB_Delay_Rules::record( ( '' !== $rule_handle ? $rule_handle . ' ' : '' ) . $src, true );
+					BEPLUSPB_Delay_Rules::record( $rule_label, true, '', $rule_handle, $src );
 					// Rename src → data-bepluspb-src.
 					$tag = preg_replace( '/(\s+)src=/i', '$1data-bepluspb-src=', $tag );
 				}
@@ -1035,6 +1038,7 @@ class BEPLUSPB_JS {
 		$buffer = $inert ? strtr( $buffer, $inert ) : $buffer;
 
 		// Debug report (administrator who asked for it): an HTML comment before </body>.
+		BEPLUSPB_Delay_Rules::save_seen();
 		$report = BEPLUSPB_Delay_Rules::report();
 		if ( '' !== $report ) {
 			// The LAST </body>: an earlier one may sit inside a script string.
