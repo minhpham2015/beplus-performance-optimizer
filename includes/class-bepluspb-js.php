@@ -1037,15 +1037,11 @@ class BEPLUSPB_JS {
 		// Debug report (administrator who asked for it): an HTML comment before </body>.
 		$report = BEPLUSPB_Delay_Rules::report();
 		if ( '' !== $report ) {
-			$with_report = preg_replace_callback(
-				'#</body>#i',
-				static function ( $m ) use ( $report ) {
-					return $report . $m[0];
-				},
-				$buffer,
-				1
-			);
-			$buffer      = is_string( $with_report ) ? $with_report : $buffer;
+			// The LAST </body>: an earlier one may sit inside a script string.
+			$body_at = strripos( $buffer, '</body>' );
+			if ( false !== $body_at ) {
+				$buffer = substr_replace( $buffer, $report, $body_at, 0 );
+			}
 		}
 		return $buffer;
 	}

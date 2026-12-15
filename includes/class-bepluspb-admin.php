@@ -327,6 +327,14 @@ class BEPLUSPB_Admin {
 		if ( isset( $input['js_delay_form'] ) ) {
 			$sanitized['js_delay_exclude'] = BEPLUSPB_Delay_Rules::sanitize_text( isset( $input['js_delay_exclude'] ) ? sanitize_textarea_field( $input['js_delay_exclude'] ) : '', $delay_errors );
 			$sanitized['js_delay_rules']   = BEPLUSPB_Delay_Rules::sanitize_rules( isset( $input['js_delay_rules'] ) ? $input['js_delay_rules'] : array(), $delay_errors );
+			// Rows of page types the form did not offer (WooCommerce switched off for a while) are kept as they were.
+			if ( isset( $delay_saved['js_delay_rules'] ) && is_array( $delay_saved['js_delay_rules'] ) ) {
+				foreach ( array_diff( BEPLUSPB_Delay_Rules::PAGE_TYPES, array_keys( BEPLUSPB_Delay_Rules::available_page_types() ) ) as $hidden_type ) {
+					if ( isset( $delay_saved['js_delay_rules'][ $hidden_type ] ) ) {
+						$sanitized['js_delay_rules'][ $hidden_type ] = $delay_saved['js_delay_rules'][ $hidden_type ];
+					}
+				}
+			}
 		} else {
 			$sanitized['js_delay_exclude'] = isset( $delay_saved['js_delay_exclude'] ) ? (string) $delay_saved['js_delay_exclude'] : '';
 			$sanitized['js_delay_rules']   = isset( $delay_saved['js_delay_rules'] ) && is_array( $delay_saved['js_delay_rules'] ) ? $delay_saved['js_delay_rules'] : array();

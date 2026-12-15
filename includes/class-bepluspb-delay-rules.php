@@ -156,8 +156,9 @@ class BEPLUSPB_Delay_Rules {
 				'label'   => __( 'WooCommerce front end', 'beplus-performance-booster' ),
 				'note'    => __( 'woocommerce, add-to-cart and BlockUI scripts.', 'beplus-performance-booster' ),
 				'types'   => array( 'product', 'shop', 'home' ),
-				'handles' => array( 'woocommerce', 'wc-add-to-cart', 'wc-jquery-blockui', 'jquery-blockui', 'js-cookie', 'wc-js-cookie', 'wc-cart-fragments' ),
-				'paths'   => array( 'woocommerce/assets/js/frontend/' ),
+				// Not wc-cart-fragments: running it at once fires an AJAX request on every page load.
+				'handles' => array( 'woocommerce', 'wc-add-to-cart', 'wc-jquery-blockui', 'jquery-blockui' ),
+				'paths'   => array( 'assets/js/frontend/woocommerce', 'assets/js/frontend/add-to-cart.', 'jquery-blockui' ),
 				'detect'  => self::woocommerce_active(),
 			),
 			'gallery'     => array(
