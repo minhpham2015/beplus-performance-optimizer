@@ -311,26 +311,50 @@ else :
 							?>
 						<details class="bepluspb-delay-type" style="margin:0 0 10px;border:1px solid #dcdcde;border-radius:4px;padding:8px 12px;" <?php echo ( $ticked || ! empty( $page_rules['keywords'] ) ) ? 'open' : ''; ?>>
 							<summary style="cursor:pointer;font-weight:600;"><?php echo esc_html( $label ); ?></summary>
-							<p class="description"><?php esc_html_e( 'Scripts of the ticked groups run at once on these pages only.', 'beplus-performance-booster' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Scripts of the ticked groups run at once on these pages only. Only groups whose plugin or theme is active are listed.', 'beplus-performance-booster' ); ?></p>
+							<?php
+							$recommended_here = false;
+							foreach ( $presets as $rec_preset ) {
+								if ( in_array( $type, isset( $rec_preset['rec'] ) ? (array) $rec_preset['rec'] : array(), true ) && BEPLUSPB_Delay_Rules::preset_detected( $rec_preset ) ) {
+									$recommended_here = true;
+									break;
+								}
+							}
+							if ( $recommended_here ) :
+								?>
+							<p><button type="button" class="button bepluspb-delay-recommend"><?php esc_html_e( 'Tick the recommended groups for this page', 'beplus-performance-booster' ); ?></button>
+								<span class="description"><?php esc_html_e( 'Nothing is saved until you click Save Changes. Review the list: every group you tick can raise INP on mobile.', 'beplus-performance-booster' ); ?></span></p>
+							<?php endif; ?>
 							<?php foreach ( $presets as $id => $preset ) : ?>
 								<?php
 								if ( isset( $preset['types'] ) && ! in_array( $type, (array) $preset['types'], true ) ) {
 									continue;
 								}
-								$detected = BEPLUSPB_Delay_Rules::preset_detected( $preset );
+								// Only groups for plugins/themes that exist on this site; a ticked one stays visible so it can be unticked.
+								if ( ! BEPLUSPB_Delay_Rules::preset_detected( $preset ) && ! in_array( $id, $ticked, true ) ) {
+									continue;
+								}
 								?>
 							<label class="bepluspb-check-label" style="display:block;margin:4px 0;">
 								<input type="checkbox"
 									name="<?php echo esc_attr( $name ); ?>[js_delay_rules][<?php echo esc_attr( $type ); ?>][presets][<?php echo esc_attr( $id ); ?>]" value="1"
+									<?php echo in_array( $type, isset( $preset['rec'] ) ? (array) $preset['rec'] : array(), true ) && BEPLUSPB_Delay_Rules::preset_detected( $preset ) ? 'data-bpb-recommended="1"' : ''; ?>
 									<?php checked( in_array( $id, $ticked, true ) ); ?>>
 								<span class="bepluspb-check-text">
 									<strong><?php echo esc_html( isset( $preset['label'] ) ? $preset['label'] : $id ); ?></strong>
-									<?php if ( ! $detected ) : ?>
-										<em>(<?php esc_html_e( 'not detected on this site', 'beplus-performance-booster' ); ?>)</em>
-									<?php endif; ?>
 									<?php if ( ! empty( $preset['note'] ) ) : ?>
 										<span class="description"> &mdash; <?php echo esc_html( $preset['note'] ); ?></span>
 									<?php endif; ?>
+									<span class="description" style="opacity:.8;">
+										<?php
+										printf(
+											/* translators: 1: number of script handles, 2: number of URL keywords. */
+											esc_html__( '[%1$d handles, %2$d URL keywords]', 'beplus-performance-booster' ),
+											count( isset( $preset['handles'] ) ? (array) $preset['handles'] : array() ),
+											count( isset( $preset['paths'] ) ? (array) $preset['paths'] : array() )
+										);
+										?>
+									</span>
 								</span>
 							</label>
 							<?php endforeach; ?>
@@ -341,10 +365,22 @@ else :
 						</details>
 						<?php endforeach; ?>
 						<p class="description">
-							<?php esc_html_e( 'Groups are matched on the script handle as well as the URL, so they still work after Minify JS has renamed the file.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Groups are matched on the script handle as well as the URL, so they still work after Minify JS has renamed the file. How many scripts a group really frees on a given page is shown by the Delay JS debug report ("Kept by preset ...").', 'beplus-performance-booster' ); ?>
 						</p>
 					</div>
 				</div>
+
+				<script>
+				(function () {
+					document.querySelectorAll('.bepluspb-delay-recommend').forEach(function (btn) {
+						btn.addEventListener('click', function () {
+							var box = btn.closest('details');
+							if (!box) { return; }
+							box.querySelectorAll('input[data-bpb-recommended]').forEach(function (cb) { cb.checked = true; });
+						});
+					});
+				})();
+				</script>
 
 				<!-- Delay JS debug -->
 				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_js_delay" data-bpb-hint="Has no effect until “Delay JS” is on.">

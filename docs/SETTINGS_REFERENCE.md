@@ -56,7 +56,9 @@ invalid, control-character or over-200-character patterns are not saved, at most
 *Delay JS rules by page type* — Single product and Shop/categories (only when WooCommerce is
 active) and Home page. Tick the groups whose scripts must run at once on that page type only:
 jQuery core (off by default), WooCommerce front end, product gallery, variation buttons, PPOM,
-XStore. Groups match the script handle as well as the URL, so they still work after Minify JS
+XStore, Elementor, Divi/Extra, Flatsome, Avada/Fusion, WPBakery and Bricks. A group is listed only when its
+plugin or theme is active (a ticked group always stays visible so it can be unticked). Builder groups also
+match handle prefixes such as `elementor-*` or `flatsome-*`. Groups match the script handle as well as the URL, so they still work after Minify JS
 renamed the file to `uploads/bepluspb-cache/{handle}-{hash}.js`. Libraries and inline data of a
 kept script are kept too. Each page type also has an extra keyword box. Letting scripts run at
 once can raise INP on mobile: enable only what a page needs and measure again.
