@@ -1,0 +1,448 @@
+Beplus Performance Booster is a no-bloat performance plugin that gives you fine-grained
+control over your site’s front-end assets. All features can be toggled independently
+from a single settings page (Settings &gt; Beplus Performance Booster).
+
+By default, front-end optimisations are bypassed for logged-in administrators so you never
+accidentally break the admin panel or your own editing experience. Turn on <strong>Safe Testing</strong> (below)
+to do the opposite: administrators get the optimisations while visitors see the untouched site.
+
+<strong>Feature summary:</strong>
+<ul>
+ 	<li>JavaScript delay (Simple / Advanced mode) and defer with per-script exclude list</li>
+ 	<li>Delay JS rules by page type (product, shop, home) with ready-made plugin/theme groups, regex exclusions and an administrator-only debug report</li>
+ 	<li>JS Release Delay: image-load fallback timer for releasing delayed scripts</li>
+ 	<li>CSS file and inline minification with cache, Inline All CSS, Remove CSS/JS handles</li>
+ 	<li>Remove Unused CSS: per-URL cached stripping of unused CSS rules</li>
+ 	<li>Non-render-blocking stylesheet loading</li>
+ 	<li>Critical CSS per page type, generated in your own browser (no flash of unstyled content)</li>
+ 	<li>Priority Images (LCP): preload and top priority for the hero image, plus an "Analyze LCP" tool in the admin bar</li>
+ 	<li>Lazy load images and iframes: WordPress Core-managed policy, or an opt-in HTML engine that also covers page builders</li>
+ 	<li>Google Fonts: font-display and preconnect, or self-host the fonts</li>
+ 	<li>Font preload, preconnect and dns-prefetch resource hints</li>
+ 	<li>Page Cache: static HTML for anonymous visitors, with optional preload</li>
+ 	<li>Object Cache (Redis / Memcached) with a safe drop-in manager</li>
+ 	<li>Predictive Navigation through WordPress Core speculation rules (WordPress 6.8+)</li>
+ 	<li>Heartbeat control for the dashboard, editors and front end</li>
+ 	<li>Remove emoji, wp-embed, Gutenberg CSS, WooCommerce assets on non-shop pages</li>
+ 	<li>HTML minification and comment stripping</li>
+ 	<li>Browser cache and gzip/brotli rules via .htaccess</li>
+ 	<li>Custom CDN (pull-zone) URL rewriting and automatic WebP/AVIF substitution</li>
+ 	<li>Cloudflare integration: one-click purge, purge only the pages you edit, Development Mode</li>
+ 	<li>Automatic exclusions for WooCommerce, Elementor, Divi, XStore, Slider Revolution, Gravity Forms and payment/CAPTCHA scripts</li>
+ 	<li>Recommended Settings (Safe / Balanced / Strong) and Safe Testing</li>
+ 	<li>Per-page option to disable the cache for specific posts/pages</li>
+</ul>
+<h3>Settings Reference</h3>
+Navigate to <strong>Settings &gt; Beplus Performance Booster</strong> to configure the plugin.
+<h4>JavaScript Optimization</h4>
+<strong>Delay JS Execution</strong>
+Default: off
+
+Delays all non-excluded front-end scripts until the first user interaction (click,
+scroll, keydown, or touchstart), or until the JS Release Delay timer fires —
+whichever comes first.
+
+<em>Delay Mode</em> - choose how scripts are intercepted:
+<ul>
+ 	<li><strong>Simple</strong> - converts WordPress-enqueued external scripts to <code>text/plain</code>
+placeholders and replays them on first interaction. Low risk. Scripts that run after the page has loaded still get the <code>DOMContentLoaded</code> / <code>load</code> listeners they register (for example Contact Form 7).</li>
+ 	<li><strong>Advanced</strong> - output-buffer approach that intercepts every <code>&lt;script&gt;</code> tag on the
+page (including hardcoded theme scripts and dynamically injected ones) via
+MutationObserver. Replays <code>DOMContentLoaded</code> and <code>window.load</code> event queues in
+correct order, and delays Elementor and XStore scripts too. Test thoroughly before enabling on production.</li>
+</ul>
+<em>JS Release Delay</em> (Advanced mode) - when delayed scripts are released without waiting for the visitor. Presets: only after the first interaction (<code>0</code>, best Lighthouse score), soon after the page has loaded (100 ms), 2 or 5 seconds after the page has loaded, or a custom value in ms (up to 10000). With <code>0</code>, analytics, tag managers, chat widgets and ads start at the first scroll, click or key press, so visitors who leave without touching the page are not counted.
+
+<em>Delay even if the script opts out</em> - keywords (for example <code>gtm.start</code>, <code>pysOptions</code>) of tracking scripts that carry <code>data-cfasync="false"</code> or <code>data-no-optimize</code> but that you still want delayed.
+
+<em>Switching Delay JS off for one request</em> - add <code>?bepluspb-nodelay</code> to a URL to load that page with Delay JS off. Such pages are never page-cached.
+
+<strong>Never delayed (built in)</strong>
+Cookie/consent banners (Complianz, Cookie Notice, CookieYes, Cookiebot, OneTrust, Iubenda, Borlabs…), Elementor's lazy-background script, small scripts that switch the <code>no-js</code> class, other lazy-load scripts (Rocket, lazysizes, Smush, Jetpack), and any script carrying <code>data-no-optimize</code>, <code>data-no-defer</code>, <code>data-no-delay</code>, <code>data-cfasync="false"</code>, <code>data-pagespeed-no-defer</code> or <code>nowprocket</code>. A script that is kept running at once also keeps the libraries and inline data it needs.
+
+<strong>Exclude from Delay JS only</strong>
+Default: empty
+
+One keyword per line, matched against the script URL, handle and (for inline scripts) code. Does not affect Defer or Minify. A line starting with <code>re:</code> is a case-insensitive regular expression (for example <code>re:swiper(-bundle)?\.min\.js</code>); invalid or over-long patterns are not saved.
+
+<strong>Delay JS rules by page type</strong>
+Default: all groups off
+
+Per page type (Single product, Shop and product categories — shown only when WooCommerce is active — and Home page), tick ready-made groups whose scripts must run at once there: jQuery, WooCommerce, product gallery, variation buttons, PPOM, XStore, Elementor, Divi, Flatsome, Avada, WPBakery, Bricks, Woodmart, Porto, Astra, Kadence, Beaver Builder, Slider Revolution. Only the groups of plugins and themes active on your site are listed. Groups match the script name as well as its address, so they keep working after Minify JS renames a file. <em>Scripts seen on these pages</em> lists the scripts an administrator's debug visit saw, so you can tick individual files. Letting more scripts run at once can raise INP on mobile: enable only what a page needs and measure again.
+
+<strong>Delay JS debug</strong>
+Default: off
+
+As an administrator, add <code>?bepluspb-delay-debug=1</code> to a page address and view the page source to see every script marked DELAYED or KEPT and the rule that kept it. Nobody else sees it and the page cache never stores it.
+
+<strong>Defer Non-Critical JS</strong>
+Default: off
+
+Adds the <code>defer</code> attribute to every non-excluded <code>&lt;script&gt;</code> tag so scripts are
+fetched in parallel and executed after the HTML is parsed. jQuery and
+jquery-migrate are always protected from deferral, and scripts that other scripts depend on through inline code are not moved out of order.
+
+<strong>Exclude JS Files</strong>
+Default: empty
+
+One URL keyword per line. Any script whose <code>src</code> attribute contains a listed
+keyword is excluded from Delay, Defer and Minify JS. Use this to protect scripts that
+must run immediately (e.g. analytics that need to capture the first page view).
+
+Examples: <code>jquery</code>, <code>woocommerce</code>, <code>my-critical-script</code>
+
+<strong>Remove JS Handles</strong>
+Default: empty
+
+One WordPress script handle per line. Those scripts are dequeued on every front-end page.
+<h4>CSS Optimization</h4>
+<strong>Minify Inline CSS</strong>
+Default: off
+
+Strips block comments (<code>/* … */</code>), collapses redundant whitespace, and removes
+trailing semicolons from every inline <code>&lt;style&gt;</code> block in <code>&lt;head&gt;</code>. License
+comments (<code>/*! … */</code>) are preserved. Spaces around <code>+</code> are intentionally kept
+so <code>calc(100% + 20px)</code> expressions are never broken.
+
+<strong>Minify CSS Files</strong>
+Default: off
+Requires: wp-content/uploads/bepluspb-cache/ directory to be writable
+
+Minifies every enqueued external CSS file and serves the cached version from
+wp-content/uploads/bepluspb-cache/. Already-minified <code>*.min.css</code> files and
+external CDN stylesheets are skipped automatically. Relative <code>url()</code> and <code>@import</code> paths are rewritten so fonts and background images keep working. Cache files are named using a
+12-character content MD5 hash so they self-invalidate whenever the source changes.
+
+<strong>Non-Render-Blocking CSS</strong>
+Default: off
+
+Converts <code>&lt;link rel="stylesheet"&gt;</code> tags to the preload + onload swap pattern:
+<pre><code>&lt;link rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'"&gt;
+&lt;noscript&gt;&lt;link rel="stylesheet" ...&gt;&lt;/noscript&gt;
+</code></pre>
+This prevents stylesheets from blocking the initial render. A <code>&lt;noscript&gt;</code> fallback
+ensures CSS loads correctly even when JavaScript is disabled. Your theme's (and parent theme's) stylesheets stay render-blocking unless Critical CSS covers the first paint; print/conditional-media and already-async stylesheets are left alone, and the option switches itself off when a Content-Security-Policy would block it.
+
+Tip: if you see a flash of unstyled content (FOUC), use Critical CSS (below) or add your theme’s main stylesheet
+URL keyword to the Exclude CSS Files list.
+
+<strong>Inline All CSS</strong>
+Default: off
+
+Reads every local enqueued stylesheet and prints its minified content as an inline <code>&lt;style&gt;</code> block, removing render-blocking requests. External CDN stylesheets stay links. Not compatible with Critical CSS. <em>Skip Elementor CSS</em> (default on) keeps Elementor's own stylesheets as links because Elementor caches and optimises its own CSS.
+
+<strong>Exclude CSS Files</strong>
+Default: empty
+
+One URL keyword per line. Stylesheets whose <code>href</code> contains a listed keyword are
+left completely untouched by Non-Render-Blocking CSS, Critical CSS deferral, Inline All CSS, Minify CSS Files,
+and Remove Unused CSS. This list always wins over Automatic Exclusions.
+
+<strong>Remove CSS Handles</strong>
+Default: empty
+
+One WordPress style handle per line. Those stylesheets are dequeued on every front-end page (example: <code>dashicons</code>, <code>woocommerce-layout</code>).
+
+<strong>Remove Unused CSS</strong>
+Default: off
+Requires: wp-content/uploads/bepluspb-cache/ directory to be writable
+
+Scans the fully rendered page and strips CSS rules whose selectors never appear
+in that page’s HTML, caching the trimmed stylesheet per URL. This is a static
+text match (not a real browser render): the first visit to a URL generates the
+trimmed file in the background while still serving the original CSS; later
+visits to the same URL load the trimmed version. The stylesheet is built from everything seen on a page over several visits, and classes that scripts add later (open menus, sliders, pop-ups, cookie banners, WooCommerce notices) are kept automatically. Nothing is built from error, maintenance or incomplete pages. Other classes added by JavaScript can be added to the
+Unused CSS Selector Safelist below.
+
+<strong>Unused CSS Selector Safelist</strong>
+Default: empty
+
+One selector or keyword per line (trailing <code>*</code> wildcard supported). Rules
+matching these are always kept regardless of whether they were detected as
+used. Use this for JS-toggled classes (menus, modals, tabs, accordions) and
+plugin/page-builder dynamic states.
+
+Example: <code>.active</code>, <code>.is-open*</code>, <code>.woocommerce-*</code>
+
+<strong>Unused CSS URL Excludes</strong>
+Default: empty
+
+One URL keyword per line. Matching pages never have unused CSS removed.
+Recommended for checkout/cart and other heavily dynamic pages.
+<h4>Critical CSS</h4>
+<strong>Use Critical CSS</strong>
+Default: off
+
+Prints the CSS the first screen needs in the page head and loads every stylesheet (your theme's included) after the first paint, so the page is drawn at once without a flash of unstyled content. It works on its own and does not need Non-Render-Blocking CSS. The CSS is stored per page type (front page, blog index, each post type, archives, search, other pages; right-to-left pages have their own set), not per URL. Not used while Inline All CSS is on or when a Content-Security-Policy forbids inline styles. Option <em>Load the rest after the page has loaded</em> (off by default) fetches the deferred stylesheets after the load event instead of competing with the first image.
+
+<strong>Generate Critical CSS</strong>
+While logged in as an administrator, open a page and choose "Generate Critical CSS (this page type)" in the admin bar. The page is analysed in your browser on phone, tablet, desktop and large-screen sized copies (and a little below the first screen) and saved for that page type (up to 250 KB). Nothing is sent anywhere except to your own site when you press Save. You can also paste CSS by hand. Administrators always see the original page, so check the result in a private window.
+<h4>Priority Images (LCP)</h4>
+<strong>Priority Images</strong>
+Default: empty
+
+The image that is the Largest Contentful Paint of a page (usually the hero banner), one per line: <code>image URL | home, all or /page-path/ | mobile, desktop or all</code>. The browser is told to download it first (preload with high priority) and WordPress stops lazy-loading it. <em>Where</em> can be <code>home</code>, <code>all</code>, a page type (<code>single</code>, <code>single-post</code>, <code>single-page</code>, <code>archive</code>, <code>blog</code>, <code>search</code>) or a page path. The list holds up to 100 lines, but one page preloads at most the first 4 matching lines.
+
+<strong>Analyze LCP (admin bar)</strong>
+While logged in as an administrator, choose "Analyze LCP (this page)". The plugin finds the LCP element for mobile and desktop in your browser, tells you what is wrong with it (lazy-loaded, no priority, found late through CSS, or text instead of an image) and can add the image to Priority Images for you.
+<h4>Lazy Load Images</h4>
+<strong>Enable Lazy Loading</strong>
+Default: off
+
+Uses WordPress Core's native media loading policy without rewriting HTML or adding a JavaScript fallback. On WordPress 6.4 or newer, the threshold and exclusion settings below adjust Core-generated loading attributes. WordPress 5.5 through 6.3 keeps its native behavior.
+
+<strong>Lazy Load Method</strong>
+Default: WordPress Core
+
+"Rewrite the page HTML" lazy-loads every image on the page, including images printed by Elementor and other page builders, themes, widgets and <code>&lt;picture&gt;</code> sources: each image gets a tiny placeholder that keeps its size and a small script loads it shortly before it is seen. A <code>&lt;noscript&gt;</code> copy keeps images visible without JavaScript, and the page falls back to the browser's native loading when a Content-Security-Policy blocks inline scripts. Turn off other lazy-load plugins when you use it. Loaded images get the class <code>lazyloaded</code> and fire a <code>lazyloaded</code> event. Options for this method:
+<ul>
+ 	<li><strong>Skip the First Images</strong> (default 2) - the first images stay normal; eager, high-priority and <code>skip-lazy</code> / <code>no-lazy</code> images are always skipped.</li>
+ 	<li><strong>Lazy Load Iframes</strong> (default on) - embeds get the browser's native <code>loading="lazy"</code>.</li>
+ 	<li><strong>Lazy Load Background Images</strong> (default off) - inline <code>background-image:url(...)</code> styles load near the screen. Test the top of your pages first.</li>
+ 	<li><strong>Load Images Early (px)</strong> (default 300, 0–2000) - how far before the screen an image starts loading. Images in sliders load when the slider comes into view.</li>
+</ul>
+<strong>Skip First N Images</strong>
+Default: 3 (Core's own threshold)
+
+On WordPress 6.4 or newer, controls Core's media omission threshold (0–20). Use Priority Images to protect the LCP image.
+
+<strong>Exclude by CSS Class</strong>
+Default: empty
+
+Comma-separated CSS class names. Any <code>&lt;img&gt;</code> that has one of these classes loads
+eagerly (not lazily).
+
+Example: <code>hero-image, no-lazy, skip-lazy</code>
+
+<strong>Exclude by Element ID</strong>
+Default: empty
+
+Comma-separated element IDs. Any <code>&lt;img&gt;</code> with a matching <code>id</code> attribute loads
+eagerly.
+
+Example: <code>hero-banner, site-logo</code>
+
+<strong>Exclude by Filename</strong>
+Default: empty
+
+Comma-separated partial filename strings. Any <code>&lt;img&gt;</code> whose <code>src</code> URL contains one
+of these strings loads eagerly.
+
+Example: <code>logo, hero, banner</code>
+<h4>Fonts and Resource Hints</h4>
+<strong>Google Fonts</strong>
+Default: off
+
+<em>Optimize</em> adds <code>font-display</code> (swap, fallback or optional) and preconnect to Google Fonts links; nothing is downloaded. <em>Self-host</em> downloads the stylesheets and font files your pages use once to wp-content/uploads/bepluspb-cache/fonts/ and links those copies, so visitors' browsers no longer contact Google (privacy / GDPR). Until a font is downloaded the page keeps the Google link. "Download now" and "Delete local fonts" are in the same card. Fonts loaded by JavaScript are not covered.
+
+<strong>Font Preload</strong>
+Default: empty
+
+One font URL per line (woff2, woff, ttf, otf, eot). Each is printed as <code>&lt;link rel="preload" as="font" crossorigin="anonymous"&gt;</code> near the top of <code>&lt;head&gt;</code>. Preload only one or two measured above-the-fold fonts.
+
+<strong>Resource Hints</strong>
+Default: empty
+
+<em>Preconnect</em> (up to 4 origins) and <em>DNS-prefetch</em> (up to 10 origins) for third-party servers your first screen uses, one per line. Only http(s) origins are kept; the plugin never contacts these servers itself.
+<h4>Page Cache</h4>
+<strong>Enable Page Cache</strong>
+Default: off
+Requires: the master Cache switch on the Dashboard
+
+Saves each public page as a static HTML file and serves it to anonymous visitors before WordPress loads the theme. Never cached: logged-in users, carts and checkouts, password-protected posts, commenters, search, 404s, feeds, previews and URLs with a query string (tracking parameters such as utm_* are ignored). If another plugin already owns <code>wp-content/advanced-cache.php</code>, pages are served from this plugin instead and the Cache Files tab tells you which plugin it is.
+
+<strong>Cache Lifespan (hours)</strong>
+Default: 10 (1–24)
+
+Pages are also removed automatically when you edit content, change menus, widgets or the theme, or save these settings. 12 hours or less is safest because forms on cached pages must not outlive their WordPress security tokens.
+
+<strong>Preload</strong>
+Default: off
+
+After the cache is cleared, WP-Cron visits your home page and up to 500 recently updated public pages in the background, a few at a time. Only your own site is contacted.
+
+<strong>Bypass Cookies</strong>
+Default: empty
+
+Extra cookie names (or prefixes) whose visitors are never served a cached page. WordPress login, WooCommerce cart/session and comment-author cookies are always bypassed.
+
+<strong>Mobile Devices</strong>
+Default: Automatic
+
+Automatic keeps one copy for phones and desktops and separate copies only for pages that ask WordPress whether the visitor is on mobile. Other choices: always keep a separate mobile copy, same cache for all devices, or do not cache mobile devices.
+
+<strong>Language / Currency Cookies</strong>
+Default: empty
+
+Each value of these cookies gets its own cached copy, so visitors keep the right language or currency.
+
+<strong>When a Post Is Edited</strong>
+Default: Automatic
+
+Clear only the post and its related pages, every cached page, or let the plugin decide (it also clears pages that listed other posts or comments, and everything when a template part or menu changes).
+
+<strong>Extra Settings That Clear the Cache</strong>
+Default: empty
+
+Option names (a trailing <code>*</code> means "starts with") whose change clears the cache, for theme frameworks or ACF options pages that print something on every page.
+
+<strong>Exclude Pages from Cache</strong>
+Default: /checkout/, /my-account/, /cart/
+
+One URL or path per line (Advanced tab → Page Exclusions).
+<h4>Object Cache (Redis / Memcached)</h4>
+<strong>Enable Object Cache</strong>
+Default: off
+Requires: the Redis or Memcached PHP extension and a reachable server
+
+Persists the WordPress object cache to Redis or Memcached through a drop-in (<code>wp-content/object-cache.php</code>) that you install from the Object Cache tab. Options: driver, host, port, Redis AUTH password and DB index, persistent connection, global groups and non-persistent groups. A "Test Connection" button checks the server before you install. The settings (including the password) are stored in a protected PHP file that cannot be read over the web. If Redis or Memcached becomes unreachable the drop-in gives up after 1 second and WordPress keeps working. The <code>users</code> and <code>site-transient</code> groups are never stored in Redis. A foreign object-cache drop-in is backed up and replaced only after checks, with rollback. If the drop-in is outdated after a plugin update, the tab asks you to reinstall it.
+<h4>Predictive Navigation</h4>
+<strong>Enable Predictive Navigation</strong>
+Default: off
+Requires: WordPress 6.8+ and pretty permalinks
+
+Uses WordPress Core speculation rules so likely next pages load before the click. No external service, telemetry or extra script. Modes: <em>Safe</em> (default), <em>Balanced</em> and <em>Fast</em>; start with Safe and watch analytics and server load. Cart, checkout, account, search, preview, login, admin and REST paths are always excluded; add more patterns (wildcards allowed) in the exclusions box. Core skips logged-in visitors.
+<h4>Heartbeat Control</h4>
+Default: WordPress default
+
+Reduce how often WordPress pings admin-ajax.php, or switch the Heartbeat off, separately for the dashboard, the editors and the front end. The editors can only be slowed down, never switched off. Reduced interval: 15–120 seconds.
+<h4>Automatic Exclusions, Safe Testing and Recommended Settings</h4>
+<strong>Automatic Exclusions</strong>
+Default: on
+
+When WooCommerce, Elementor, Divi, XStore, Slider Revolution or Gravity Forms is active, their scripts and styles stay out of minify, defer, delay and CSS deferral, and checkout-style pages stay out of the page cache. Payment and CAPTCHA scripts (Stripe, PayPal, reCAPTCHA, hCaptcha, Turnstile) are never delayed. Tick <em>Skip</em> on any rule you do not need; your own Exclude boxes are never changed.
+
+<strong>Safe Testing</strong>
+Default: off
+
+Only logged-in administrators get the optimisations; visitors see the site as if the plugin did nothing (the Page Cache pauses). Add <code>?bepluspb_off=1</code> to any address, or use "View without optimizations" in the admin bar, to load one page without the optimisations.
+
+<strong>Recommended Settings</strong>
+
+Pick a site profile and a level — <em>Safe</em>, <em>Balanced</em> or <em>Strong</em> — preview the exact changes, switch single options on or off, and apply. "Restore Previous Settings" undoes the last apply.
+<h4>HTML Optimization</h4>
+<strong>Minify HTML Output</strong>
+Default: off
+
+Collapses redundant whitespace between HTML tags in the full page output. Content
+inside <code>&lt;pre&gt;</code>, <code>&lt;textarea&gt;</code>, <code>&lt;script&gt;</code>, and <code>&lt;style&gt;</code> tags is always preserved
+exactly as-is.
+
+<strong>Remove HTML Comments</strong>
+Default: off
+
+Strips HTML comments (e.g. theme generator tags, plugin banners) from the page
+output. Conditional IE comments are also removed.
+
+<strong>Remove Inline JS Comments</strong>
+Default: off
+
+Removes <code>//</code> single-line and <code>/* … */</code> block comments from inline <code>&lt;script&gt;</code>
+blocks in the HTML output. String literals and template literals are never
+modified. License comments (<code>/*! … */</code>) are preserved.
+
+<strong>Remove Inline CSS Comments</strong>
+Default: off
+
+Removes <code>/* … */</code> block comments from inline <code>&lt;style&gt;</code> blocks in the HTML output.
+<h4>Remove Unused Assets</h4>
+<strong>Remove Emoji Scripts</strong>
+Default: off
+
+Removes the WordPress emoji detection script, its inline stylesheet, and the
+s.w.org DNS prefetch hint. Safe to enable if you use real Unicode emoji in your
+content — browsers display them natively without the WordPress helper.
+
+<strong>Remove oEmbed / wp-embed</strong>
+Default: off
+
+Removes the <code>wp-embed.js</code> script and the oEmbed discovery links added to <code>&lt;head&gt;</code>.
+Also unregisters the oEmbed REST API endpoint. Disable only if you rely on
+embedding your WordPress posts inside other websites.
+
+<strong>Remove Block / Gutenberg CSS</strong>
+Default: off
+
+Dequeues <code>wp-block-library</code>, <code>wp-block-library-theme</code>, and <code>global-styles</code>
+stylesheets on the front-end. Skipped automatically on block (full-site-editing) themes.
+
+<strong>Disable WooCommerce Assets on Non-Shop Pages</strong>
+Default: off
+Requires: WooCommerce active
+
+Dequeues WooCommerce scripts and styles on pages that are unrelated to the shop,
+cart, checkout, or account. WooCommerce assets are always kept on those pages.
+<h4>Browser Cache Headers (.htaccess)</h4>
+<strong>Enable Browser Caching</strong>
+Default: off
+Requires: Apache with mod_expires, mod_headers, mod_deflate. .htaccess writable.
+
+Injects the following directives into the root <code>.htaccess</code> file inside a clearly
+labelled block that is never duplicated (a one-time backup, <code>.htaccess.bepluspb-bak</code>, is taken first):
+<ul>
+ 	<li><strong>Gzip compression</strong> (mod_deflate) for HTML, CSS, JS, JSON, SVG, and fonts.</li>
+ 	<li><strong>Brotli compression</strong> (mod_brotli, Apache 2.4.26+) for the same types.</li>
+ 	<li><strong>Expires headers</strong> (mod_expires): 1-year cache for images and fonts, 1 month for CSS/JS; no-cache for HTML, feeds and API responses.</li>
+ 	<li><strong>Cache-Control headers</strong> (mod_headers): <code>max-age=31536000, public, immutable</code>
+for images, fonts, and CSS/JS requested with a version query string; unversioned CSS/JS get 30 days.</li>
+</ul>
+Re-save the option after updating the plugin to refresh an existing block. Disabling this option or deactivating the plugin removes the injected block cleanly.
+<h4>JS File Minification &amp; Cache</h4>
+<strong>Minify JS Files</strong>
+Default: off
+Requires: wp-content/uploads/bepluspb-cache/ directory to be writable
+
+Minifies every enqueued JavaScript file using a safe character-by-character comment
+stripper that correctly handles string literals, template literals, regular expressions, and URL protocol
+slashes (<code>https://</code>). Already-minified <code>*.min.js</code> files and external CDN scripts are
+skipped. Cache files use a 12-character content MD5 hash for automatic cache busting.
+
+Lines are never joined to avoid breaking JavaScript’s Automatic Semicolon Insertion
+(ASI) rules.
+
+<strong>Cache Status</strong>
+
+Shows how many CSS and JS files are currently stored in the cache directory
+(<code>wp-content/uploads/bepluspb-cache/</code>). Use the “Clear CSS/JS Cache” or "Purge ALL Cache" button to delete
+all cached files; they are regenerated on the next page load.
+
+The “Beplus Performance Booster” item in the WordPress admin bar (visible to administrators on
+both the front-end and back-end) shows cache size and file count in a dropdown panel
+and provides a one-click button to purge the cache, plus the Generate Critical CSS and Analyze LCP tools.
+<h4>CDN</h4>
+<strong>Enable CDN</strong> / <strong>CDN URL</strong>
+Default: off
+
+Rewrites enqueued CSS/JS, media library images (including <code>srcset</code>), and matching URLs in post content, widgets and the rendered page to your CDN pull-zone domain (QUIC.cloud, BunnyCDN, KeyCDN or a CNAME). A preconnect hint to the CDN host is added. The plugin only rewrites URLs; it never contacts the CDN itself.
+
+<strong>File Types</strong>
+Default: css, js, jpg, jpeg, png, gif, webp, avif, svg, ico, woff, woff2, ttf, otf, eot, mp4, webm, pdf
+
+<strong>Exclude from CDN</strong>
+Default: empty. One URL keyword per line.
+
+<strong>Serve WebP/AVIF Images</strong>
+Default: off
+
+Swaps a JPG/PNG URL for a same-named <code>.avif</code> or <code>.webp</code> file when it already exists on disk and the visitor's browser accepts it (AVIF preferred). The plugin does not create or convert images.
+<h4>Cloudflare</h4>
+<strong>Enable Cloudflare Integration</strong>
+Default: off
+
+Connect a zone with an API Token (Zone &gt; Cache Purge and Zone &gt; Zone Settings; Global API Keys are not supported). "Test Connection" validates the token and detects the zone for this site's domain. When on, Clear Cache and Purge ALL Cache also purge Cloudflare. Nothing runs on a regular page load.
+
+<strong>Purge Edited Pages</strong>
+Default: off
+
+When a post is published, updated, unpublished or trashed, only its page, the home page, its archives, the author page and the feed are purged at Cloudflare. A bulk edit purges the whole zone once. Useful only when Cloudflare caches your HTML ("Cache Everything" rule).
+
+<strong>Purge Cloudflare Now</strong> and <strong>Development Mode</strong> (Turn ON / Turn OFF / Check Status) are available as buttons; Development Mode turns itself off after 3 hours.
+<h4>Per-Page Cache Disable (Meta Box)</h4>
+Every post and page edit screen includes a “Beplus Performance Booster” meta box in the sidebar.
+Checking <strong>Disable CSS/JS cache optimizations for this page/post</strong> stores the
+_bepluspb_disable_cache flag in post meta. When set, the Minify CSS Files and Minify
+JS Files features are bypassed for that specific URL and the original (unminified)
+files are served instead. Useful for debugging or resolving conflicts on a specific
+page without disabling minification site-wide.
+<h4>External services</h4>
+The plugin contacts an outside server only when you ask it to: Google Fonts (fonts.googleapis.com and fonts.gstatic.com) when "Self-host" is on, to download the fonts once; and the Cloudflare API when you use the Cloudflare tab. The Page Cache preload only requests your own site.

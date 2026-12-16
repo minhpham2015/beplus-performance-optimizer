@@ -44,7 +44,7 @@ accidentally break the admin panel or your own editing experience.
 * Automatic exclusions for WooCommerce, Elementor, Divi, XStore, Slider Revolution, Gravity Forms and payment/CAPTCHA scripts
 * Cloudflare: purge only the pages you edit instead of the whole zone
 
-Full settings reference (every option, default, and what it does) has moved out of this readme to keep the Description section within WordPress.org's import limits: https://github.com/minhpham2015/beplus-performance-optimizer/blob/master/docs/SETTINGS_REFERENCE.md
+Full settings reference (every option, default, and what it does): https://beplusthemes.com/products/beplus-performance-booster/
 
 Credits: the Advanced "Delay JS" runtime (`assets/js/delay-advanced.js`) is derived from WP Meteor by Aleksandr Guidrevitch (https://wordpress.org/plugins/wp-meteor/), licensed GPLv3 or later, and modified for this plugin. Because of it the plugin as a whole is distributed under GPLv3 or later terms (GPLv2-or-later code may be combined with GPLv3-or-later code).
 
