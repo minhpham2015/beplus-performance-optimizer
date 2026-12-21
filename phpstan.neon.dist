@@ -14,7 +14,6 @@ parameters:
     ignoreErrors:
         # WP-CLI classes only exist inside WP-CLI (includes/class-bepluspb-cli.php is loaded only there).
         - '#unknown class WP_CLI#'
-        - '#Class WP_CLI not found#'
 
 includes:
     - vendor/szepeviktor/phpstan-wordpress/extension.neon
