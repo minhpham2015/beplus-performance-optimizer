@@ -179,6 +179,31 @@ file_put_contents( dirname( $new['file'] ) . '/.tmp-stale', 'x' ); touch( dirnam
 t_ok( 2 === $E::gc(), 'gc removes the expired page and the stale temp file' );
 t_ok( ! is_file( $old['file'] ) && ! is_dir( dirname( $old['file'] ) ) && is_file( $new['file'] ), 'gc keeps fresh pages and prunes empty directories' );
 
+// ---- GC: optional size limit (page_cache_max_mb) ----------------------------
+$E::purge_all();
+$big = str_repeat( 'x', 400000 ) . '<html></html>';
+$pages = array();
+foreach ( array( 'a', 'b', 'c', 'd' ) as $i => $slug ) {
+	$cx = ctx( '/size-' . $slug . '/' );
+	$E::store( $cx, $big );
+	touch( $cx['file'], time() - 300 + $i * 60 ); // a is the oldest, d the newest; all within the TTL.
+	$pages[ $slug ] = $cx['file'];
+}
+write_cfg(); // No limit configured: nothing is evicted.
+$E::gc();
+t_ok( 4 === $E::count_files()['files'], 'without a size limit gc keeps every fresh page' );
+write_cfg( array( 'max_mb' => 1 ) ); // ~1.6 MB stored, limit 1 MB, target 0.9 MB.
+$removed = $E::gc();
+t_ok( ! is_file( $pages['a'] ) && ! is_file( $pages['b'] ) && is_file( $pages['d'] ), 'the size limit removes the oldest pages first and keeps the newest' );
+t_ok( $E::count_files()['bytes'] <= (int) ( 1048576 * 0.9 ) && 2 === $removed, 'the cache ends at or below 90% of the limit' );
+write_cfg( array( 'max_mb' => 99999 ) );
+$cfg_read = $E::load_config();
+t_ok( 10240 * 1048576 === $cfg_read['max_bytes'], 'a huge max_mb is clamped to 10 GB' );
+write_cfg( array( 'max_mb' => -5 ) );
+t_ok( 0 === $E::load_config()['max_bytes'], 'a negative max_mb means no limit' );
+write_cfg();
+$E::purge_all();
+
 // ---- Device variants (wp_is_mobile parity) ------------------------------------
 $IPHONE  = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
 $ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36';

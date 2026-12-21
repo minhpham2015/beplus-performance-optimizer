@@ -117,6 +117,10 @@ checking whether it would break the SVN slug binding).
   `<?php exit; ?>` guard as Rule #1), stub install/removal, the capture buffer
   (opened at `template_redirect` priority -100 so it is outermost) and all
   invalidation hooks. See Hard Rule #8.
+- `includes/class-bepluspb-cli.php` — WP-CLI commands (`wp bepluspb status|purge|preload`), required from the main
+  file only inside `if ( defined( 'WP_CLI' ) && WP_CLI )`. Thin wrappers over existing methods: no request data, no
+  new file/DB/network surface, Object Cache never purged, Cloudflare only with `--cloudflare`. Keep it that way; a new
+  command needs its own assertions in `tests/test-cli.php`.
 - `includes/class-bepluspb-page-cache-preload.php` — optional cache warm-up
   (v1.2.0, `page_cache_preload`, default off). WP-Cron only; URL list is built from
   the site's own published content and every request is re-checked with
@@ -138,6 +142,9 @@ checking whether it would break the SVN slug binding).
   `Vary: Accept` (non-replacing) whenever this option is on — keep it, or
   page caches/Cloudflare will serve AVIF/WebP URLs to browsers that can't
   decode them.
+  Roadmap #12 (automatic WebP/AVIF conversion) would change that promise: if it is ever built, update this paragraph
+  first, keep it opt-in and path-validated (Hard Rule #3), and run it as a bounded background job, never during a
+  visitor's request.
   This class still never creates/converts images itself — only swaps the
   URL when the file is already present (produced by WP core 6.5+, a theme
   build step, or another plugin/service).
@@ -319,7 +326,9 @@ checking whether it would break the SVN slug binding).
    - **Never `glob()` cache paths** (use `list_dir()` / directory iterators), and
      keep percent-encoded unreserved characters decoded in `path_segments()` so
      one address is one copy.
-   - Anything printed on every page and stored in an option needs to be in
+   - **Size limit (`page_cache_max_mb`):** enforced by `gc()` only from a complete walk, oldest page first, via
+    `remove_page()` (so sidecars go with it). Never evict from a truncated walk, and never count `.hdr`/`.lst`.
+  - Anything printed on every page and stored in an option needs to be in
      `SITEWIDE_OPTIONS`/`WOOCOMMERCE_OPTIONS` (or the user's "Extra Settings"
      list); never make transients or frequently-written bookkeeping options purge.
    - What an edit purges depends on whether pages show *other* posts

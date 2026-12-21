@@ -151,6 +151,7 @@ function bepluspb_default_options() {
 		'page_cache_enabled'                 => 0,   // Needs the master cache toggle too. Off by default.
 		'page_cache_preload'                 => 0,   // Warm the cache from WP-Cron after it was emptied. Needs Page Cache.
 		'page_cache_ttl'                     => 10,  // Hours. Keep under 12 so WordPress nonces in cached forms stay valid.
+		'page_cache_max_mb'                  => 0,   // Size limit in MB (0 = none): the daily cleanup removes the oldest pages above it.
 		'page_cache_exclude_cookies'         => '',  // Extra cookie-name prefixes that bypass the page cache (newline-separated).
 		'page_cache_mobile'                  => 'auto', // 'auto' | 'separate' | 'same' | 'bypass': how mobile devices (wp_is_mobile()) are cached.
 		'page_cache_vary_cookies'            => '',  // Cookie names whose value gets its own cached copy (language/currency), newline-separated.
@@ -359,6 +360,12 @@ BEPLUSPB_Google_Fonts_Local::register_core_hooks();
 // plugin owns the drop-in) serve a stored page right now — before the theme and
 // the main query load. A no-op whenever the drop-in already had its chance.
 BEPLUSPB_Page_Cache::maybe_serve_fallback();
+
+// WP-CLI: `wp bepluspb status|purge|preload` (class is only loaded inside WP-CLI).
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-cli.php';
+	WP_CLI::add_command( 'bepluspb', 'BEPLUSPB_CLI' );
+}
 
 // ---------------------------------------------------------------------------
 // ACTIVATION / DEACTIVATION HOOKS

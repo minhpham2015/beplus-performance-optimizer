@@ -645,6 +645,20 @@ else :
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_page_cache_max_mb"><?php esc_html_e( 'Size Limit (MB)', 'beplus-performance-booster' ); ?></label>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<input type="number" id="bepluspb_page_cache_max_mb" min="0" max="10240" step="1" class="small-text"
+							name="<?php echo $name; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>[page_cache_max_mb]"
+							value="<?php echo esc_attr( (string) BEPLUSPB_Page_Cache::sanitize_max_mb( $opts['page_cache_max_mb'] ?? 0 ) ); ?>">
+						<p class="description">
+							<?php esc_html_e( '0 means no limit. When the stored pages are larger than this, the daily cleanup removes the oldest ones until the cache is at 90% of the limit. It is checked once a day, not on every page, so the folder can briefly exceed it.', 'beplus-performance-booster' ); ?>
+						</p>
+					</div>
+				</div>
+
+				<div class="bepluspb-form-row">
+					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_page_cache_preload"><?php esc_html_e( 'Preload', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">

@@ -292,6 +292,16 @@ class BEPLUSPB_Page_Cache {
 	}
 
 	/**
+	 * Clamp the optional size limit (megabytes, 0 = no limit).
+	 *
+	 * @param mixed $mb Raw value.
+	 * @return int
+	 */
+	public static function sanitize_max_mb( $mb ) {
+		return max( 0, min( 10240, (int) $mb ) );
+	}
+
+	/**
 	 * Normalise the "extra bypass cookies" textarea to safe cookie-name prefixes.
 	 *
 	 * @param mixed $raw Raw textarea value.
@@ -745,6 +755,7 @@ class BEPLUSPB_Page_Cache {
 			'version'         => 1,
 			'enabled'         => self::is_enabled( $opts ),
 			'ttl'             => self::sanitize_ttl_hours( $opts['page_cache_ttl'] ?? 10 ) * HOUR_IN_SECONDS,
+			'max_mb'          => self::sanitize_max_mb( $opts['page_cache_max_mb'] ?? 0 ),
 			'hosts'           => self::allowed_hosts(),
 			'exclude_paths'   => bepluspb_exclude_list( $opts, 'pages' ),
 			'exclude_cookies' => bepluspb_parse_exclude_list( $opts['page_cache_exclude_cookies'] ?? '' ),

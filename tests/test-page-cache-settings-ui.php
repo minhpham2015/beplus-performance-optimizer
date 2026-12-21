@@ -33,6 +33,7 @@ class BEPLUSPB_Page_Cache {
 	public static $owner = 'WP Rocket';
 	public static function foreign_dropin_owner() { return self::$owner; }
 	public static function sanitize_ttl_hours( $h ) { return (int) $h; }
+	public static function sanitize_max_mb( $m ) { return max( 0, (int) $m ); }
 	public static function sanitize_choice( $v, $allowed, $d ) { return in_array( $v, $allowed, true ) ? $v : $d; }
 	public static function detected_vary_cookies() { return array(); }
 	public static function purges_everything_on_post_change( $o = null ) { return false; }
@@ -66,6 +67,7 @@ function render( array $status, $enabled, array $opts_over = array() ) {
 $html = render( healthy( array( 'enabled' => false, 'mode' => 'off', 'dropin' => 'missing', 'config_ok' => false, 'hosts_ok' => false, 'observers' => false, 'bypassed' => array( 'Wordfence' ), 'errors' => array( 'stale error' ) ) ), false );
 t_ok( false === strpos( $html, '>Status<' ) && false === strpos( $html, 'Off.' ), 'no "Status" row and no "Off." while the cache is off' );
 t_ok( false === strpos( $html, 'bepluspb-page-cache-status' ) && false === strpos( $html, ' cached pages (' ) && false === strpos( $html, 'bepluspb-warn' ) && false === strpos( $html, 'Wordfence' ), 'nothing at all is reported while it is off, not even leftovers from an earlier run' );
+t_ok( false !== strpos( $html, 'name="o[page_cache_max_mb]"' ) || false !== strpos( $html, '[page_cache_max_mb]"' ), 'the size limit field is rendered' );
 t_ok( false !== strpos( $html, 'id="bepluspb_page_cache_enabled"' ) && false !== strpos( $html, 'bepluspb_page_cache_ttl' ), 'the settings themselves are still there' );
 t_ok( false === BEPLUSPB_Page_Cache::$stats_requested, 'the cache directory is not walked while the cache is off' );
 
