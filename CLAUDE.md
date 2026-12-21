@@ -326,9 +326,9 @@ checking whether it would break the SVN slug binding).
    - **Never `glob()` cache paths** (use `list_dir()` / directory iterators), and
      keep percent-encoded unreserved characters decoded in `path_segments()` so
      one address is one copy.
-   - **Size limit (`page_cache_max_mb`):** enforced by `gc()` only from a complete walk, oldest page first, via
-    `remove_page()` (so sidecars go with it). Never evict from a truncated walk, and never count `.hdr`/`.lst`.
-  - Anything printed on every page and stored in an option needs to be in
+    - **Size limit (`page_cache_max_mb`):** enforced by `gc()` only from a complete walk, oldest page first, via
+     `remove_page()` (so sidecars go with it). Never evict from a truncated walk, and never count `.hdr`/`.lst`.
+   - Anything printed on every page and stored in an option needs to be in
      `SITEWIDE_OPTIONS`/`WOOCOMMERCE_OPTIONS` (or the user's "Extra Settings"
      list); never make transients or frequently-written bookkeeping options purge.
    - What an edit purges depends on whether pages show *other* posts
