@@ -173,6 +173,7 @@ if ( ! class_exists( 'BEPLUSPB_Page_Cache_Engine', false ) ) {
 
 			self::$config = array(
 				'ttl'             => max( 60, (int) ( $cfg['ttl'] ?? 36000 ) ),
+				'max_bytes'       => max( 0, min( 10240, (int) ( $cfg['max_mb'] ?? 0 ) ) ) * 1048576,
 				'hosts'           => array_values( array_filter( array_map( 'strtolower', array_map( 'strval', $cfg['hosts'] ) ) ) ),
 				'exclude_paths'   => isset( $cfg['exclude_paths'] ) && is_array( $cfg['exclude_paths'] ) ? array_map( 'strval', $cfg['exclude_paths'] ) : array(),
 				'exclude_cookies' => isset( $cfg['exclude_cookies'] ) && is_array( $cfg['exclude_cookies'] ) ? array_map( array( __CLASS__, 'php_cookie_name' ), $cfg['exclude_cookies'] ) : array(),
@@ -1019,8 +1020,11 @@ if ( ! class_exists( 'BEPLUSPB_Page_Cache_Engine', false ) ) {
 			$cutoff   = time() - $ttl;
 			$iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $root, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::CHILD_FIRST );
 			$looked   = 0;
+			$kept     = array(); // Pages that survived the TTL pass: array( mtime, size, path ), for the size limit.
+			$cut_off  = false;   // The walk stopped early, so the totals below would be incomplete.
 			foreach ( $iterator as $entry ) {
 				if ( $max_entries > 0 && ++$looked > $max_entries ) {
+					$cut_off = true;
 					break;
 				}
 				$path = $entry->getPathname();
@@ -1038,9 +1042,38 @@ if ( ! class_exists( 'BEPLUSPB_Page_Cache_Engine', false ) ) {
 						if ( self::remove_page( $path ) ) {
 							++$removed;
 						}
+					} elseif ( 0 === strpos( $name, 'index' ) && '.html' === substr( $name, -5 ) && count( $kept ) < 50000 ) {
+						$kept[] = array( $entry->getMTime(), $entry->getSize(), $path );
 					}
 				} elseif ( $entry->isDir() && dirname( $path ) !== $root ) {
 					@rmdir( $path ); // Only succeeds when empty.
+				}
+			}
+			// Optional size limit: drop the oldest pages until the cache is at 90% of it. Only from a complete
+			// walk (a partial one would under-count and evict too little or the wrong files).
+			$max_bytes = $cfg ? (int) $cfg['max_bytes'] : 0;
+			if ( $max_bytes > 0 && ! $cut_off && count( $kept ) < 50000 ) {
+				$total = 0;
+				foreach ( $kept as $page ) {
+					$total += $page[1];
+				}
+				if ( $total > $max_bytes ) {
+					usort(
+						$kept,
+						static function ( $a, $b ) {
+							return $a[0] <=> $b[0];
+						}
+					);
+					$target = (int) ( $max_bytes * 0.9 );
+					foreach ( $kept as $page ) {
+						if ( $total <= $target ) {
+							break;
+						}
+						if ( self::remove_page( $page[2] ) ) {
+							$total -= $page[1];
+							++$removed;
+						}
+					}
 				}
 			}
 			return $removed;

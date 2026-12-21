@@ -459,6 +459,7 @@ class BEPLUSPB_Admin {
 		}
 
 		$sanitized['page_cache_ttl']             = BEPLUSPB_Page_Cache::sanitize_ttl_hours( $input['page_cache_ttl'] ?? 10 );
+		$sanitized['page_cache_max_mb']          = BEPLUSPB_Page_Cache::sanitize_max_mb( $input['page_cache_max_mb'] ?? 0 );
 		$sanitized['page_cache_exclude_cookies'] = BEPLUSPB_Page_Cache::sanitize_cookie_list( $input['page_cache_exclude_cookies'] ?? '' );
 		$sanitized['page_cache_vary_cookies']    = BEPLUSPB_Page_Cache::sanitize_cookie_list( $input['page_cache_vary_cookies'] ?? '' );
 		$sanitized['page_cache_purge_options']   = BEPLUSPB_Page_Cache::sanitize_option_names( $input['page_cache_purge_options'] ?? '' );

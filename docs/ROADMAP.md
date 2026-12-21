@@ -1,16 +1,16 @@
-# Roadmap 1.1.14 → 1.4.0
+# Roadmap (1.1.14 → 1.4.0, reviewed 2026-12-21)
 
 Progress-tracking file. When asked "how far along are we?", read this file and update the **Status** column.
 
 Status: `TODO` · `DOING` · `REVIEW` (code + automated tests done, waiting for a smoke test on real WordPress) · `DONE` · `BLOCKED`
 
-Last updated: 2026-12-15 · Current version: 1.3.8 (Delay JS exclusions by page type) on branch `staging` (1.3.7, the single release of the 2026-12-09 fixes, is already in `master`) · Default branch: `master`
+Last updated: 2026-12-21 · Current version: 1.3.8 (Delay JS exclusions by page type), already in `master` (CI on `master` green at `3ddf19b`, 2026-12-16) · Unreleased on top: WP-CLI (#15a) and the Page Cache size limit (#16) · Default branch: `master`
 
 > **About milestone names:** items #6–#10 and #13 were originally planned for 1.3.0/1.4.0 but actually shipped together in **1.3.5**. The 1.3.0/1.4.0 names are now just feature groups, not version numbers. The real 1.4.0 milestone will contain #11, #12, #14, #15.
 >
-> **Not yet smoke-tested on real WordPress:** #6–#10 and #13 (status `REVIEW`, test suites H1–H6, S1–S6, A1–A5, C1–C4, T1–T3 below). They stay out of `DONE` until those runs are finished. Repo check 2026-11-30: 70/70 `tests/test-*.php` files passed; 2026-12-09: the repo now has 72 test files (not re-run), GitHub CI status still not confirmed.
+> **Not yet smoke-tested on real WordPress:** #6–#10 and #13 (status `REVIEW`, test suites H1–H6, S1–S6, A1–A5, C1–C4, T1–T3 below). They stay out of `DONE` until those runs are finished. Repo check 2026-12-21: 79/79 `tests/test-*.php` files passed locally (PHP 8.3) and the GitHub CI run on `master` is green.
 >
-> **Smoke tests on real WordPress finished (2026-11-19):** Page Cache #1–#30, Delay JS #31–#32, Object Cache O1–O5 and the 1.3.x features (Critical CSS Generator, Self-host Google Fonts, HTML lazy load, Priority Images) all passed. Next: confirm CI is green on `master`, then #7–#10.
+> **Smoke tests on real WordPress finished (2026-11-19):** Page Cache #1–#30, Delay JS #31–#32, Object Cache O1–O5 and the 1.3.x features (Critical CSS Generator, Self-host Google Fonts, HTML lazy load, Priority Images) all passed. CI on `master` is now confirmed green (2026-12-16); what is left is the smoke-test debt below.
 
 ## 1.2.0 — Page cache (the biggest gap) — code already in 1.1.14, #4 remains to close the 1.2.0 milestone
 
@@ -32,15 +32,18 @@ Last updated: 2026-12-15 · Current version: 1.3.8 (Delay JS exclusions by page 
 | 9 | Safe testing mode (try-out for admins only, `?bepluspb_off=1`) | Option `safe_mode_admins_only` (only admins get the optimized site, visitors see the original, Page Cache is paused and purged) and `?bepluspb_off=1` (one unoptimized request, `nocache_headers`, the page cache neither serves nor stores). The admin bar has "View without optimizations". Does not cover `.htaccess`, Object Cache, Cloudflare, Predictive Navigation, Heartbeat. Test `test-safe-testing.php`. Not yet smoke-tested on real WP. | REVIEW |
 | 10 | Automatic excludes for popular plugins/themes | `BEPLUSPB_Compat`: static list (WooCommerce, Elementor, Divi, Slider Revolution, Gravity Forms + payment/CAPTCHA scripts), no network calls, merged into every Exclude box via `bepluspb_exclude_list()`; has a switch, a per-rule Skip button and a table in the Advanced tab. Test `test-compat-excludes.php` (135). Not yet smoke-tested on real WP. | REVIEW |
 
-## 1.4.0 — Expansion and polish (feature group; #13 shipped in 1.3.5, the rest not started)
+## 1.4.0 — Expansion and polish (feature group; #13 shipped in 1.3.5, #15a/#16 built and unreleased, the rest not started)
 
 | # | Feature | Notes | Status |
 |---|---|---|---|
-| 11 | Database cleanup | **Do last, with its own security review.** `$wpdb->prepare()`, preview, confirmation, nonce before capability. The first version is "preview counts" only. | TODO |
-| 12 | Automatic image conversion to WebP/AVIF | Check GD/Imagick, validate paths per Hard Rule #3. | TODO |
+| 11 | Database cleanup | **Needs a go/no-go decision before any code.** It contradicts the current security posture in CLAUDE.md ("Things NOT to do", Hard Rule #6: no DB writes outside `uninstall.php`) and is far from the plugin's job (front-end speed). If approved: do last, own security review, `$wpdb->prepare()`, preview counts only first, confirmation, nonce before capability. Default recommendation: drop it and point users to a dedicated cleanup plugin. | TODO (decision) |
+| 12 | Automatic image conversion to WebP/AVIF | **Needs a decision.** CLAUDE.md promises the CDN class "never creates/converts images"; core WordPress 6.5+ already writes WebP/AVIF sub-sizes and #1.0.9 swaps in existing siblings. If approved: opt-in, background WP-Cron job with a per-run file/CPU cap (never during a visitor's request), check GD/Imagick, validate every path per Hard Rule #3, keep originals, update the CLAUDE.md CDN paragraph first. | TODO (decision) |
 | 13 | Cloudflare: purge by URL when a post is edited | Option `cloudflare_purge_on_edit` (off by default, needs Cloudflare + zone). When a post is saved (wp-admin/REST/cron/WP-CLI, never when a visitor loads a page): purges exactly the post's URLs (+ the old URL if the slug changed, home page, posts page/CPT archive, term archives, author, feeds), batched once at `shutdown`, 30 URLs per call; more than 60 URLs purges the whole zone (at most once per minute). Test `test-cloudflare-purge-urls.php` (40). Not yet smoke-tested against real Cloudflare. | REVIEW |
-| 14 | Performance dashboard | After the page cache exists. | TODO |
-| 15 | Multisite + WP-CLI | | TODO |
+| 14 | Performance dashboard | Page cache exists now, so unblocked. **Define the metrics first.** Allowed sources only: things that cost nothing on a cache HIT (the engine has no WordPress and must stay fail-open, so no per-HIT counters or DB writes): stored pages/bytes (`count_files()`), asset-cache size, preload progress, last purge, feature on/off summary, and an admin-only before/after check (e.g. a stored PageSpeed/Lighthouse result entered or fetched on request). No visitor tracking. | TODO |
+| 15a | WP-CLI (`wp bepluspb status \| purge [--cloudflare] \| preload`) | `includes/class-bepluspb-cli.php`, thin wrappers over existing methods, loaded only inside WP-CLI. Test `test-cli.php` (13). Not yet run with a real `wp` binary (W1–W3 below). | REVIEW |
+| 15b | Multisite support | Split from the old #15, it is the large half. Both drop-ins (`object-cache.php`, `advanced-cache.php`) are network-wide while the Page Cache config/host allowlist and the options are per site; needs a design (per-site config vs network config, purge scope, uninstall already handles multisite). Do after #15a and #14. | TODO |
+| 16 | Page Cache size limit | Closes the "no limit on total size" known limitation. Option `page_cache_max_mb` (0 = no limit): the daily cleanup removes the oldest pages down to 90% of the limit, only from a complete walk. Tests in `test-page-cache-engine.php` / `-settings-ui.php`. Not yet smoke-tested (Z1–Z2 below). | REVIEW |
+| 17 | Compatibility & hardening track (ongoing) | The 1.3.7/1.3.8 releases were driven by one live Elementor/XStore/WooCommerce/PPOM site (Delay JS dependency/inline-data fixes, Delay rules by page type, XStore rule, foreign `advanced-cache.php` owner detection, Critical CSS "after load", Cloudflare fixes). Tracked here so it is planned, not accidental. Open: the builder presets (Divi, Flatsome, Avada, WPBakery, Bricks…) match handle prefixes that are **not verified against each product's source**; verify on real installs or label them best-effort. | DOING |
 
 ## Checklist for every feature/release
 
@@ -54,7 +57,13 @@ Last updated: 2026-12-15 · Current version: 1.3.8 (Delay JS exclusions by page 
 
 - Page cache #1–#3 were merged into 1.1.14 (opt-in, off by default) instead of waiting for 1.2.0. Milestone **1.2.0** = #4 preload + smoke test done + #1–#3 moved to `DONE` (reached 2026-11-19).
 - Still split into 1.2.0 → 1.3.0 → 1.4.0. _Not yet confirmed with the project owner; if they want to merge, jump straight to 1.4.0._
-- Priority: green CI → #6 (the rest), #7 (in parallel) → #8/#9 → #10 → #13/#12/#14/#15 → #11 last.
+- **Priority (2026-12-21):**
+  1. ~~Green CI on `master`~~ (done 2026-12-16).
+  2. Clear the smoke-test debt on real WordPress, highest blast radius first: **A1–A5** (Automatic Exclusions touches every Exclude box), **S1–S2** (Strong level), **T1–T3**, then H1–H6, then W1–W3 and Z1–Z2 (new). C1–C4 wait for a real Cloudflare zone. Move each passing item to `DONE`; no new `REVIEW` item should be released until the older ones are run.
+  3. #15a WP-CLI → #16 size limit (both built) → release together as 1.3.9.
+  4. #14 (metrics list first) → #15b Multisite.
+  5. #12 and #11 only after an explicit go/no-go from the project owner (see their rows); #11 stays last and needs its own security review.
+- Release naming: version numbers are no longer tied to the 1.2.0/1.3.0/1.4.0 group names; the groups are just feature sets.
 
 ## Known limitations of Page Cache
 
@@ -66,7 +75,7 @@ Remaining:
 - Widgets that list content through custom shortcodes/PHP (outside the standard block/widget list) are not detected automatically: choose "Every cached page" under "When a Post Is Edited".
 - **Themes/plugins that detect phones with their own code** (without calling `wp_is_mobile()`): Automatic mode cannot see them, choose "Always keep a separate mobile copy" (that mode sends `Vary: User-Agent` on every page → server caches such as Varnish/nginx fastcgi_cache lose hit rate).
 - **"Related posts" plugins that read posts with raw SQL** (`$wpdb`) instead of `WP_Query`/`get_posts` are not observed; choose "Every cached page". Neighbour post titles in the Prev/Next buttons only update when the TTL expires or when a post is published/unpublished.
-- No limit on total size/file count yet (only TTL + daily cleanup cron + blocking upper-case URLs/query strings). A separate mobile cache nearly doubles the file count.
+- Total size is limited only if the administrator sets "Size Limit (MB)" (#16, default 0 = off; checked by the daily cleanup, not per page). There is still no limit on the file count other than TTL, `MAX_VARIANTS` per URL and blocking upper-case URLs/query strings. A separate mobile cache nearly doubles the file count.
 - `phpcs`/`phpstan` cannot be run in the dev environment (composer cannot be installed) — waiting for CI. (CI error fixed in commit `9a11656`; confirm CI is green on `master` again.)
 
 ## Manual smoke test (FINISHED 2026-11-19 on real WordPress, all passed)
@@ -140,6 +149,8 @@ Checklist kept so it can be re-run when Page Cache/Delay JS is changed:
 | 2026-11-30 | Code review and fixes: Redis timeout, `users`/`site-transient` groups always non-persistent, the AJAX switch no longer resets default-on options, uninstall (ucss, multisite, no WP_Filesystem), `.htaccess` (immutable, setIfEmpty), drop-in nits. Bumped version to 1.3.6, drop-in build `bepluspb-1.3.6-20261130b` (Install Drop-in again needed). Smoke tests needed: turn off Redis then load a page, turn on the Recommended switch on a site upgraded from 1.3.4, uninstall the plugin on multisite. |
 | 2026-12-09 | Progress review (no code changes since 1.3.6): 5 items `DONE` (#1–#5), 6 `REVIEW` (#6–#10, #13), 4 `TODO` (#11, #12, #14, #15). Synced the header: 1.3.6 is in `master`. Open: confirm CI green on `master`, run smoke tests H/S/A/T (+ the three 1.3.6 checks), C1–C4 when a real Cloudflare zone is available. Suggested next: #15, #14, #12, then #11 last. |
 | 2026-12-09 | Fixes (folded into the single release 1.3.7) from live testing on an Elementor/XStore site (no roadmap item changed): Status tab no longer flags Elementor; Critical CSS Generator (250 KB limit, stored as ASCII so the serialized option survives the database charset, verified save); Cloudflare tab (every button said "Request failed" because of an undeclared `onSuccess`; Test Connection did not keep the zone because `sanitize_options()` overwrote it); Delay JS: libraries and inline data of excluded scripts, XStore rule, Advanced delay no longer excludes Elementor/XStore. Smoke tests of these on the live site still to confirm; the interim builds 1.3.7–1.3.18 used for testing were never published. |
+| 2026-12-15 | Released 1.3.8 (Delay JS exclusions by page type, scripts-seen list, builder presets); merged into `master`. Not tracked on this roadmap before the 2026-12-21 review (now item #17). |
+| 2026-12-21 | Roadmap review. Confirmed CI green on `master` (run on `3ddf19b`, 2026-12-16) and 78/78 tests locally (79/79 with the new `test-cli.php`). Header and log synced with 1.3.8. Split #15 into #15a WP-CLI (built, `REVIEW`) and #15b Multisite; built #16 Page Cache size limit (`REVIEW`); added #17 (compatibility track); #11/#12 turned into explicit go/no-go decisions, #14 needs its metrics defined first. Smoke tests of the older `REVIEW` items could not be run from this environment (no real WordPress/Cloudflare): still open, new priority order above. |
 
 ## Remaining items from the third review
 
@@ -197,3 +208,15 @@ The automated test uses a fake core `cache.php`; O1–O5 were run on real WordPr
 - **T1** Dashboard → "Exact changes before save": every row has a switch (changing the level/profile changes the list of rows; the Predictive Navigation mode row has no switch); toggle a few switches (Lazy Load, Minify HTML): the Active/Inactive label changes immediately, "Saved." appears, F5 keeps the state; the Settings page of the matching tab shows the right checkbox. Other options are unchanged (compare `wp option get bepluspb_settings`).
 - **T2** Browser Caching: turn on → a `# BEGIN Beplus…` block appears in `.htaccess`, turn off → it disappears, the rest of the file is untouched. Make `.htaccess` read-only → turning on reports an error and the switch flips back by itself.
 - **T3** Network error (DevTools → Offline) while turning on Delay JS: the switch flips back and shows an error. With Page Cache on, toggling a switch purges the cached pages (the next load is not a HIT).
+
+## Smoke test: WP-CLI and Page Cache size limit (not yet run)
+
+- **W1** `wp bepluspb status` on a site with Page Cache on: mode, drop-in, stored page count/size and (if preload is on) preload progress match the Page Cache card. On a site with the plugin active but Page Cache off, it prints "off" without a PHP warning.
+- **W2** `wp bepluspb purge`: `wp-content/cache/bepluspb*` pages and `bepluspb-cache/` assets are gone, exit code 0, the next page load re-creates them; it does **not** touch `object-cache.php`/Redis. With a read-only cache dir the exit code is non-zero. `wp bepluspb purge --cloudflare` with Cloudflare off prints a warning and still purges locally; with Cloudflare on, the zone is purged once.
+- **W3** `wp bepluspb preload` with Preload on: reports the queued URLs; run it again within 10 minutes: no second crawl (rate limit). With Preload off: error message, nothing scheduled.
+- **Z1** Set "Size Limit (MB)" to 1 on a site with more than 1 MB of cached pages, then run the cleanup (`wp cron event run bepluspb_page_cache_gc`): the oldest pages are gone, the newest remain, total is at or below ~0.9 MB, the site keeps working, and `.hdr`/`.lst` sidecars of removed pages are gone too.
+- **Z2** Size Limit 0 (default): the cleanup removes only expired pages. Entering 99999 saves as 10240, a negative number saves as 0.
+
+## Smoke-test order for the existing `REVIEW` items (2026-12-21)
+
+1. A1–A5 → 2. S1, S2 → 3. T1–T3 → 4. H1–H6 → 5. W1–W3, Z1–Z2 → 6. S3–S6 → 7. C1–C4 (needs a Cloudflare zone). Record the date and result of each batch in the progress log and move the item to `DONE` once all its tests pass.

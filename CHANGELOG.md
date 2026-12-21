@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **WP-CLI: `wp bepluspb status | purge [--cloudflare] | preload`** (`includes/class-bepluspb-cli.php`, `BEPLUSPB_CLI`). Loaded only when `WP_CLI` is defined; every command calls an existing method (`BEPLUSPB_Page_Cache::get_status()/purge_all()`, `BEPLUSPB_Minify::clear_cache()`, `BEPLUSPB_Page_Cache_Preload::start()`, `BEPLUSPB_Cloudflare::purge_all()`), reads no request data and never touches the Object Cache. `purge` mirrors the "Purge ALL" button; Cloudflare is purged only with `--cloudflare`. Exit code is non-zero when a local purge fails. Test: `tests/test-cli.php`.
+- **Page Cache: optional size limit** (`page_cache_max_mb`, default 0 = no limit, max 10240). The daily cleanup (`BEPLUSPB_Page_Cache_Engine::gc()`) removes the oldest pages until the cache is at 90% of the limit, only after a complete directory walk (never from a truncated one). Checked once a day, not on every store, so the folder can briefly exceed the limit. Tests: `tests/test-page-cache-engine.php`, `tests/test-page-cache-settings-ui.php`.
+
 ## [1.3.8] - 2026-12-15
 
 ### Added
