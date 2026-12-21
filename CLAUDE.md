@@ -585,5 +585,9 @@ _(none currently — WebP/AVIF auto-serve, previously listed here, shipped in v1
   target arbitrary hosts/ports without at least logging what was tested —
   `test_oc` already does this for Redis/Memcached testing (accepted risk,
   admin-only) but don't add more of these casually.
+- Don't put Pro/paid code in this plugin. WordPress.org forbids locked or license-gated features in a free
+  plugin; Pro (Automation, MCP, Clean Database, image conversion, multisite…) is a separate plugin that extends this one
+  through hooks (see `docs/ROADMAP.md`, "Pro roadmap"). This plugin may only advertise Pro with a dismissible,
+  informational notice, and a released free feature is never moved behind Pro.
 - Don't remove the `.min.js`/`.min.css` skip check in the minifier — it
   exists to avoid double-processing already-minified vendor files.
