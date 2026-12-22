@@ -120,6 +120,14 @@ checking whether it would break the SVN slug binding).
   `<?php exit; ?>` guard as Rule #1), stub install/removal, the capture buffer
   (opened at `template_redirect` priority -100 so it is outermost) and all
   invalidation hooks. See Hard Rule #8.
+  **Multisite:** nothing is shared between sites except the stub. Each site has its own config
+  `wp-content/.bepluspb_pc_sites/<site id>.php` and page root `cache/bepluspb-pages/site-<id>/`; before WordPress
+  knows the site, the engine finds it through pointer files `h-<md5(host|path)>.php` (longest site path wins) that
+  only count while the target config lists that address. `config_file()`/`cache_root()` follow `switch_to_blog()`, so
+  never build these paths by hand. `$blog_id` is already 1 before the site is known: test `$current_blog` too.
+  Never write a config for a site while another one is loaded (its plugins decide cookies/exclusions): call
+  `shutdown()` and let its next visit repair it. Whatever all sites share (plugins, themes, users) calls
+  `purge_network()`. Single-site paths and format are unchanged. Test: `tests/test-page-cache-multisite.php`.
 - `includes/class-bepluspb-cli.php` — WP-CLI commands (`wp bepluspb status|purge|preload`), required from the main
   file only inside `if ( defined( 'WP_CLI' ) && WP_CLI )`. Thin wrappers over existing methods: no request data, no
   new file/DB/network surface, Object Cache never purged, Cloudflare only with `--cloudflare`. Keep it that way; a new

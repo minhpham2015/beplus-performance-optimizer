@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.3.9] - 2026-12-22
 
+### Fixed
+- **Page Cache on multisite: every site has its own configuration and pages.** All sites wrote one `wp-content/.bepluspb_pc.php`, so the site saved last imposed its lifetime, hosts and exclusions on the network (the others silently stopped being cached) and switching Page Cache off on one site switched it off for all; clearing one site cleared all. Now: per-site config, page root and address pointers (`BEPLUSPB_Page_Cache_Engine::SITES_DIR`), shared `advanced-cache.php` removed only with the last site that uses it; purge, statistics, size limit and WP-CLI (`--url`) act on one site; plugin/theme/user changes clear the whole network; archived, deleted or moved sites are dropped at once; network deactivation and uninstall clean every site. The old shared file and pages are removed on the first sync and each site sets itself up on its next visit. Single-site installations are unchanged. Tests: `tests/test-page-cache-multisite.php`, and live on WordPress 7.2 (subdomain and subdirectory networks).
+- Settings of the current site were kept in memory after `switch_to_blog()`, so code running for another site read the wrong ones.
+
 ### Changed
 - **"AI Optimizer" tab is now "MCP (Pro)"**: information only about the separate Pro add-on, dismissible per administrator (user meta `bepluspb_hide_pro_tab`, `admin_post_bepluspb_dismiss_pro_tab`, removed on uninstall). No locked features or Pro code in this plugin.
 

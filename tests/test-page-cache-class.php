@@ -861,7 +861,10 @@ $GLOBALS['wpopts']['active_plugins'] = array( 'akismet/akismet.php', 'wordfence-
 t_ok( array() === $PC::bypassed_plugins(), 'only exact plugin folders match' );
 $GLOBALS['wpopts'] = array();
 t_ok( array() === $PC::bypassed_plugins() && array() === $PC::get_status( false )['bypassed'], 'nothing listed when none is active' );
-t_ok( false !== strpos( file_get_contents( $root . '/uninstall.php' ), "'.gc'" ), 'uninstall removes the daily-cleanup marker' );
+$old_root = $tmp . '/old-root';
+mkdir( $old_root ); foreach ( array( 'index.php', '.htaccess', '.gc' ) as $f ) { touch( "$old_root/$f" ); }
+$E::remove_root( $old_root );
+t_ok( ! is_dir( $old_root ) && false !== strpos( file_get_contents( $root . '/uninstall.php' ), '::remove_root(' ), 'uninstall removes the root with its protection files and the daily-cleanup marker' );
 
 // WP-CLI imports have no logged-in user but still edit the site (constants cannot be undefined: kept last).
 $GLOBALS['can_edit'] = false;

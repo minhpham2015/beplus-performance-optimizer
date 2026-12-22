@@ -232,6 +232,8 @@ function bepluspb_flush_options_cache() {
 	global $bepluspb_options_cache;
 	$bepluspb_options_cache = null;
 }
+// Multisite: the settings of another site must be read after switch_to_blog().
+add_action( 'switch_blog', 'bepluspb_flush_options_cache', 1, 0 );
 add_action( 'update_option_' . BEPLUSPB_OPTIONS_KEY, 'bepluspb_flush_options_cache' );
 
 /**
@@ -393,9 +395,13 @@ register_activation_hook(
 
 register_deactivation_hook(
 	__FILE__,
-	function () {
+	function ( $network_wide = false ) {
 		BEPLUSPB_Htaccess::remove_rules();
-		BEPLUSPB_Page_Cache::shutdown();
+		if ( $network_wide && is_multisite() ) {
+			BEPLUSPB_Page_Cache::shutdown_network();
+		} else {
+			BEPLUSPB_Page_Cache::shutdown();
+		}
 		wp_clear_scheduled_hook( BEPLUSPB_Google_Fonts_Local::CRON_HOOK );
 	}
 );

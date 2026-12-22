@@ -34,6 +34,12 @@ if ( ! class_exists( 'BEPLUSPB_Page_Cache_Engine', false ) ) {
 		/** Cache root, relative to wp-content/. */
 		const CACHE_SUBDIR = '/cache/bepluspb-pages';
 
+		/**
+		 * Multisite only: directory inside wp-content/ with one "<site id>.php" config per site and one
+		 * "h-<hash>.php" pointer per address (host + site path). Sites never write each other's files.
+		 */
+		const SITES_DIR = '.bepluspb_pc_sites';
+
 		/** Never cache a body larger than this. */
 		const MAX_BYTES = 5242880;
 
@@ -115,27 +121,174 @@ if ( ! class_exists( 'BEPLUSPB_Page_Cache_Engine', false ) ) {
 		const IGNORED_PARAMS = array( 'fbclid', 'gclid', 'msclkid', 'dclid', 'yclid', 'mc_cid', 'mc_eid', '_ga', '_gl', 'gad_source' );
 
 		/**
-		 * Request-level memo of the loaded config.
+		 * Request-level memo of the loaded configs: site id => config, or false when there is none.
+		 * A single site is always id 0; on multisite the current site can change (switch_to_blog()).
 		 *
-		 * @var array|null
+		 * @var array
 		 */
-		private static $config = null;
+		private static $config = array();
 
 		/**
-		 * Path to the guarded config file.
+		 * Memo of the site the address of this request belongs to (multisite, before WordPress knows it).
+		 *
+		 * @var int|null
+		 */
+		private static $request_site = null;
+
+		/**
+		 * Whether this is a network. Same constants as WordPress is_multisite(), which may not exist yet.
+		 *
+		 * @return bool
+		 */
+		public static function is_multisite() {
+			if ( defined( 'MULTISITE' ) ) {
+				return (bool) MULTISITE;
+			}
+			return defined( 'SUBDOMAIN_INSTALL' ) || defined( 'VHOST' ) || defined( 'SUNRISE' );
+		}
+
+		/**
+		 * The site this request (or the current switch_to_blog()) is about.
+		 *
+		 * WordPress sets $blog_id to 1 long before it knows the site of a network, so $current_blog
+		 * tells whether $blog_id can be trusted. Until then the address decides.
+		 *
+		 * @return int Site id; 0 on a single site, or when the address belongs to no cached site.
+		 */
+		private static function site_id() {
+			if ( ! self::is_multisite() ) {
+				return 0;
+			}
+			if ( isset( $GLOBALS['current_blog'], $GLOBALS['blog_id'] ) ) {
+				return (int) $GLOBALS['blog_id'];
+			}
+			if ( null === self::$request_site ) {
+				self::$request_site = self::site_of_request( $_SERVER );
+			}
+			return self::$request_site;
+		}
+
+		/**
+		 * Find the site an address belongs to: the longest site path wins ("/two/" before "/").
+		 *
+		 * @param array $server $_SERVER.
+		 * @return int Site id, or 0.
+		 */
+		private static function site_of_request( array $server ) {
+			$host = strtolower( (string) ( $server['HTTP_HOST'] ?? '' ) );
+			if ( ! preg_match( '/^[a-z0-9.-]+(:[0-9]{1,5})?$/D', $host ) ) {
+				return 0;
+			}
+			$segments = self::path_segments( explode( '?', (string) ( $server['REQUEST_URI'] ?? '' ), 2 )[0] );
+			if ( null === $segments ) {
+				return 0;
+			}
+			for ( $depth = min( 4, count( $segments ) ); $depth >= 0; $depth-- ) {
+				$path = $depth ? '/' . implode( '/', array_slice( $segments, 0, $depth ) ) . '/' : '/';
+				$site = self::pointer_target( $host, $path );
+				if ( $site ) {
+					return $site;
+				}
+			}
+			return 0;
+		}
+
+		/**
+		 * The site that owns an address. A pointer only counts while the config it names still lists
+		 * that address, so a pointer left behind by a moved or deleted site is harmless.
+		 *
+		 * @param string $host Lower-case host[:port].
+		 * @param string $path Site path with leading and trailing slash.
+		 * @return int Site id, or 0.
+		 */
+		public static function pointer_target( $host, $path ) {
+			$data = self::read_guarded( self::pointer_file( $host, $path ) );
+			$site = is_array( $data ) ? (int) ( $data['site'] ?? 0 ) : 0;
+			if ( $site < 1 ) {
+				return 0;
+			}
+			$cfg = self::read_guarded( self::sites_dir() . '/' . $site . '.php' );
+			$ok  = is_array( $cfg ) && ( $cfg['path'] ?? '' ) === $path && is_array( $cfg['hosts'] ?? null ) && in_array( $host, $cfg['hosts'], true );
+			return $ok ? $site : 0;
+		}
+
+		/**
+		 * Pointer file of one address. The hash keeps request data out of the file name.
+		 *
+		 * @param string $host Lower-case host[:port].
+		 * @param string $path Site path.
+		 * @return string
+		 */
+		public static function pointer_file( $host, $path ) {
+			return self::sites_dir() . '/h-' . md5( $host . '|' . $path ) . '.php';
+		}
+
+		/**
+		 * Directory of the per-site configs of a network.
+		 *
+		 * @return string
+		 */
+		public static function sites_dir() {
+			return self::content_dir() . '/' . self::SITES_DIR;
+		}
+
+		/**
+		 * Ids of the sites of a network that have a config, i.e. use the page cache.
+		 *
+		 * @return int[]
+		 */
+		public static function configured_sites() {
+			$ids = array();
+			foreach ( self::list_dir( self::sites_dir(), '', '.php' ) as $file ) {
+				if ( preg_match( '/^([1-9][0-9]*)\.php$/D', basename( $file ), $m ) ) {
+					$ids[] = (int) $m[1];
+				}
+			}
+			return $ids;
+		}
+
+		/**
+		 * Decode a file that starts with the exit guard.
+		 *
+		 * @param string $file File.
+		 * @return mixed Decoded JSON, or null.
+		 */
+		private static function read_guarded( $file ) {
+			$raw = is_file( $file ) ? @file_get_contents( $file ) : false;
+			if ( false === $raw || 0 !== strpos( $raw, self::CONFIG_GUARD ) ) {
+				return null;
+			}
+			return json_decode( substr( $raw, strlen( self::CONFIG_GUARD ) ), true );
+		}
+
+		/**
+		 * Path to the guarded config file (of the current site on multisite).
 		 *
 		 * @return string
 		 */
 		public static function config_file() {
+			if ( self::is_multisite() ) {
+				return self::sites_dir() . '/' . self::site_id() . '.php';
+			}
 			return self::content_dir() . '/' . self::CONFIG_FILE;
 		}
 
 		/**
-		 * Absolute cache root (no trailing slash).
+		 * Absolute cache root (no trailing slash). On multisite each site has its own, so storing,
+		 * purging, counting and the size limit never reach another site's pages.
 		 *
 		 * @return string
 		 */
 		public static function cache_root() {
+			return self::base_root() . ( self::is_multisite() ? '/site-' . self::site_id() : '' );
+		}
+
+		/**
+		 * The directory that holds every cached page of the installation.
+		 *
+		 * @return string
+		 */
+		public static function base_root() {
 			return self::content_dir() . self::CACHE_SUBDIR;
 		}
 
@@ -154,24 +307,18 @@ if ( ! class_exists( 'BEPLUSPB_Page_Cache_Engine', false ) ) {
 		 * @return array|null Config, or null when missing/invalid/disabled.
 		 */
 		public static function load_config() {
-			if ( false === self::$config ) {
-				return null;
+			$site = self::site_id();
+			if ( isset( self::$config[ $site ] ) ) {
+				return self::$config[ $site ] ? self::$config[ $site ] : null;
 			}
-			if ( is_array( self::$config ) ) {
-				return self::$config;
-			}
-			self::$config = false;
+			self::$config[ $site ] = false;
 
-			$raw = @file_get_contents( self::config_file() );
-			if ( false === $raw || 0 !== strpos( $raw, self::CONFIG_GUARD ) ) {
-				return null;
-			}
-			$cfg = json_decode( substr( $raw, strlen( self::CONFIG_GUARD ) ), true );
+			$cfg = self::read_guarded( self::config_file() );
 			if ( ! is_array( $cfg ) || empty( $cfg['enabled'] ) || empty( $cfg['hosts'] ) || ! is_array( $cfg['hosts'] ) ) {
 				return null;
 			}
 
-			self::$config = array(
+			self::$config[ $site ] = array(
 				'ttl'             => max( 60, (int) ( $cfg['ttl'] ?? 36000 ) ),
 				'max_bytes'       => max( 0, min( 10240, (int) ( $cfg['max_mb'] ?? 0 ) ) ) * 1048576,
 				'hosts'           => array_values( array_filter( array_map( 'strtolower', array_map( 'strval', $cfg['hosts'] ) ) ) ),
@@ -180,8 +327,9 @@ if ( ! class_exists( 'BEPLUSPB_Page_Cache_Engine', false ) ) {
 				'accept_variants' => ! empty( $cfg['accept_variants'] ),
 				'mobile'          => isset( $cfg['mobile'] ) && in_array( $cfg['mobile'], array( 'same', 'separate', 'auto', 'bypass' ), true ) ? $cfg['mobile'] : 'same',
 				'vary_cookies'    => isset( $cfg['vary_cookies'] ) && is_array( $cfg['vary_cookies'] ) ? array_slice( array_values( array_filter( array_map( array( __CLASS__, 'php_cookie_name' ), $cfg['vary_cookies'] ), 'strlen' ) ), 0, 8 ) : array(),
+				'path'            => isset( $cfg['path'] ) ? (string) $cfg['path'] : '/',
 			);
-			return self::$config;
+			return self::$config[ $site ];
 		}
 
 		/**
@@ -199,7 +347,8 @@ if ( ! class_exists( 'BEPLUSPB_Page_Cache_Engine', false ) ) {
 		 * Forget the memoised config (tests, config rewrites in the same request).
 		 */
 		public static function reset() {
-			self::$config = null;
+			self::$config       = array();
+			self::$request_site = null;
 		}
 
 		/**
@@ -965,6 +1114,51 @@ if ( ! class_exists( 'BEPLUSPB_Page_Cache_Engine', false ) ) {
 				$result['status'] = 0 === $result['deleted'] ? 'failed' : 'partial';
 			}
 			return $result;
+		}
+
+		/**
+		 * Remove the cached pages of every site of a network (plugin, theme or shared user changes).
+		 */
+		public static function purge_network() {
+			foreach ( self::list_dir( self::base_root(), 'site-', '', true ) as $root ) {
+				foreach ( self::list_dir( $root, '', '', true ) as $host_dir ) {
+					self::remove_tree( $host_dir, $root, true );
+				}
+			}
+		}
+
+		/**
+		 * Multisite: drop what older versions shared between all sites (one config, one page tree).
+		 */
+		public static function remove_shared_leftovers() {
+			$shared = self::content_dir() . '/' . self::CONFIG_FILE;
+			if ( ! self::is_multisite() || ! is_file( $shared ) ) {
+				return;
+			}
+			@unlink( $shared );
+			$base = self::base_root();
+			foreach ( self::list_dir( $base, '', '', true ) as $dir ) {
+				if ( ! preg_match( '/^site-[0-9]+$/D', basename( $dir ) ) ) {
+					self::remove_tree( $dir, $base, true );
+				}
+			}
+		}
+
+		/**
+		 * Remove the current cache root once it is empty of pages (site deleted, plugin uninstalled).
+		 *
+		 * @param string|null $root Root to remove (defaults to the current one).
+		 */
+		public static function remove_root( $root = null ) {
+			$root = $root ?? self::cache_root();
+			foreach ( array( 'index.php', '.htaccess', '.gc' ) as $support ) {
+				if ( is_file( $root . '/' . $support ) ) {
+					@unlink( $root . '/' . $support );
+				}
+			}
+			if ( is_dir( $root ) ) {
+				@rmdir( $root ); // Only succeeds when empty.
+			}
 		}
 
 		/**

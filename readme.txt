@@ -124,6 +124,7 @@ The optional Page Cache Preload only requests your own site's pages.
 * New: WP-CLI commands: wp bepluspb status, purge [--cloudflare] and preload.
 * New: optional Page Cache size limit (MB). The daily cleanup removes the oldest pages above it. Off by default.
 * Changed: the "AI Optimizer" tab is now "MCP (Pro)", an information tab about a separate add-on. You can hide it.
+* Fix: multisite: Page Cache is now separate for each site of a network. Before, the site saved last changed the lifetime and exclusions of all sites, and switching it off on one site switched it off everywhere.
 * New (developers): add-ons can add settings tabs with the bepluspb_admin_tabs filter and the bepluspb_admin_tab_panel action.
 
 = 1.3.8 =
@@ -409,7 +410,7 @@ The optional Page Cache Preload only requests your own site's pages.
 == Upgrade Notice ==
 
 = 1.3.9 =
-Adds WP-CLI commands and an optional Page Cache size limit. The AI Optimizer tab is now MCP (Pro) and can be hidden.
+Adds WP-CLI commands and an optional Page Cache size limit. The AI Optimizer tab is now MCP (Pro) and can be hidden. Multisite: fixes Page Cache settings of one site affecting the others.
 
 = 1.3.8 =
 Adds Delay JS exclusions by page type (product, shop, home), a Delay-only exclude box with regular expressions, and a debug view. Nothing changes until you tick a group; press "Purge ALL Cache" once after updating.
