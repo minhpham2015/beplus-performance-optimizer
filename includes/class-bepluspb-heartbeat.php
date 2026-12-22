@@ -134,6 +134,9 @@ class BEPLUSPB_Heartbeat {
 		}
 		$current              = isset( $settings['interval'] ) && is_numeric( $settings['interval'] ) ? (int) $settings['interval'] : 0;
 		$settings['interval'] = max( $current, $interval );
+		// The editors and the post list ask for a 10-second pulse from JavaScript once loaded; only this floor stops them.
+		$floor                       = isset( $settings['minimalInterval'] ) && is_numeric( $settings['minimalInterval'] ) ? (int) $settings['minimalInterval'] : 0;
+		$settings['minimalInterval'] = max( $floor, $interval );
 		return $settings;
 	}
 

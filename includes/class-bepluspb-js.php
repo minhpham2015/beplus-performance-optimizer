@@ -93,6 +93,15 @@ class BEPLUSPB_JS {
 		return function_exists( 'apply_filters' ) && ! apply_filters( 'bepluspb_delay_js_enabled', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- prefixed.
 	}
 
+	/**
+	 * Whether Automatic Exclusions keep the whole page out of Delay JS (both modes).
+	 *
+	 * @return bool
+	 */
+	private static function page_is_undelayed() {
+		return class_exists( 'BEPLUSPB_Compat' ) && BEPLUSPB_Compat::page_needs_scripts_now( bepluspb_get_options() );
+	}
+
 	// =========================================================================
 	// Remove JS handles
 	// =========================================================================
@@ -334,6 +343,9 @@ class BEPLUSPB_JS {
 	 * @return string         Modified (or original) tag.
 	 */
 	public static function delay_scripts( $tag, $handle, $src ) {
+		if ( self::page_is_undelayed() ) {
+			return $tag;
+		}
 		$never_delay = array( 'jquery', 'jquery-core', 'jquery-migrate', 'wc-cart-fragments', 'bepluspb-delay-js', 'bepluspb-lazy-fallback' );
 		if ( in_array( $handle, $never_delay, true ) ) {
 			return self::kept( $tag, $handle, $src, 'never-delay handle' );
@@ -625,6 +637,9 @@ class BEPLUSPB_JS {
 	 * Enqueue the simple delay loader script with the exclude list.
 	 */
 	public static function enqueue_delay_script() {
+		if ( self::page_is_undelayed() ) {
+			return;
+		}
 		$opts    = bepluspb_get_options();
 		$exclude = bepluspb_exclude_list( $opts, 'js' );
 
@@ -669,7 +684,7 @@ class BEPLUSPB_JS {
 	public static function advanced_buffer_start() {
 		self::$buffer_level = null;
 
-		if ( BEPLUSPB_Utils::is_buffer_excluded_request() ) {
+		if ( BEPLUSPB_Utils::is_buffer_excluded_request() || self::page_is_undelayed() ) {
 			return;
 		}
 

@@ -295,6 +295,7 @@ trait BEPLUSPB_Admin_Actions {
 			self::redirect_after_purge();
 		}
 		set_transient( $lock, 1, 15 );
+		$page = BEPLUSPB_Page_Cache::purge_all(); // First: clearing the assets purges the pages too, and then none is left to count.
 		$disk = BEPLUSPB_Minify::clear_cache();
 		$cf   = array(
 			'status'  => 'skipped',
@@ -307,7 +308,6 @@ trait BEPLUSPB_Admin_Actions {
 				'message' => ! empty( $raw['success'] ) ? __( 'Cloudflare cache purged.', 'beplus-performance-booster' ) : __( 'Cloudflare purge failed; verify its configuration.', 'beplus-performance-booster' ),
 			);
 		}
-		$page    = BEPLUSPB_Page_Cache::purge_all();
 		$all     = array( $disk['status'], $page['status'], $cf['status'] );
 		$overall = ( 'failed' === $disk['status'] && 'failed' === $cf['status'] ) ? 'failed' : ( ( in_array( 'failed', $all, true ) || in_array( 'partial', $all, true ) ) ? 'partial' : 'success' );
 		$report  = array(

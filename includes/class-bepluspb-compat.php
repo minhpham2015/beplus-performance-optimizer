@@ -46,14 +46,14 @@ class BEPLUSPB_Compat {
 				'js'      => array( 'woocommerce/assets/js/' ),
 				'css'     => array( 'woocommerce/assets/css/' ),
 				'pages'   => array( __CLASS__, 'woocommerce_pages' ),
-				'note'    => __( 'Cart, checkout and add-to-cart scripts run at once and keep their original styles; the cart, checkout and account pages (under your own page addresses) are never stored by the page cache.', 'beplus-performance-booster' ),
+				'note'    => __( 'Cart, checkout and add-to-cart scripts run at once and keep their original styles (Delay JS is off on the cart and checkout pages); the cart, checkout and account pages (under your own page addresses) are never stored by the page cache.', 'beplus-performance-booster' ),
 			),
 			'elementor'    => array(
 				'label'   => 'Elementor',
 				'plugins' => array( 'elementor/elementor.php', 'elementor-pro/elementor-pro.php' ),
 				'replay'  => true,
 				'js'      => array( 'elementor/assets/js/', 'elementor-pro/assets/js/', 'elementor/assets/lib/', 'elementor-pro/assets/lib/' ),
-				'css'     => array( 'elementor/assets/css/', 'elementor-pro/assets/css/', '/uploads/elementor/' ),
+				'css'     => array( 'elementor/assets/css/', 'elementor-pro/assets/css/', 'elementor/assets/lib/', 'elementor-pro/assets/lib/', '/uploads/elementor/' ),
 				'note'    => __( 'Elementor loads, orders and caches its own scripts and stylesheets, so they stay out of minify, defer, Delay JS (Simple) and CSS deferral. Delay JS (Advanced) replays every script in its original order, so it delays them too.', 'beplus-performance-booster' ),
 			),
 			'divi'         => array(
@@ -298,6 +298,21 @@ class BEPLUSPB_Compat {
 			}
 		}
 		return $paths;
+	}
+
+	/**
+	 * Whether Delay JS must stay off for this page: the WooCommerce cart and checkout. Their block versions are drawn
+	 * by about 40 shared React files, so delaying any of them leaves an empty page until the first interaction, and
+	 * payment gateways add their own scripts. Only valid once the main query has run.
+	 *
+	 * @param array $opts Options.
+	 * @return bool
+	 */
+	public static function page_needs_scripts_now( $opts ) {
+		if ( ! function_exists( 'is_cart' ) || ! function_exists( 'is_checkout' ) || ! ( is_cart() || is_checkout() ) ) {
+			return false;
+		}
+		return isset( self::active_rules( $opts )['woocommerce'] );
 	}
 
 	/**

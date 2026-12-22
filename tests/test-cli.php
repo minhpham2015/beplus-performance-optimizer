@@ -28,7 +28,7 @@ class BEPLUSPB_Cloudflare { public static function purge_all() { ++$GLOBALS['cf_
 class BEPLUSPB_Page_Cache_Preload {
 	public static function is_enabled() { return $GLOBALS['preload_on']; }
 	public static function start() { ++$GLOBALS['preload_started']; }
-	public static function get_status() { return array( 'state' => 'running', 'total' => 5, 'done' => 0, 'failed' => 0 ); }
+	public static function get_status() { return array( 'state' => $GLOBALS['preload_state'] ?? 'running', 'total' => 5, 'done' => 0, 'failed' => 0 ); }
 }
 require dirname( __DIR__ ) . '/includes/class-bepluspb-cli.php';
 
@@ -50,6 +50,7 @@ t_ok( has( 'Preload:         running (2 of 9, 1 failed)' ), 'status prints prelo
 reset_log();
 $cli->purge();
 t_ok( has( 'ok:Cache purged.' ) && has( 'Assets:     success' ) && has( 'Page cache: success' ), 'purge reports both layers' );
+t_ok( strpos( file_get_contents( dirname( __DIR__ ) . '/includes/class-bepluspb-cli.php' ), 'BEPLUSPB_Page_Cache::purge_all()' ) < strpos( file_get_contents( dirname( __DIR__ ) . '/includes/class-bepluspb-cli.php' ), 'BEPLUSPB_Minify::clear_cache()' ), 'pages are purged and counted before the assets' );
 t_ok( 0 === $GLOBALS['cf_calls'], 'purge never calls Cloudflare without --cloudflare' );
 
 reset_log();
@@ -80,6 +81,9 @@ $GLOBALS['preload_on'] = true;
 reset_log();
 $cli->preload();
 t_ok( 1 === $GLOBALS['preload_started'] && has( '5 URLs queued' ), 'preload starts once and reports the queue' );
+reset_log(); $GLOBALS['preload_state'] = 'done';
+$cli->preload();
+t_ok( has( 'At most one run per 10 minutes' ) && ! has( 'queued' ), 'a second call says that the last run is recent' );
 
 // Source guards: no request input, loaded only inside WP-CLI.
 $src = file_get_contents( dirname( __DIR__ ) . '/includes/class-bepluspb-cli.php' );
