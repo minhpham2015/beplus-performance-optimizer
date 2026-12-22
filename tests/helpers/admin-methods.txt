@@ -32,7 +32,6 @@ register_meta_box
 register_settings
 render_meta_box
 render_object_cache_purge_control
-render_section_ai_optimizer
 render_section_cache_files
 render_section_page_cache
 render_section_cdn
@@ -69,3 +68,7 @@ render_card_resource_hints
 render_card_safe_mode
 render_card_auto_exclude
 handle_ajax_toggle_recommended
+extra_tabs
+handle_dismiss_pro_tab
+pro_tab_dismissed
+render_section_mcp_pro

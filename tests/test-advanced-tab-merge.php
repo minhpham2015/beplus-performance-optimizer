@@ -201,7 +201,7 @@ assert_true(
 
 // ---------------------------------------------------------------------------
 // 9. Other existing tabs (Dashboard, Cache Files, Cleanup, Status,
-//    AI Optimizer) are unaffected: entries + panels still present.
+//    MCP (Pro)) are unaffected: entries + panels still present.
 // ---------------------------------------------------------------------------
 
 foreach (
@@ -210,7 +210,7 @@ foreach (
 		'cache_files'  => 'bepluspb-tab-cache_files',
 		'cleanup'      => 'bepluspb-tab-cleanup',
 		'status'       => 'bepluspb-tab-status',
-		'ai_optimizer' => 'bepluspb-tab-ai_optimizer',
+		'mcp'          => 'bepluspb-tab-mcp',
 	) as $tab_id => $panel_id
 ) {
 	assert_contains( "'{$tab_id}'", $admin, "tab entry '{$tab_id}' still present" );

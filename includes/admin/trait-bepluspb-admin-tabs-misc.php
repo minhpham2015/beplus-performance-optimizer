@@ -1,6 +1,6 @@
 <?php
 /**
- * AI Optimizer, Predictive Navigation and Exclusions tab renderers.
+ * MCP (Pro) information tab, Predictive Navigation and Exclusions tab renderers.
  *
  * Part of BEPLUSPB_Admin, split out of class-bepluspb-admin.php. A trait is used
  * (rather than a separate class) so every method keeps its exact `self::`/`static`
@@ -16,47 +16,40 @@ if ( ! defined( 'ABSPATH' ) ) {
 trait BEPLUSPB_Admin_Tabs_Misc {
 
 	/**
-	 * Render the "AI Optimizer" tab — coming-soon placeholder.
+	 * Render the "MCP (Pro)" tab: an information card only.
 	 *
-	 * Displayed outside the settings <form> (no fields to save).
-	 * Describes planned v2.0 AI-powered features that are not yet available.
+	 * The free plugin contains no MCP code and no Pro setting; the separate Pro plugin replaces this card through the
+	 * `bepluspb_render_tab_mcp` action. The card can be dismissed (stored per administrator).
 	 */
-	private static function render_section_ai_optimizer() {
+	private static function render_section_mcp_pro() {
 		?>
 		<div class="bepluspb-card bepluspb-ai-card">
 			<div class="bepluspb-card-body bepluspb-ai-body">
 
 				<div class="bepluspb-ai-icon" aria-hidden="true">🤖</div>
 
-				<h2 class="bepluspb-ai-title"><?php esc_html_e( 'AI Optimizer', 'beplus-performance-booster' ); ?></h2>
-				<p class="bepluspb-ai-subtitle"><?php esc_html_e( 'Intelligent, automatic performance optimization — powered by AI.', 'beplus-performance-booster' ); ?></p>
+				<h2 class="bepluspb-ai-title"><?php esc_html_e( 'MCP (Pro)', 'beplus-performance-booster' ); ?></h2>
+				<p class="bepluspb-ai-subtitle"><?php esc_html_e( 'Let your AI assistant check and tune this site, with the permissions you choose.', 'beplus-performance-booster' ); ?></p>
 
 				<hr class="bepluspb-ai-divider">
 
-				<ul class="bepluspb-ai-features" aria-label="<?php esc_attr_e( 'Upcoming features', 'beplus-performance-booster' ); ?>">
-					<li>
-						<span class="bepluspb-ai-lock" aria-label="<?php esc_attr_e( 'Locked', 'beplus-performance-booster' ); ?>">🔒</span>
-						<span><?php esc_html_e( 'Smart image compression &amp; next-gen format conversion', 'beplus-performance-booster' ); ?></span>
-					</li>
-					<li>
-						<span class="bepluspb-ai-lock" aria-label="<?php esc_attr_e( 'Locked', 'beplus-performance-booster' ); ?>">🔒</span>
-						<span><?php esc_html_e( 'AI-powered critical CSS extraction', 'beplus-performance-booster' ); ?></span>
-					</li>
-					<li>
-						<span class="bepluspb-ai-lock" aria-label="<?php esc_attr_e( 'Locked', 'beplus-performance-booster' ); ?>">🔒</span>
-						<span><?php esc_html_e( 'Automated performance scoring &amp; fix suggestions', 'beplus-performance-booster' ); ?></span>
-					</li>
+				<ul class="bepluspb-ai-features" aria-label="<?php esc_attr_e( 'Planned Pro features', 'beplus-performance-booster' ); ?>">
+					<li><span><?php esc_html_e( 'Works with MCP clients such as Claude Desktop, Claude Code, Cursor and VS Code, through WordPress\'s official MCP Adapter.', 'beplus-performance-booster' ); ?></span></li>
+					<li><span><?php esc_html_e( 'Read-only by default: status, cache statistics and recommendations. Actions such as purging the cache are switched on one by one.', 'beplus-performance-booster' ); ?></span></li>
+					<li><span><?php esc_html_e( 'Revocable access, and a log of everything an assistant asked for.', 'beplus-performance-booster' ); ?></span></li>
 				</ul>
 
 				<hr class="bepluspb-ai-divider">
 
 				<div class="notice notice-info inline bepluspb-ai-notice">
-					<p><?php esc_html_e( 'This feature is currently in development and will be available in a future release of Beplus Performance Booster. Stay tuned for updates!', 'beplus-performance-booster' ); ?></p>
+					<p><?php esc_html_e( 'This is part of the Pro add-on, which is still in development. Nothing on this page changes your site, and this free plugin does not include any Pro code.', 'beplus-performance-booster' ); ?></p>
 				</div>
 
-				<div class="bepluspb-ai-version-badge">
-					<?php esc_html_e( 'Coming in v2.0', 'beplus-performance-booster' ); ?>
-				</div>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<input type="hidden" name="action" value="bepluspb_dismiss_pro_tab">
+					<?php wp_nonce_field( 'bepluspb_dismiss_pro_tab', 'bepluspb_dismiss_nonce' ); ?>
+					<?php submit_button( __( 'Hide this tab', 'beplus-performance-booster' ), 'secondary', 'submit', false ); ?>
+				</form>
 
 			</div>
 		</div>

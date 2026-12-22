@@ -317,6 +317,29 @@ trait BEPLUSPB_Admin_Actions {
 		self::redirect_after_purge();
 	}
 
+	/**
+	 * Whether the current administrator hid the "MCP (Pro)" information tab.
+	 *
+	 * @return bool
+	 */
+	private static function pro_tab_dismissed() {
+		return '1' === (string) get_user_meta( get_current_user_id(), 'bepluspb_pro_tab_dismissed', true );
+	}
+
+	/** Handle POST that hides the "MCP (Pro)" information tab for the current administrator. */
+	public static function handle_dismiss_pro_tab() {
+		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '' ) ) {
+			wp_die( esc_html__( 'This action requires POST.', 'beplus-performance-booster' ), 405 );
+		}
+		check_admin_referer( 'bepluspb_dismiss_pro_tab', 'bepluspb_dismiss_nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'beplus-performance-booster' ) );
+		}
+		update_user_meta( get_current_user_id(), 'bepluspb_pro_tab_dismissed', '1' );
+		wp_safe_redirect( admin_url( 'options-general.php?page=beplus-performance-booster' ) );
+		exit;
+	}
+
 	/** Handle the separately confirmed Object Cache purge. */
 	public static function handle_purge_object_cache() {
 		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '' ) ) {

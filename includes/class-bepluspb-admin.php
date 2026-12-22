@@ -79,6 +79,7 @@ class BEPLUSPB_Admin {
 		// Destructive cache maintenance is POST-only.
 		add_action( 'admin_post_bepluspb_purge_all_cache', array( __CLASS__, 'handle_purge_all_cache' ) );
 		add_action( 'admin_post_bepluspb_purge_object_cache', array( __CLASS__, 'handle_purge_object_cache' ) );
+		add_action( 'admin_post_bepluspb_dismiss_pro_tab', array( __CLASS__, 'handle_dismiss_pro_tab' ) );
 
 		// POST handler for quick-enable buttons on the Dashboard tab.
 		add_action( 'admin_post_bepluspb_quick_enable', array( __CLASS__, 'handle_quick_enable' ) );
@@ -620,8 +621,16 @@ class BEPLUSPB_Admin {
 			'predictive'   => '⚡ ' . __( 'Predictive Navigation', 'beplus-performance-booster' ),
 			'object_cache' => '🗄️ ' . __( 'Object Cache', 'beplus-performance-booster' ),
 			'status'       => '🔍 ' . __( 'Status', 'beplus-performance-booster' ),
-			'ai_optimizer' => '🤖 ' . __( 'AI Optimizer', 'beplus-performance-booster' ),
+			'mcp'          => '🤖 ' . __( 'MCP (Pro)', 'beplus-performance-booster' ),
 		);
+		// The Pro information tab goes away when the administrator dismissed it; the Pro plugin renders its own tab
+		// content through the bepluspb_render_tab_mcp action and keeps the tab whatever was dismissed.
+		if ( ! has_action( 'bepluspb_render_tab_mcp' ) && self::pro_tab_dismissed() ) {
+			unset( $tabs['mcp'] );
+		}
+		// Tabs added by the separate Pro plugin (validated: lower-case id, plain-text label).
+		$extra_tabs = self::extra_tabs( $tabs );
+		$tabs       = array_merge( $tabs, $extra_tabs );
 		?>
 		<div class="wrap bepluspb-settings-wrap">
 			<h1><?php esc_html_e( 'Beplus Performance Booster', 'beplus-performance-booster' ); ?></h1>
@@ -708,15 +717,60 @@ class BEPLUSPB_Admin {
 				<?php self::render_section_status(); ?>
 			</div>
 
-			<!-- AI Optimizer tab: outside the settings form — no settings to save -->
-			<div id="bepluspb-tab-ai_optimizer" class="bepluspb-tab-panel" role="tabpanel">
-				<?php self::render_section_ai_optimizer(); ?>
+			<!-- MCP (Pro) tab: outside the settings form. Free shows an information card only; the Pro plugin
+				replaces it through the bepluspb_render_tab_mcp action. -->
+			<?php if ( isset( $tabs['mcp'] ) ) : ?>
+			<div id="bepluspb-tab-mcp" class="bepluspb-tab-panel bepluspb-tab-nosave" role="tabpanel">
+				<?php
+				if ( has_action( 'bepluspb_render_tab_mcp' ) ) {
+					do_action( 'bepluspb_render_tab_mcp' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- prefixed.
+				} else {
+					self::render_section_mcp_pro();
+				}
+				?>
 			</div>
+			<?php endif; ?>
+
+			<?php foreach ( $extra_tabs as $extra_id => $extra_label ) : ?>
+			<!-- Tab added by the Pro plugin: outside the settings form, it owns its forms and its saving. -->
+			<div id="bepluspb-tab-<?php echo esc_attr( $extra_id ); ?>" class="bepluspb-tab-panel bepluspb-tab-nosave" role="tabpanel">
+				<?php do_action( 'bepluspb_render_tab_' . $extra_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- prefixed. ?>
+			</div>
+			<?php endforeach; ?>
 
 		</div>
 		<?php
 		// Tab-switching JavaScript is loaded via wp_enqueue_script() in
 		// enqueue_admin_assets() — see assets/js/admin.js.
+	}
+
+	/**
+	 * Tabs contributed by the separate Pro plugin through the `bepluspb_admin_tabs` filter.
+	 *
+	 * Untrusted input: only a lower-case id (a-z, 0-9, underscore, at most 30 characters) that is not already a tab,
+	 * with a plain-text label. Each extra tab is rendered by `do_action( 'bepluspb_render_tab_{id}' )` outside the
+	 * settings form, so it brings its own forms/nonces and never shows the Save bar.
+	 *
+	 * @param array $existing Tabs already defined (id => label).
+	 * @return array Validated extra tabs (id => label).
+	 */
+	private static function extra_tabs( array $existing ) {
+		$raw = apply_filters( 'bepluspb_admin_tabs', array() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- prefixed.
+		if ( ! is_array( $raw ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $raw as $id => $label ) {
+			if ( ! is_string( $id ) || ! is_string( $label ) || ! preg_match( '/^[a-z0-9_]{1,30}$/D', $id ) || isset( $existing[ $id ] ) ) {
+				continue;
+			}
+			$label = trim( wp_strip_all_tags( $label ) );
+			if ( '' === $label ) {
+				continue;
+			}
+			$out[ $id ] = $label;
+		}
+		return $out;
 	}
 
 	// =========================================================================

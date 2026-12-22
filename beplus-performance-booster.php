@@ -208,6 +208,19 @@ function bepluspb_default_options() {
 }
 
 /**
+ * Whether the separate Pro plugin is active.
+ *
+ * The free plugin holds NO license logic and NO Pro code (WordPress.org forbids locked features in a free plugin);
+ * the Pro plugin answers this filter. Use it only to decide what to *show* (e.g. hide the Pro information tab), never
+ * to gate a feature that exists in this plugin.
+ *
+ * @return bool
+ */
+function bepluspb_is_pro() {
+	return true === apply_filters( 'bepluspb_is_pro', false ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- prefixed.
+}
+
+/**
  * Returns saved options merged with defaults.
  *
  * Uses a process-level cache (global variable) so get_option() is only

@@ -148,6 +148,10 @@ checking whether it would break the SVN slug binding).
   This class still never creates/converts images itself — only swaps the
   URL when the file is already present (produced by WP core 6.5+, a theme
   build step, or another plugin/service).
+- Pro extension points (roadmap P0): `bepluspb_is_pro()` (filter `bepluspb_is_pro`), `bepluspb_admin_tabs` filter (validated
+  by `BEPLUSPB_Admin::extra_tabs()`), `bepluspb_render_tab_{id}` actions and the dismissible "MCP (Pro)" information
+  tab. Pro is a separate plugin; this plugin never contains license or gating code (`tests/test-pro-hooks.php` greps for
+  it) and `bepluspb_is_pro()` may only decide what to *show*, never gate an existing feature.
 - Settings API trap (`BEPLUSPB_Admin::sanitize_options()` is the `sanitize_callback`): it runs on EVERY
   `update_option( BEPLUSPB_OPTIONS_KEY )`, including the ones made by AJAX handlers, and rebuilds the row from its
   input. Anything it deliberately keeps from the stored row (the Cloudflare zone) is overwritten by the stale stored

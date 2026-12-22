@@ -18,13 +18,13 @@
 	var saveBar = document.getElementById('bepluspb-save-bar');
 
 	// Tabs that have their own forms and must NOT show the main Save bar.
-	var noSaveBarTabs = { dashboard: true, status: true, ai_optimizer: true };
+	var noSaveBarTabs = { dashboard: true, status: true, mcp: true };
 
 	// Backward-compat: Fonts, CDN, and Cache Exclusions were merged into a
 	// single "Advanced" tab (v1.1.11). Old hash values / deep-links / saved
 	// sessionStorage values still using these ids are aliased client-side to
 	// 'advanced' — no server-side or unsafe location redirect is performed.
-	var tabIdAliases = { fonts: 'advanced', cdn: 'advanced', exclusions: 'advanced' };
+	var tabIdAliases = { fonts: 'advanced', cdn: 'advanced', exclusions: 'advanced', ai_optimizer: 'mcp' };
 
 	/**
 	 * Resolve a possibly-stale tab id (from a hash, deep-link, or stored
@@ -55,7 +55,9 @@
 
 		// Hide Save Settings bar on tabs that manage their own state.
 		if (saveBar) {
-			saveBar.style.display = noSaveBarTabs[id] ? 'none' : '';
+			var activePanel = document.getElementById('bepluspb-tab-' + id);
+			var ownsSaving = !!(activePanel && activePanel.classList.contains('bepluspb-tab-nosave'));
+			saveBar.style.display = (noSaveBarTabs[id] || ownsSaving) ? 'none' : '';
 		}
 
 		try {
