@@ -27,6 +27,18 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 	 * @param array $opts Current option values.
 	 */
 	private static function render_section_object_cache( $opts ) {
+		if ( ! BEPLUSPB_Object_Cache::is_managed_here() ) {
+			?>
+			<div class="bepluspb-card">
+				<div class="bepluspb-card-header">
+					<h2><?php esc_html_e( 'Object Cache', 'beplus-performance-booster' ); ?></h2>
+					<p><?php esc_html_e( 'All sites of this network share one Object Cache. A network administrator manages it in the settings of the main site.', 'beplus-performance-booster' ); ?></p>
+				</div>
+			</div>
+			<?php
+			return;
+		}
+
 		$status        = BEPLUSPB_Object_Cache::get_status();
 		$dropin_active = $status['dropin_installed'];
 		$driver        = isset( $opts['object_cache_driver'] ) ? $opts['object_cache_driver'] : 'redis';

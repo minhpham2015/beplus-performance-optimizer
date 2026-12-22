@@ -125,6 +125,9 @@ The optional Page Cache Preload only requests your own site's pages.
 * New: optional Page Cache size limit (MB). The daily cleanup removes the oldest pages above it. Off by default.
 * Changed: the "AI Optimizer" tab is now "MCP (Pro)", an information tab about a separate add-on. You can hide it.
 * Fix: multisite: Page Cache is now separate for each site of a network. Before, the site saved last changed the lifetime and exclusions of all sites, and switching it off on one site switched it off everywhere.
+* Security: multisite: only a network administrator, on the main site, can now change the Object Cache, which all sites share. Before, the administrator of any site could switch it off or point it at another server.
+* Fix: multisite: Object Cache could return the settings or posts of another site, and site details came back empty. Open the Object Cache tab and press Install Drop-in again to get this fix.
+* Fix: Object Cache: replacing another plugin's drop-in and the purge button work again.
 * New (developers): add-ons can add settings tabs with the bepluspb_admin_tabs filter and the bepluspb_admin_tab_panel action.
 
 = 1.3.8 =
@@ -410,7 +413,7 @@ The optional Page Cache Preload only requests your own site's pages.
 == Upgrade Notice ==
 
 = 1.3.9 =
-Adds WP-CLI commands and an optional Page Cache size limit. The AI Optimizer tab is now MCP (Pro) and can be hidden. Multisite: fixes Page Cache settings of one site affecting the others.
+Adds WP-CLI commands and an optional Page Cache size limit. The AI Optimizer tab is now MCP (Pro) and can be hidden. Multisite: fixes Page Cache and Object Cache settings of one site affecting the others. If you use Object Cache, open its tab and press Install Drop-in again.
 
 = 1.3.8 =
 Adds Delay JS exclusions by page type (product, shop, home), a Delay-only exclude box with regular expressions, and a debug view. Nothing changes until you tick a group; press "Purge ALL Cache" once after updating.

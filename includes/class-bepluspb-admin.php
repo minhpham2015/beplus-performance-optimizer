@@ -518,31 +518,41 @@ class BEPLUSPB_Admin {
 			: '';
 
 		// ---- Object Cache settings. ----
-		$sanitized['object_cache_enabled']               = ! empty( $input['object_cache_enabled'] ) ? 1 : 0;
-		$sanitized['object_cache_persistent']            = ! empty( $input['object_cache_persistent'] ) ? 1 : 0;
-		$sanitized['object_cache_driver']                = ( isset( $input['object_cache_driver'] ) && 'memcached' === $input['object_cache_driver'] )
-			? 'memcached' : 'redis';
-		$sanitized['object_cache_host']                  = isset( $input['object_cache_host'] )
-			? sanitize_text_field( $input['object_cache_host'] ) : '127.0.0.1';
-		$sanitized['object_cache_port']                  = isset( $input['object_cache_port'] )
-			? absint( $input['object_cache_port'] ) : 6379;
-		$sanitized['object_cache_password']              = isset( $input['object_cache_password'] )
-			? sanitize_text_field( $input['object_cache_password'] ) : '';
-		$sanitized['object_cache_db']                    = isset( $input['object_cache_db'] )
-			? absint( $input['object_cache_db'] ) : 0;
-		$sanitized['object_cache_global_groups']         = isset( $input['object_cache_global_groups'] )
-			? sanitize_textarea_field( $input['object_cache_global_groups'] ) : '';
-		$sanitized['object_cache_non_persistent_groups'] = isset( $input['object_cache_non_persistent_groups'] )
-			? sanitize_textarea_field( $input['object_cache_non_persistent_groups'] ) : '';
+		if ( BEPLUSPB_Object_Cache::is_managed_here() ) {
+			$sanitized['object_cache_enabled']               = ! empty( $input['object_cache_enabled'] ) ? 1 : 0;
+			$sanitized['object_cache_persistent']            = ! empty( $input['object_cache_persistent'] ) ? 1 : 0;
+			$sanitized['object_cache_driver']                = ( isset( $input['object_cache_driver'] ) && 'memcached' === $input['object_cache_driver'] )
+				? 'memcached' : 'redis';
+			$sanitized['object_cache_host']                  = isset( $input['object_cache_host'] )
+				? sanitize_text_field( $input['object_cache_host'] ) : '127.0.0.1';
+			$sanitized['object_cache_port']                  = isset( $input['object_cache_port'] )
+				? absint( $input['object_cache_port'] ) : 6379;
+			$sanitized['object_cache_password']              = isset( $input['object_cache_password'] )
+				? sanitize_text_field( $input['object_cache_password'] ) : '';
+			$sanitized['object_cache_db']                    = isset( $input['object_cache_db'] )
+				? absint( $input['object_cache_db'] ) : 0;
+			$sanitized['object_cache_global_groups']         = isset( $input['object_cache_global_groups'] )
+				? sanitize_textarea_field( $input['object_cache_global_groups'] ) : '';
+			$sanitized['object_cache_non_persistent_groups'] = isset( $input['object_cache_non_persistent_groups'] )
+				? sanitize_textarea_field( $input['object_cache_non_persistent_groups'] ) : '';
 
-		// Write the guarded config file used by the drop-in.
-		if ( ! BEPLUSPB_Object_Cache::write_config( $sanitized ) ) {
-			add_settings_error(
-				BEPLUSPB_OPTIONS_KEY,
-				'bepluspb_oc_config_failed',
-				__( 'Object Cache configuration was not written because the guarded configuration file could not be created, verified, or migrated. Check wp-content permissions and save again.', 'beplus-performance-booster' ),
-				'error'
-			);
+			// Write the guarded config file used by the drop-in.
+			if ( ! BEPLUSPB_Object_Cache::write_config( $sanitized ) ) {
+				add_settings_error(
+					BEPLUSPB_OPTIONS_KEY,
+					'bepluspb_oc_config_failed',
+					__( 'Object Cache configuration was not written because the guarded configuration file could not be created, verified, or migrated. Check wp-content permissions and save again.', 'beplus-performance-booster' ),
+					'error'
+				);
+			}
+		} else {
+			// Another site of a network, or not a network administrator: keep what is stored, touch no shared file.
+			$stored = wp_parse_args( get_option( BEPLUSPB_OPTIONS_KEY, array() ), bepluspb_default_options() );
+			foreach ( $stored as $name => $value ) {
+				if ( 0 === strpos( $name, 'object_cache_' ) ) {
+					$sanitized[ $name ] = $value;
+				}
+			}
 		}
 
 		// ---- Master cache switch — preserved from DB when not submitted. ----

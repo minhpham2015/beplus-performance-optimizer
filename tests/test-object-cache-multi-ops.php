@@ -38,13 +38,26 @@ wp_cache_set( 'k', 'v', 'other' );
 t_ok( wp_cache_flush_group( 'grp' ) && 0 === count( $probe->keys( '*:grp:*' ) ) && 1 === count( $probe->keys( '*:other:*' ) ), 'flush_group is scoped to the group' );
 wp_cache_set_multiple( array( 'u' => 1 ), 'users' );
 t_ok( 0 === count( $probe->keys( '*:users:*' ) ) && array( 'u' => 1 ) === wp_cache_get_multiple( array( 'u' ), 'users' ), 'non-persistent group never reaches Redis' );
-// Tampered payload: objects must come back as incomplete class, never instantiated.
+// Tampered payload (or one written by an older drop-in): never instantiated, reported as a miss.
 wp_cache_set( 'b', 'seed', 'grp' );
 $bkey = $probe->keys( '*:grp:b' );
 t_ok( 1 === count( $bkey ), 'seeded key present' );
 $probe->set( $bkey[0], serialize( new ArrayObject( array( 1 ) ) ) );
 $g = wp_cache_get_multiple( array( 'b' ), 'grp', true );
-t_ok( is_object( $g['b'] ) && ! ( $g['b'] instanceof ArrayObject ), 'allowed_classes => false enforced in get_multiple' );
+t_ok( false === $g['b'] && false === wp_cache_get( 'b', 'grp', true ), 'an object in the backend is a miss' );
+
+// --- objects stay in this request's memory ---------------------------------
+$obj = (object) array( 'blog_id' => 2 );
+wp_cache_set( 'site', -1, 'sites' );
+t_ok( true === wp_cache_set( 'site', $obj, 'sites' ) && 0 === count( $probe->keys( '*:sites:*' ) ), 'an object is not sent, and removes the older plain value' );
+t_ok( $obj == wp_cache_get( 'site', 'sites' ), 'but is available in this request' );
+t_ok( true === wp_cache_add( 'site2', $obj, 'sites' ) && false === wp_cache_add( 'site2', 1, 'sites' ), 'add() keeps its meaning for objects' );
+t_ok( array( 'x' => true, 'y' => true, 'z' => true ) === wp_cache_set_multiple( array( 'x' => $obj, 'y' => array( 'in' => array( $obj ) ), 'z' => 'plain' ), 'sites' ), 'set_multiple with objects' );
+t_ok( 1 === count( $probe->keys( '*:sites:*' ) ), 'only the plain value was sent (nested objects are found too)' );
+wp_cache_flush_runtime();
+t_ok( array( 'x' => false, 'z' => 'plain' ) === wp_cache_get_multiple( array( 'x', 'z' ), 'sites' ), 'next request: the object is a clean miss' );
+wp_cache_set( 'text', 'O:8:"stdClass":0:{}', 'sites' ); wp_cache_flush_runtime();
+t_ok( 'O:8:"stdClass":0:{}' === wp_cache_get( 'text', 'sites' ), 'a string that looks like an object is still cached' );
 // --- add(): atomic across processes ----------------------------------------
 $probe->set( ( new ReflectionMethod( $wp_object_cache, '_key' ) )->invoke( $wp_object_cache, 'lock', 'grp' ), serialize( 'other-process' ) );
 t_ok( false === wp_cache_add( 'lock', 'mine', 'grp' ), 'add() does not overwrite a value another process wrote' );

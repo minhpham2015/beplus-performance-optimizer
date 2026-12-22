@@ -61,6 +61,12 @@ checking whether it would break the SVN slug binding).
   Sites keep the OLD file in `wp-content` until the admin reinstalls it, so any
   plugin-side code must stay safe next to an outdated drop-in
   (`is_outdated_dropin_installed()`).
+  **Objects are never sent to the backend** (`_has_object()`, any group, nested too): they cannot survive Hard Rule #2,
+  so they stay in the request's memory and one found in the backend is a miss. **Multisite:** both the backend key and
+  the in-memory group (`_memory_group()`) carry the blog prefix; keep them in step or `switch_to_blog()` reads and
+  writes another site's data. There is one drop-in and one config for the installation, so only a network
+  administrator on the main site may change them: every entry point checks `BEPLUSPB_Object_Cache::is_managed_here()`
+  (after nonce and `manage_options`). Tests: `tests/test-object-cache-multisite.php`, `-multisite-dropin.php`.
 - `includes/class-bepluspb-images.php` / `includes/class-bepluspb-lazy-html.php` — two lazy-load engines chosen by
   `lazy_engine`. `core` (default) never rewrites HTML: it only adjusts the attributes WordPress Core generates.
   `html` (opt-in) rewrites the final page HTML for images (placeholder + `data-bpb-*` + `<noscript>` + one inline
