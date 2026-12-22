@@ -3,7 +3,7 @@ Contributors: bearsthemes, minhphamit
 Tags: performance, lazy load, cache, minify, optimization
 Requires at least: 5.0
 Tested up to: 7.1.1
-Stable tag: 1.3.8
+Stable tag: 1.3.9
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -119,6 +119,12 @@ The optional Page Cache Preload only requests your own site's pages.
 8. **Object Cache tab** — Redis/Memcached connection settings, persistent connections, and global cache groups.
 
 == Changelog ==
+
+= 1.3.9 =
+* New: WP-CLI commands: wp bepluspb status, purge [--cloudflare] and preload.
+* New: optional Page Cache size limit (MB). The daily cleanup removes the oldest pages above it. Off by default.
+* Changed: the "AI Optimizer" tab is now "MCP (Pro)", an information tab about a separate add-on. You can hide it.
+* New (developers): add-ons can add settings tabs with the bepluspb_admin_tabs filter and the bepluspb_admin_tab_panel action.
 
 = 1.3.8 =
 * New: Delay JS lets you keep chosen scripts running at once on the pages that need them, per page type (Single product, Shop and product categories, Home page; the product and shop rows appear only when WooCommerce is active). Tick ready-made groups (WooCommerce, product gallery, variation buttons, PPOM, XStore, Elementor, Divi, Flatsome, Avada, WPBakery, Bricks, Woodmart, Porto, Astra, Kadence, Beaver Builder, Slider Revolution, jQuery); only the groups of plugins and themes active on your site are listed. All groups are off by default.
@@ -401,6 +407,9 @@ The optional Page Cache Preload only requests your own site's pages.
 * Uninstall script cleans up all options, rules, cache files, and post meta.
 
 == Upgrade Notice ==
+
+= 1.3.9 =
+Adds WP-CLI commands and an optional Page Cache size limit. The AI Optimizer tab is now MCP (Pro) and can be hidden.
 
 = 1.3.8 =
 Adds Delay JS exclusions by page type (product, shop, home), a Delay-only exclude box with regular expressions, and a debug view. Nothing changes until you tick a group; press "Purge ALL Cache" once after updating.

@@ -6,7 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.9] - 2026-12-22
+
+### Changed
+- **"AI Optimizer" tab is now "MCP (Pro)"**: information only about the separate Pro add-on, dismissible per administrator (user meta `bepluspb_hide_pro_tab`, `admin_post_bepluspb_dismiss_pro_tab`, removed on uninstall). No locked features or Pro code in this plugin.
+
 ### Added
+- **Extension points for add-ons:** filter `bepluspb_admin_tabs` (add tabs, or remove the MCP (Pro) notice; built-in tabs cannot be removed or replaced) and action `bepluspb_admin_tab_panel` (drawn outside the settings form, no Save bar). Test: `tests/test-admin-extension-points.php`.
 - **WP-CLI: `wp bepluspb status | purge [--cloudflare] | preload`** (`includes/class-bepluspb-cli.php`, `BEPLUSPB_CLI`). Loaded only when `WP_CLI` is defined; every command calls an existing method (`BEPLUSPB_Page_Cache::get_status()/purge_all()`, `BEPLUSPB_Minify::clear_cache()`, `BEPLUSPB_Page_Cache_Preload::start()`, `BEPLUSPB_Cloudflare::purge_all()`), reads no request data and never touches the Object Cache. `purge` mirrors the "Purge ALL" button; Cloudflare is purged only with `--cloudflare`. Exit code is non-zero when a local purge fails. Test: `tests/test-cli.php`.
 - **Page Cache: optional size limit** (`page_cache_max_mb`, default 0 = no limit, max 10240). The daily cleanup (`BEPLUSPB_Page_Cache_Engine::gc()`) removes the oldest pages until the cache is at 90% of the limit, only after a complete directory walk (never from a truncated one). Checked once a day, not on every store, so the folder can briefly exceed the limit. Tests: `tests/test-page-cache-engine.php`, `tests/test-page-cache-settings-ui.php`.
 

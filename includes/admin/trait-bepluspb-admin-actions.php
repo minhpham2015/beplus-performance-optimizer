@@ -109,6 +109,19 @@ trait BEPLUSPB_Admin_Actions {
 		exit;
 	}
 
+	/**
+	 * Handle POST: hide the informational "MCP (Pro)" tab for the current administrator.
+	 */
+	public static function handle_dismiss_pro_tab() {
+		check_admin_referer( 'bepluspb_dismiss_pro_tab' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'beplus-performance-booster' ) );
+		}
+		update_user_meta( get_current_user_id(), 'bepluspb_hide_pro_tab', 1 );
+		wp_safe_redirect( admin_url( 'options-general.php?page=beplus-performance-booster' ) );
+		exit;
+	}
+
 	/** Apply, disable, or one-time restore a recommendation plan atomically. */
 	public static function handle_recommendation_action() {
 		if ( ! current_user_can( 'manage_options' ) ) {

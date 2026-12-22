@@ -69,3 +69,4 @@ render_card_resource_hints
 render_card_safe_mode
 render_card_auto_exclude
 handle_ajax_toggle_recommended
+handle_dismiss_pro_tab

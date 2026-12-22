@@ -30,6 +30,9 @@ checking whether it would break the SVN slug binding).
   source must use `bepluspb_admin_source()` (`tests/helpers/admin-source.php`),
   and `tests/test-admin-class-split.php` guards the method inventory — update
   `tests/helpers/admin-methods.txt` when you add/remove a method.
+- Add-on extension points (1.3.9): filter `bepluspb_admin_tabs` and action `bepluspb_admin_tab_panel`. The separate
+  Pro plugin (repo `beplus-performance-optimizer-pro`) depends on them: don't rename or remove them. It keeps its
+  settings in its own option, never inside `bepluspb_settings`.
 - `includes/class-bepluspb-htaccess.php` — writes browser-cache/gzip/brotli
   rules into the root `.htaccess` via WordPress core's
   `insert_with_markers()`. Rules are hardcoded/static — never make them

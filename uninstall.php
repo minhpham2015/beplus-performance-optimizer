@@ -111,6 +111,9 @@ if ( is_multisite() ) {
 	bepluspb_uninstall_current_site();
 }
 
+// The dismissed "MCP (Pro)" tab is remembered per user (users are shared across a network).
+delete_metadata( 'user', 0, 'bepluspb_hide_pro_tab', '', true );
+
 // ---------------------------------------------------------------------------
 // 2. Remove .htaccess rules
 // ---------------------------------------------------------------------------
