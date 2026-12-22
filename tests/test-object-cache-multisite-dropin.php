@@ -38,4 +38,26 @@ foreach ( array( 'site-options', 'users' ) as $group ) {
 	wp_cache_switch_to_blog( 2 );
 	t_ok( 'shared' === wp_cache_get( 'k', $group ), "$group: global groups stay shared" );
 }
+// A forced read without a backend: core's delete_option() does "forced read, change, set", and must see memory.
+foreach ( array( 'options', 'counts' ) as $group ) {
+	wp_cache_set( 'forced', array( 'x' => 1 ), $group );
+	$found = null;
+	t_ok( array( 'x' => 1 ) === wp_cache_get( 'forced', $group, true, $found ) && true === $found, "$group: a forced read finds the only copy" );
+	t_ok( array( 'forced' => array( 'x' => 1 ), 'none' => false ) === wp_cache_get_multiple( array( 'forced', 'none' ), $group, true ), "$group: and so does a forced multiple read" );
+	wp_cache_delete( 'forced', $group );
+	t_ok( false === wp_cache_get( 'forced', $group, true ), "$group: a deleted value stays deleted" );
+}
+// With a backend a forced read still goes there, except for objects, which are never sent to it.
+$oc     = $GLOBALS['wp_object_cache'];
+$client = new class() { public $raw = false; public function get( $k ) { return $this->raw; } public function set( $k, $v ) { $this->raw = $v; return true; } public function del( $k ) { $this->raw = false; return 1; } public function mGet( $keys ) { return array_fill( 0, count( $keys ), $this->raw ); } };
+( new ReflectionProperty( $oc, 'client' ) )->setValue( $oc, $client );
+( new ReflectionProperty( $oc, 'connected' ) )->setValue( $oc, true );
+wp_cache_set( 'k', 'mine', 'options' );
+$client->raw = serialize( 'newer' );
+t_ok( 'mine' === wp_cache_get( 'k', 'options' ) && 'newer' === wp_cache_get( 'k', 'options', true ), 'connected: a forced read gets the newer backend value' );
+$client->raw = serialize( 'newest' );
+t_ok( array( 'k' => 'newest' ) === wp_cache_get_multiple( array( 'k' ), 'options', true ), 'connected: so does a forced multiple read' );
+$object = (object) array( 'a' => 1 );
+wp_cache_set( 'o', $object, 'options' );
+t_ok( wp_cache_get( 'o', 'options', true ) == $object, 'connected: a forced read of an object uses memory' );
 echo "PASS: $n object cache drop-in multisite assertions\n";

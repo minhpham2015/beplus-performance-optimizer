@@ -127,6 +127,7 @@ The optional Page Cache Preload only requests your own site's pages.
 * Fix: multisite: Page Cache is now separate for each site of a network. Before, the site saved last changed the lifetime and exclusions of all sites, and switching it off on one site switched it off everywhere.
 * Security: multisite: only a network administrator, on the main site, can now change the Object Cache, which all sites share. Before, the administrator of any site could switch it off or point it at another server.
 * Fix: multisite: Object Cache could return the settings or posts of another site, and site details came back empty. Open the Object Cache tab and press Install Drop-in again to get this fix.
+* Fix: Object Cache: when Redis or Memcached could not be reached, a deleted setting could still be read until the page finished loading.
 * Fix: Object Cache: replacing another plugin's drop-in and the purge button work again.
 * New (developers): add-ons can add settings tabs with the bepluspb_admin_tabs filter and the bepluspb_admin_tab_panel action.
 
