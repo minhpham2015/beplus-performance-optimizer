@@ -1,6 +1,6 @@
 <?php
 /**
- * AI Optimizer, Predictive Navigation and Exclusions tab renderers.
+ * MCP (Pro), Predictive Navigation and Exclusions tab renderers.
  *
  * Part of BEPLUSPB_Admin, split out of class-bepluspb-admin.php. A trait is used
  * (rather than a separate class) so every method keeps its exact `self::`/`static`
@@ -16,10 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 trait BEPLUSPB_Admin_Tabs_Misc {
 
 	/**
-	 * Render the "AI Optimizer" tab — coming-soon placeholder.
+	 * Render the "MCP (Pro)" tab: a short, dismissible description of the separate Pro add-on.
 	 *
-	 * Displayed outside the settings <form> (no fields to save).
-	 * Describes planned v2.0 AI-powered features that are not yet available.
+	 * Information only (WordPress.org: no locked or license-gated code in the free plugin).
 	 */
 	private static function render_section_ai_optimizer() {
 		?>
@@ -28,35 +27,15 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 
 				<div class="bepluspb-ai-icon" aria-hidden="true">🤖</div>
 
-				<h2 class="bepluspb-ai-title"><?php esc_html_e( 'AI Optimizer', 'beplus-performance-booster' ); ?></h2>
-				<p class="bepluspb-ai-subtitle"><?php esc_html_e( 'Intelligent, automatic performance optimization — powered by AI.', 'beplus-performance-booster' ); ?></p>
+				<h2 class="bepluspb-ai-title"><?php esc_html_e( 'MCP (Pro)', 'beplus-performance-booster' ); ?></h2>
+				<p class="bepluspb-ai-subtitle"><?php esc_html_e( 'A separate Pro add-on is in development. It plans to let AI clients connect to your site through the Model Context Protocol, and to add automation tools.', 'beplus-performance-booster' ); ?></p>
+				<p><?php esc_html_e( 'Every feature of this free plugin stays free. You do not need the add-on to use them.', 'beplus-performance-booster' ); ?></p>
 
-				<hr class="bepluspb-ai-divider">
-
-				<ul class="bepluspb-ai-features" aria-label="<?php esc_attr_e( 'Upcoming features', 'beplus-performance-booster' ); ?>">
-					<li>
-						<span class="bepluspb-ai-lock" aria-label="<?php esc_attr_e( 'Locked', 'beplus-performance-booster' ); ?>">🔒</span>
-						<span><?php esc_html_e( 'Smart image compression &amp; next-gen format conversion', 'beplus-performance-booster' ); ?></span>
-					</li>
-					<li>
-						<span class="bepluspb-ai-lock" aria-label="<?php esc_attr_e( 'Locked', 'beplus-performance-booster' ); ?>">🔒</span>
-						<span><?php esc_html_e( 'AI-powered critical CSS extraction', 'beplus-performance-booster' ); ?></span>
-					</li>
-					<li>
-						<span class="bepluspb-ai-lock" aria-label="<?php esc_attr_e( 'Locked', 'beplus-performance-booster' ); ?>">🔒</span>
-						<span><?php esc_html_e( 'Automated performance scoring &amp; fix suggestions', 'beplus-performance-booster' ); ?></span>
-					</li>
-				</ul>
-
-				<hr class="bepluspb-ai-divider">
-
-				<div class="notice notice-info inline bepluspb-ai-notice">
-					<p><?php esc_html_e( 'This feature is currently in development and will be available in a future release of Beplus Performance Booster. Stay tuned for updates!', 'beplus-performance-booster' ); ?></p>
-				</div>
-
-				<div class="bepluspb-ai-version-badge">
-					<?php esc_html_e( 'Coming in v2.0', 'beplus-performance-booster' ); ?>
-				</div>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<input type="hidden" name="action" value="bepluspb_dismiss_pro_tab">
+					<?php wp_nonce_field( 'bepluspb_dismiss_pro_tab' ); ?>
+					<button type="submit" class="button"><?php esc_html_e( 'Hide this tab', 'beplus-performance-booster' ); ?></button>
+				</form>
 
 			</div>
 		</div>

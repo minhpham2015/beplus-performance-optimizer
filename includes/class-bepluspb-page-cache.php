@@ -727,6 +727,17 @@ class BEPLUSPB_Page_Cache {
 		}
 		$configured = $cfg['hosts'];
 		$expected   = self::allowed_hosts();
+		if ( BEPLUSPB_Page_Cache_Engine::is_multisite() ) {
+			$path = self::site_path();
+			if ( $path !== $cfg['path'] ) {
+				return false;
+			}
+			foreach ( $expected as $host ) {
+				if ( ! BEPLUSPB_Page_Cache_Engine::pointer_target( $host, $path ) ) {
+					return false;
+				}
+			}
+		}
 		sort( $configured );
 		sort( $expected );
 		return $configured === $expected;
@@ -751,7 +762,8 @@ class BEPLUSPB_Page_Cache {
 	 * @return array
 	 */
 	public static function build_config( $opts ) {
-		return array(
+		$network = BEPLUSPB_Page_Cache_Engine::is_multisite() ? array( 'path' => self::site_path() ) : array();
+		return $network + array(
 			'version'         => 1,
 			'enabled'         => self::is_enabled( $opts ),
 			'ttl'             => self::sanitize_ttl_hours( $opts['page_cache_ttl'] ?? 10 ) * HOUR_IN_SECONDS,
@@ -766,6 +778,19 @@ class BEPLUSPB_Page_Cache {
 	}
 
 	/**
+	 * Path of this site below its host, with slashes on both ends: "/" or "/two/" (subdirectory network).
+	 * In the engine's canonical form, so it compares equal to the path of a request.
+	 *
+	 * @return string
+	 */
+	private static function site_path() {
+		$home     = get_option( 'home' );
+		$path     = (string) wp_parse_url( is_string( $home ) && '' !== $home ? $home : home_url(), PHP_URL_PATH );
+		$segments = BEPLUSPB_Page_Cache_Engine::path_segments( '' === $path ? '/' : $path );
+		return $segments ? '/' . implode( '/', $segments ) . '/' : '/';
+	}
+
+	/**
 	 * Atomically write and verify the guarded config file.
 	 *
 	 * The config holds no secret, but it keeps the same executable guard as
@@ -775,12 +800,40 @@ class BEPLUSPB_Page_Cache {
 	 * @return bool
 	 */
 	public static function write_config( $cfg ) {
+		if ( ! BEPLUSPB_Page_Cache_Engine::is_multisite() ) {
+			return self::write_guarded( BEPLUSPB_Page_Cache_Engine::config_file(), $cfg );
+		}
+		$dir = BEPLUSPB_Page_Cache_Engine::sites_dir();
+		if ( ! wp_mkdir_p( $dir ) ) {
+			return false;
+		}
+		if ( ! file_exists( $dir . '/.htaccess' ) ) {
+			file_put_contents( $dir . '/.htaccess', "Require all denied\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_put_contents_file_put_contents
+		}
+		$file = BEPLUSPB_Page_Cache_Engine::config_file();
+		$ok   = self::write_guarded( $file, $cfg );
+		foreach ( $ok ? $cfg['hosts'] : array() as $host ) {
+			// An address another site already uses stays with that site.
+			if ( ! BEPLUSPB_Page_Cache_Engine::pointer_target( $host, $cfg['path'] ) ) {
+				$ok = self::write_guarded( BEPLUSPB_Page_Cache_Engine::pointer_file( $host, $cfg['path'] ), array( 'site' => (int) basename( $file, '.php' ) ) ) && $ok;
+			}
+		}
+		return $ok;
+	}
+
+	/**
+	 * Write JSON behind the exit guard: temp file, rename, read back.
+	 *
+	 * @param string $path File.
+	 * @param array  $cfg  Data.
+	 * @return bool
+	 */
+	private static function write_guarded( $path, $cfg ) {
 		$json = wp_json_encode( $cfg, JSON_PRETTY_PRINT );
 		if ( ! $json ) {
 			return false;
 		}
-		$path = BEPLUSPB_Page_Cache_Engine::config_file();
-		$tmp  = tempnam( WP_CONTENT_DIR, '.bepluspb_pc-' );
+		$tmp = tempnam( dirname( $path ), '.bepluspb_pc-' );
 		if ( false === $tmp ) {
 			return false;
 		}
@@ -800,10 +853,19 @@ class BEPLUSPB_Page_Cache {
 	}
 
 	/**
-	 * Remove the config file.
+	 * Remove the config file (and, on multisite, the pointers to it).
 	 */
 	public static function delete_config() {
 		$path = BEPLUSPB_Page_Cache_Engine::config_file();
+		if ( BEPLUSPB_Page_Cache_Engine::is_multisite() ) {
+			$cfg  = BEPLUSPB_Page_Cache_Engine::load_config();
+			$site = (int) basename( $path, '.php' );
+			foreach ( $cfg ? $cfg['hosts'] : array() as $host ) {
+				if ( BEPLUSPB_Page_Cache_Engine::pointer_target( $host, $cfg['path'] ) === $site ) {
+					wp_delete_file( BEPLUSPB_Page_Cache_Engine::pointer_file( $host, $cfg['path'] ) );
+				}
+			}
+		}
 		if ( file_exists( $path ) ) {
 			wp_delete_file( $path );
 		}
@@ -980,6 +1042,7 @@ class BEPLUSPB_Page_Cache {
 			self::shutdown();
 			return;
 		}
+		BEPLUSPB_Page_Cache_Engine::remove_shared_leftovers();
 
 		$problems = array();
 		if ( ! BEPLUSPB_Page_Cache_Engine::ensure_root( BEPLUSPB_Page_Cache_Engine::cache_root() ) ) {
@@ -1012,15 +1075,109 @@ class BEPLUSPB_Page_Cache {
 
 	/**
 	 * Turn everything off: remove the drop-in and config, stop the schedule, purge.
+	 *
+	 * On multisite this is about the current site only: the drop-in stays while another site uses it.
 	 */
 	public static function shutdown() {
-		self::uninstall_dropin();
 		self::delete_config();
+		if ( ! BEPLUSPB_Page_Cache_Engine::is_multisite() ) {
+			self::uninstall_dropin();
+		} else {
+			BEPLUSPB_Page_Cache_Engine::remove_shared_leftovers();
+			delete_transient( self::repair_key() ); // Switched on again, the next visit may re-sync at once.
+			if ( ! BEPLUSPB_Page_Cache_Engine::configured_sites() ) {
+				self::uninstall_dropin();
+			}
+		}
 		wp_clear_scheduled_hook( self::CRON_HOOK );
 		if ( class_exists( 'BEPLUSPB_Page_Cache_Preload' ) ) {
 			BEPLUSPB_Page_Cache_Preload::cancel();
 		}
 		BEPLUSPB_Page_Cache_Engine::purge_all();
+	}
+
+	/**
+	 * Plugin deactivated for the whole network: turn off every site.
+	 */
+	public static function shutdown_network() {
+		$ids = get_sites(
+			array(
+				'fields' => 'ids',
+				'number' => 0,
+			)
+		);
+		foreach ( $ids as $id ) {
+			switch_to_blog( (int) $id );
+			self::shutdown();
+			restore_current_blog();
+		}
+	}
+
+	/**
+	 * A site's address or status changed. Cached pages are served before WordPress can say "this site is
+	 * archived", so drop them. A site that is still in use sets itself up again on its next visit.
+	 *
+	 * @param WP_Site $site New state.
+	 * @param WP_Site $old  Previous state.
+	 */
+	public static function on_site_updated( $site, $old ) {
+		foreach ( array( 'domain', 'path', 'archived', 'deleted', 'spam', 'mature' ) as $field ) {
+			if ( (string) $site->$field !== (string) $old->$field ) {
+				self::forget_site( $site );
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Remove the config and pages of a site that is not the one being visited.
+	 *
+	 * @param WP_Site $site Site.
+	 */
+	public static function forget_site( $site ) {
+		switch_to_blog( (int) $site->blog_id );
+		self::shutdown();
+		BEPLUSPB_Page_Cache_Engine::remove_root();
+		restore_current_blog();
+	}
+
+	/**
+	 * A new site may take over an address (/shop/) that was a page of the main site.
+	 */
+	public static function on_site_created() {
+		BEPLUSPB_Page_Cache_Engine::purge_network();
+	}
+
+	/**
+	 * Something all sites share changed: a plugin or theme was updated, switched on or off.
+	 */
+	public static function purge_network() {
+		BEPLUSPB_Page_Cache_Engine::purge_network();
+	}
+
+	/**
+	 * A plugin was switched on or off. Network-wide, every site must rebuild its config too: the plugin may
+	 * add language or currency cookies. Each site does so on its next visit, with its own plugins loaded.
+	 *
+	 * @param string $plugin       Plugin basename.
+	 * @param bool   $network_wide For the whole network.
+	 */
+	public static function on_network_plugin_toggled( $plugin, $network_wide = false ) {
+		if ( ! $network_wide || 'beplus-performance-booster.php' === basename( (string) $plugin ) ) {
+			return;
+		}
+		self::shutdown_network();
+	}
+
+	/**
+	 * Users are shared by all sites of a network: same rule as on_user_changed(), for every site.
+	 *
+	 * @param int $user_id User ID.
+	 */
+	public static function on_network_user_changed( $user_id ) {
+		if ( user_can( $user_id, 'edit_posts' ) ) {
+			BEPLUSPB_Page_Cache_Engine::purge_network();
+		}
 	}
 
 	/**
@@ -1031,6 +1188,12 @@ class BEPLUSPB_Page_Cache {
 	 */
 	public static function on_settings_updated( $old, $new_value ) {
 		unset( $old );
+		if ( BEPLUSPB_Page_Cache_Engine::is_multisite() && ms_is_switched() ) {
+			// Saved from another site: the plugins loaded now are not this site's, so its config would be
+			// wrong (cookies, exclusions). Start clean; the site sets itself up on its next visit.
+			self::shutdown();
+			return;
+		}
 		self::sync( wp_parse_args( is_array( $new_value ) ? $new_value : array(), bepluspb_default_options() ) );
 	}
 
@@ -1078,12 +1241,22 @@ class BEPLUSPB_Page_Cache {
 		if ( $healthy ) {
 			return;
 		}
-		$key = 'bepluspb_page_cache_repair_' . substr( md5( implode( ',', self::allowed_hosts() ) ), 0, 8 );
+		$key = self::repair_key();
 		if ( get_transient( $key ) ) {
 			return;
 		}
 		set_transient( $key, 1, 12 * HOUR_IN_SECONDS );
 		self::sync( bepluspb_get_options() );
+	}
+
+	/**
+	 * Transient that throttles repair() for the current address(es) of this site.
+	 *
+	 * @return string
+	 */
+	private static function repair_key() {
+		$address = implode( ',', self::allowed_hosts() ) . ( BEPLUSPB_Page_Cache_Engine::is_multisite() ? self::site_path() : '' );
+		return 'bepluspb_page_cache_repair_' . substr( md5( $address ), 0, 8 );
 	}
 
 	// =========================================================================
@@ -1600,6 +1773,18 @@ class BEPLUSPB_Page_Cache {
 		add_action( 'add_option_' . self::CRITICAL_CSS_OPTION, array( __CLASS__, 'on_critical_css_changed' ) );
 		add_action( self::CRON_HOOK, array( 'BEPLUSPB_Page_Cache_Engine', 'gc' ) );
 		add_action( 'admin_init', array( __CLASS__, 'maybe_repair' ) );
+
+		if ( BEPLUSPB_Page_Cache_Engine::is_multisite() ) {
+			// Registered whether or not the current site uses the page cache: another one may.
+			add_action( 'wp_update_site', array( __CLASS__, 'on_site_updated' ), 20, 2 );
+			add_action( 'wp_uninitialize_site', array( __CLASS__, 'forget_site' ), 5, 1 );
+			add_action( 'wp_initialize_site', array( __CLASS__, 'on_site_created' ), 20, 0 );
+			add_action( 'upgrader_process_complete', array( __CLASS__, 'purge_network' ), 20, 0 );
+			add_action( 'activated_plugin', array( __CLASS__, 'on_network_plugin_toggled' ), 30, 2 );
+			add_action( 'deactivated_plugin', array( __CLASS__, 'on_network_plugin_toggled' ), 30, 2 );
+			add_action( 'profile_update', array( __CLASS__, 'on_network_user_changed' ), 20, 1 );
+			add_action( 'deleted_user', array( __CLASS__, 'purge_network' ), 20, 0 );
+		}
 	}
 
 	/**

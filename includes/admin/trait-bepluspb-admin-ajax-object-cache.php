@@ -21,7 +21,7 @@ trait BEPLUSPB_Admin_Ajax_Object_Cache {
 	public static function handle_ajax_test_oc() {
 		check_ajax_referer( 'bepluspb_test_oc', 'nonce' );
 
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! BEPLUSPB_Object_Cache::is_managed_here() ) {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'beplus-performance-booster' ) ) );
 		}
 
@@ -48,7 +48,7 @@ trait BEPLUSPB_Admin_Ajax_Object_Cache {
 	public static function handle_ajax_install_oc() {
 		check_ajax_referer( 'bepluspb_install_oc_dropin', 'nonce' );
 
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! BEPLUSPB_Object_Cache::is_managed_here() ) {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'beplus-performance-booster' ) ), 403 );
 		}
 
@@ -66,10 +66,10 @@ trait BEPLUSPB_Admin_Ajax_Object_Cache {
 	private static function dropin_workflow() {
 		return new BEPLUSPB_Dropin_Workflow(
 			WP_CONTENT_DIR,
-			dirname( __DIR__ ) . '/lib/object-cache.php',
+			dirname( __DIR__, 2 ) . '/lib/object-cache.php',
 			array(
 				'backend_test' => function () {
-					return BEPLUSPB_Object_Cache::test_connection( bepluspb_get_options() );
+					return BEPLUSPB_Object_Cache::test_saved_connection();
 				},
 			)
 		);
@@ -81,7 +81,7 @@ trait BEPLUSPB_Admin_Ajax_Object_Cache {
 	 */
 	private static function authorize_dropin_action( $nonce ) {
 		check_ajax_referer( $nonce, 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! BEPLUSPB_Object_Cache::is_managed_here() ) {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'beplus-performance-booster' ) ), 403 ); }
 	}
 	/** Preflight foreign replacement. */
@@ -112,7 +112,7 @@ trait BEPLUSPB_Admin_Ajax_Object_Cache {
 	public static function handle_ajax_remove_oc() {
 		check_ajax_referer( 'bepluspb_remove_oc_dropin', 'nonce' );
 
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! BEPLUSPB_Object_Cache::is_managed_here() ) {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'beplus-performance-booster' ) ), 403 );
 		}
 

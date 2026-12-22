@@ -14,6 +14,11 @@ define( 'BEPLUSPB_OPTIONS_KEY', 'bepluspb_options' );
 
 $GLOBALS['bepluspb_test_options'] = array();
 
+/** Single site. */
+function is_multisite() {
+	return false;
+}
+
 /**
  * Translation stub.
  *

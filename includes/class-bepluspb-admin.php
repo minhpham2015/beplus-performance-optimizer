@@ -84,6 +84,7 @@ class BEPLUSPB_Admin {
 		add_action( 'admin_post_bepluspb_quick_enable', array( __CLASS__, 'handle_quick_enable' ) );
 		add_action( 'admin_post_bepluspb_enable_all_recommended', array( __CLASS__, 'handle_enable_all_recommended' ) );
 		add_action( 'admin_post_bepluspb_recommendation_action', array( __CLASS__, 'handle_recommendation_action' ) );
+		add_action( 'admin_post_bepluspb_dismiss_pro_tab', array( __CLASS__, 'handle_dismiss_pro_tab' ) );
 
 		// AJAX handler for the master cache on/off toggle on the Dashboard tab.
 		add_action( 'wp_ajax_bepluspb_toggle_cache', array( __CLASS__, 'handle_ajax_toggle_cache' ) );
@@ -517,31 +518,41 @@ class BEPLUSPB_Admin {
 			: '';
 
 		// ---- Object Cache settings. ----
-		$sanitized['object_cache_enabled']               = ! empty( $input['object_cache_enabled'] ) ? 1 : 0;
-		$sanitized['object_cache_persistent']            = ! empty( $input['object_cache_persistent'] ) ? 1 : 0;
-		$sanitized['object_cache_driver']                = ( isset( $input['object_cache_driver'] ) && 'memcached' === $input['object_cache_driver'] )
-			? 'memcached' : 'redis';
-		$sanitized['object_cache_host']                  = isset( $input['object_cache_host'] )
-			? sanitize_text_field( $input['object_cache_host'] ) : '127.0.0.1';
-		$sanitized['object_cache_port']                  = isset( $input['object_cache_port'] )
-			? absint( $input['object_cache_port'] ) : 6379;
-		$sanitized['object_cache_password']              = isset( $input['object_cache_password'] )
-			? sanitize_text_field( $input['object_cache_password'] ) : '';
-		$sanitized['object_cache_db']                    = isset( $input['object_cache_db'] )
-			? absint( $input['object_cache_db'] ) : 0;
-		$sanitized['object_cache_global_groups']         = isset( $input['object_cache_global_groups'] )
-			? sanitize_textarea_field( $input['object_cache_global_groups'] ) : '';
-		$sanitized['object_cache_non_persistent_groups'] = isset( $input['object_cache_non_persistent_groups'] )
-			? sanitize_textarea_field( $input['object_cache_non_persistent_groups'] ) : '';
+		if ( BEPLUSPB_Object_Cache::is_managed_here() ) {
+			$sanitized['object_cache_enabled']               = ! empty( $input['object_cache_enabled'] ) ? 1 : 0;
+			$sanitized['object_cache_persistent']            = ! empty( $input['object_cache_persistent'] ) ? 1 : 0;
+			$sanitized['object_cache_driver']                = ( isset( $input['object_cache_driver'] ) && 'memcached' === $input['object_cache_driver'] )
+				? 'memcached' : 'redis';
+			$sanitized['object_cache_host']                  = isset( $input['object_cache_host'] )
+				? sanitize_text_field( $input['object_cache_host'] ) : '127.0.0.1';
+			$sanitized['object_cache_port']                  = isset( $input['object_cache_port'] )
+				? absint( $input['object_cache_port'] ) : 6379;
+			$sanitized['object_cache_password']              = isset( $input['object_cache_password'] )
+				? sanitize_text_field( $input['object_cache_password'] ) : '';
+			$sanitized['object_cache_db']                    = isset( $input['object_cache_db'] )
+				? absint( $input['object_cache_db'] ) : 0;
+			$sanitized['object_cache_global_groups']         = isset( $input['object_cache_global_groups'] )
+				? sanitize_textarea_field( $input['object_cache_global_groups'] ) : '';
+			$sanitized['object_cache_non_persistent_groups'] = isset( $input['object_cache_non_persistent_groups'] )
+				? sanitize_textarea_field( $input['object_cache_non_persistent_groups'] ) : '';
 
-		// Write the guarded config file used by the drop-in.
-		if ( ! BEPLUSPB_Object_Cache::write_config( $sanitized ) ) {
-			add_settings_error(
-				BEPLUSPB_OPTIONS_KEY,
-				'bepluspb_oc_config_failed',
-				__( 'Object Cache configuration was not written because the guarded configuration file could not be created, verified, or migrated. Check wp-content permissions and save again.', 'beplus-performance-booster' ),
-				'error'
-			);
+			// Write the guarded config file used by the drop-in.
+			if ( ! BEPLUSPB_Object_Cache::write_config( $sanitized ) ) {
+				add_settings_error(
+					BEPLUSPB_OPTIONS_KEY,
+					'bepluspb_oc_config_failed',
+					__( 'Object Cache configuration was not written because the guarded configuration file could not be created, verified, or migrated. Check wp-content permissions and save again.', 'beplus-performance-booster' ),
+					'error'
+				);
+			}
+		} else {
+			// Another site of a network, or not a network administrator: keep what is stored, touch no shared file.
+			$stored = wp_parse_args( get_option( BEPLUSPB_OPTIONS_KEY, array() ), bepluspb_default_options() );
+			foreach ( $stored as $name => $value ) {
+				if ( 0 === strpos( $name, 'object_cache_' ) ) {
+					$sanitized[ $name ] = $value;
+				}
+			}
 		}
 
 		// ---- Master cache switch — preserved from DB when not submitted. ----
@@ -620,8 +631,33 @@ class BEPLUSPB_Admin {
 			'predictive'   => '⚡ ' . __( 'Predictive Navigation', 'beplus-performance-booster' ),
 			'object_cache' => '🗄️ ' . __( 'Object Cache', 'beplus-performance-booster' ),
 			'status'       => '🔍 ' . __( 'Status', 'beplus-performance-booster' ),
-			'ai_optimizer' => '🤖 ' . __( 'AI Optimizer', 'beplus-performance-booster' ),
 		);
+
+		// The informational "MCP (Pro)" tab can be dismissed by each administrator.
+		if ( ! get_user_meta( get_current_user_id(), 'bepluspb_hide_pro_tab', true ) ) {
+			$tabs['ai_optimizer'] = '🤖 ' . __( 'MCP (Pro)', 'beplus-performance-booster' );
+		}
+
+		/**
+		 * Settings page tabs (id => label). Add-ons may add their own tabs or remove the "MCP (Pro)" notice.
+		 * The built-in tabs are always kept; an added tab is drawn by the `bepluspb_admin_tab_panel` action.
+		 *
+		 * @since 1.3.9
+		 * @param array $tabs Tab id => label.
+		 */
+		$filtered    = apply_filters( 'bepluspb_admin_tabs', $tabs );
+		$filtered    = is_array( $filtered ) ? $filtered : $tabs;
+		$builtin_ids = array( 'dashboard', 'cache_files', 'cloudflare', 'cleanup', 'advanced', 'predictive', 'object_cache', 'status', 'ai_optimizer' );
+		$extra_tabs  = array();
+		foreach ( $filtered as $id => $label ) {
+			if ( is_string( $id ) && sanitize_key( $id ) === $id && '' !== $id && ! in_array( $id, $builtin_ids, true ) && is_string( $label ) ) {
+				$extra_tabs[ $id ] = $label;
+			}
+		}
+		if ( ! isset( $filtered['ai_optimizer'] ) ) {
+			unset( $tabs['ai_optimizer'] );
+		}
+		$tabs += $extra_tabs;
 		?>
 		<div class="wrap bepluspb-settings-wrap">
 			<h1><?php esc_html_e( 'Beplus Performance Booster', 'beplus-performance-booster' ); ?></h1>
@@ -708,10 +744,28 @@ class BEPLUSPB_Admin {
 				<?php self::render_section_status(); ?>
 			</div>
 
-			<!-- AI Optimizer tab: outside the settings form — no settings to save -->
+			<!-- MCP (Pro) tab: information only, outside the settings form -->
+			<?php if ( isset( $tabs['ai_optimizer'] ) ) : ?>
 			<div id="bepluspb-tab-ai_optimizer" class="bepluspb-tab-panel" role="tabpanel">
 				<?php self::render_section_ai_optimizer(); ?>
 			</div>
+			<?php endif; ?>
+
+			<!-- Add-on tabs: outside the settings form, so each one can have its own forms -->
+			<?php foreach ( $extra_tabs as $id => $label ) : ?>
+			<div id="bepluspb-tab-<?php echo esc_attr( $id ); ?>" class="bepluspb-tab-panel" role="tabpanel" data-no-save-bar="1">
+				<?php
+				/**
+				 * Draw the content of a tab added with `bepluspb_admin_tabs`. The callback escapes its own output.
+				 *
+				 * @since 1.3.9
+				 * @param string $id   Tab id.
+				 * @param array  $opts Current Beplus settings (read only).
+				 */
+				do_action( 'bepluspb_admin_tab_panel', $id, $opts );
+				?>
+			</div>
+			<?php endforeach; ?>
 
 		</div>
 		<?php

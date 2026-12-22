@@ -238,6 +238,9 @@ trait BEPLUSPB_Admin_Admin_Bar {
 	 * @return string Safe HTML markup.
 	 */
 	private static function render_object_cache_purge_control( $context = 'dashboard' ) {
+		if ( ! BEPLUSPB_Object_Cache::is_managed_here() ) {
+			return 'dashboard' === $context ? '<p class="description">' . esc_html__( 'Managed by a network administrator in the settings of the main site.', 'beplus-performance-booster' ) . '</p>' : '';
+		}
 		$purge     = BEPLUSPB_Object_Cache::get_purge_availability();
 		$available = ! empty( $purge['available'] );
 

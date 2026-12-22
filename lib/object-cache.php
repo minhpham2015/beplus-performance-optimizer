@@ -16,7 +16,7 @@ defined( 'WPINC' ) || exit;
 
 /** Runtime identity used by the isolated post-install probe. */
 if ( ! defined( 'BEPLUSPB_DROPIN_BUILD_ID' ) ) {
-	define( 'BEPLUSPB_DROPIN_BUILD_ID', 'bepluspb-1.3.6-20261130b' );
+	define( 'BEPLUSPB_DROPIN_BUILD_ID', 'bepluspb-1.3.9-20261222' );
 }
 
 // ---------------------------------------------------------------------------
@@ -294,6 +294,28 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 			return in_array( $group, $this->global_groups, true );
 		}
 
+		/**
+		 * Whether a value is, or contains, a PHP object.
+		 *
+		 * Such a value cannot be read back (Hard Rule #2: allowed_classes => false turns it into an
+		 * incomplete object), whatever group it is in: WP_Site, WP_Network, posts, comments, plugins' own
+		 * classes. So it stays in this request's memory only, and one found in the backend is a miss.
+		 *
+		 * @param  mixed $data Value.
+		 * @return bool
+		 */
+		private function _has_object( $data ) {
+			if ( is_array( $data ) ) {
+				foreach ( $data as $item ) {
+					if ( ( is_array( $item ) || is_object( $item ) ) && $this->_has_object( $item ) ) {
+						return true;
+					}
+				}
+				return false;
+			}
+			return is_object( $data );
+		}
+
 		// -------------------------------------------------------------------------
 		// Cache API
 		// -------------------------------------------------------------------------
@@ -314,6 +336,10 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 
 			if ( ! $this->connected || $this->_is_non_persistent( $group ) ) {
 				return $this->set( $key, $data, $group, $expire );
+			}
+			if ( $this->_has_object( $data ) ) {
+				$this->_store_in_memory( $key, $data, $group );
+				return true;
 			}
 
 			// Atomic across PHP processes: only succeeds when the backend key is
@@ -355,6 +381,12 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 			$this->_store_in_memory( $key, $data, $group );
 
 			if ( ! $this->connected || $this->_is_non_persistent( $group ) ) {
+				return true;
+			}
+
+			if ( $this->_has_object( $data ) ) {
+				// The backend may hold an older plain value for this key (e.g. -1, "no such site").
+				$this->_delete_from_backend( $key, $group );
 				return true;
 			}
 
@@ -412,12 +444,13 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 				// Restrict unserialize() to scalars/arrays only (allowed_classes => false).
 				// This blocks PHP Object Injection if a stored value is ever tampered with
 				// (e.g. Redis reachable by another tenant, or credentials leaked) — the cost
-				// is that any previously-cached PHP object comes back as an
-				// __PHP_Incomplete_Class stub instead of a real object. WordPress core only
-				// caches arrays/scalars in the groups this drop-in treats specially, so this
-				// is safe for normal WP usage; a plugin caching objects directly should
-				// serialize them to an array itself before calling wp_cache_set().
+				// is that a PHP object cannot be cached at all, see _has_object().
 				$data = unserialize( $raw, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize
+				if ( $this->_has_object( $data ) ) { // Written by an older drop-in.
+					++$this->cache_misses;
+					$found = false;
+					return false;
+				}
 				$this->_store_in_memory( $key, $data, $group );
 				++$this->cache_hits;
 				$found = true;
@@ -442,7 +475,17 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 			if ( ! $this->connected || $this->_is_non_persistent( $group ) ) {
 				return true;
 			}
+			return $this->_delete_from_backend( $key, $group );
+		}
 
+		/**
+		 * Delete one item from the backend only.
+		 *
+		 * @param  string $key   Cache key.
+		 * @param  string $group Cache group.
+		 * @return bool
+		 */
+		private function _delete_from_backend( $key, $group ) {
 			try {
 				$backend_key = $this->_key( $key, $group );
 				if ( 'redis' === $this->driver ) {
@@ -569,6 +612,10 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 					}
 					// Same object-injection restriction as get() — see the note there.
 					$data = unserialize( $raw, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize
+					if ( $this->_has_object( $data ) ) {
+						++$this->cache_misses;
+						continue;
+					}
 					$this->_store_in_memory( $key, $data, $group );
 					++$this->cache_hits;
 					$values[ $key ] = $data;
@@ -597,11 +644,17 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 				return $results;
 			}
 
-			$results = array();
+			$results   = array();
+			$in_memory = array(); // Values kept in memory only: deleting nothing is not a failure.
 			try {
 				$pipe = $this->client->pipeline();
 				foreach ( $data as $key => $value ) {
 					$this->_store_in_memory( $key, $value, $group );
+					if ( $this->_has_object( $value ) ) {
+						$pipe->del( $this->_key( $key, $group ) );
+						$in_memory[ $key ] = true;
+						continue;
+					}
 					$payload = serialize( $value ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
 					if ( $expire ) {
 						$pipe->setEx( $this->_key( $key, $group ), $expire, $payload );
@@ -612,7 +665,7 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 				$replies = $pipe->exec();
 				$i       = 0;
 				foreach ( $data as $key => $value ) {
-					$results[ $key ] = ! is_array( $replies ) || ! empty( $replies[ $i ] );
+					$results[ $key ] = isset( $in_memory[ $key ] ) || ! is_array( $replies ) || ! empty( $replies[ $i ] );
 					++$i;
 				}
 			} catch ( Exception $e ) {
@@ -748,7 +801,7 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 		 * @return bool
 		 */
 		public function flush_group( $group ) {
-			unset( $this->cache[ $group ] );
+			unset( $this->cache[ $this->_memory_group( $group ) ] );
 
 			if ( ! $this->connected || $this->_is_non_persistent( $group ) ) {
 				return true;
@@ -884,6 +937,17 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 		// -------------------------------------------------------------------------
 
 		/**
+		 * Name a group has in the local in-memory cache. Like the backend keys it depends on the site:
+		 * after switch_to_blog() the options and posts of the previous site must not be found.
+		 *
+		 * @param string $group Group.
+		 * @return string
+		 */
+		private function _memory_group( $group ) {
+			return $this->_is_global( $group ) ? $group : $this->blog_prefix . $group;
+		}
+
+		/**
 		 * Store value in local in-memory cache.
 		 *
 		 * @param string $key   Cache key.
@@ -891,6 +955,7 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 		 * @param string $group Group.
 		 */
 		private function _store_in_memory( $key, $value, $group ) {
+			$group = $this->_memory_group( $group );
 			if ( ! isset( $this->cache[ $group ] ) ) {
 				$this->cache[ $group ] = array();
 			}
@@ -905,6 +970,7 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 		 * @return bool
 		 */
 		private function _memory_has( $key, $group ) {
+			$group = $this->_memory_group( $group );
 			return isset( $this->cache[ $group ] ) && array_key_exists( $key, $this->cache[ $group ] );
 		}
 
@@ -917,7 +983,7 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 		 */
 		private function _get_from_memory( $key, $group ) {
 			if ( $this->_memory_has( $key, $group ) ) {
-				$val = $this->cache[ $group ][ $key ];
+				$val = $this->cache[ $this->_memory_group( $group ) ][ $key ];
 				return is_object( $val ) ? clone $val : $val;
 			}
 			return false;
@@ -930,7 +996,7 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 		 * @param string $group Group.
 		 */
 		private function _delete_from_memory( $key, $group ) {
-			unset( $this->cache[ $group ][ $key ] );
+			unset( $this->cache[ $this->_memory_group( $group ) ][ $key ] );
 		}
 	}
 

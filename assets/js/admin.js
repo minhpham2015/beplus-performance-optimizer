@@ -55,7 +55,9 @@
 
 		// Hide Save Settings bar on tabs that manage their own state.
 		if (saveBar) {
-			saveBar.style.display = noSaveBarTabs[id] ? 'none' : '';
+			var panel = document.getElementById('bepluspb-tab-' + id);
+			var ownState = noSaveBarTabs[id] || (panel && panel.getAttribute('data-no-save-bar'));
+			saveBar.style.display = ownState ? 'none' : '';
 		}
 
 		try {

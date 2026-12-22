@@ -95,6 +95,7 @@ function bepluspb_uninstall_cache_dir( $dir ) {
 	@rmdir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- only succeeds when empty.
 }
 
+$bepluspb_site_ids = array();
 if ( is_multisite() ) {
 	$bepluspb_site_ids = get_sites(
 		array(
@@ -110,6 +111,9 @@ if ( is_multisite() ) {
 } else {
 	bepluspb_uninstall_current_site();
 }
+
+// The dismissed "MCP (Pro)" tab is remembered per user (users are shared across a network).
+delete_metadata( 'user', 0, 'bepluspb_hide_pro_tab', '', true );
 
 // ---------------------------------------------------------------------------
 // 2. Remove .htaccess rules
@@ -152,15 +156,23 @@ if ( file_exists( $bepluspb_pc_class ) ) {
 	if ( file_exists( BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-page-cache-preload.php' ) ) {
 		require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-page-cache-preload.php';
 	}
-	BEPLUSPB_Page_Cache::shutdown();
-	// shutdown() empties the cache; remove the now-empty root and its protection files.
-	$bepluspb_pc_root = BEPLUSPB_Page_Cache_Engine::cache_root();
-	foreach ( array( 'index.php', '.htaccess', '.gc' ) as $bepluspb_pc_support ) {
-		if ( file_exists( $bepluspb_pc_root . '/' . $bepluspb_pc_support ) ) {
-			wp_delete_file( $bepluspb_pc_root . '/' . $bepluspb_pc_support );
+	if ( is_multisite() ) {
+		foreach ( $bepluspb_site_ids as $bepluspb_site_id ) {
+			BEPLUSPB_Page_Cache::forget_site( get_site( (int) $bepluspb_site_id ) );
 		}
+		// Whatever is left are pointers of addresses no site uses any more.
+		$bepluspb_pc_sites = BEPLUSPB_Page_Cache_Engine::sites_dir();
+		foreach ( is_dir( $bepluspb_pc_sites ) ? (array) scandir( $bepluspb_pc_sites ) : array() as $bepluspb_pc_name ) {
+			if ( '.htaccess' === $bepluspb_pc_name || preg_match( '/^(?:[0-9]+|h-[a-f0-9]{32})\.php$/D', $bepluspb_pc_name ) ) {
+				wp_delete_file( $bepluspb_pc_sites . '/' . $bepluspb_pc_name );
+			}
+		}
+		if ( is_dir( $bepluspb_pc_sites ) ) {
+			@rmdir( $bepluspb_pc_sites ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- only succeeds when empty.
+		}
+	} else {
+		BEPLUSPB_Page_Cache::shutdown();
 	}
-	if ( is_dir( $bepluspb_pc_root ) ) {
-		@rmdir( $bepluspb_pc_root ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- only succeeds when empty.
-	}
+	// The cache is empty now; remove the root and its protection files.
+	BEPLUSPB_Page_Cache_Engine::remove_root( BEPLUSPB_Page_Cache_Engine::base_root() );
 }

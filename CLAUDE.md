@@ -30,6 +30,9 @@ checking whether it would break the SVN slug binding).
   source must use `bepluspb_admin_source()` (`tests/helpers/admin-source.php`),
   and `tests/test-admin-class-split.php` guards the method inventory — update
   `tests/helpers/admin-methods.txt` when you add/remove a method.
+- Add-on extension points (1.3.9): filter `bepluspb_admin_tabs` and action `bepluspb_admin_tab_panel`. The separate
+  Pro plugin (repo `beplus-performance-optimizer-pro`) depends on them: don't rename or remove them. It keeps its
+  settings in its own option, never inside `bepluspb_settings`.
 - `includes/class-bepluspb-htaccess.php` — writes browser-cache/gzip/brotli
   rules into the root `.htaccess` via WordPress core's
   `insert_with_markers()`. Rules are hardcoded/static — never make them
@@ -58,6 +61,12 @@ checking whether it would break the SVN slug binding).
   Sites keep the OLD file in `wp-content` until the admin reinstalls it, so any
   plugin-side code must stay safe next to an outdated drop-in
   (`is_outdated_dropin_installed()`).
+  **Objects are never sent to the backend** (`_has_object()`, any group, nested too): they cannot survive Hard Rule #2,
+  so they stay in the request's memory and one found in the backend is a miss. **Multisite:** both the backend key and
+  the in-memory group (`_memory_group()`) carry the blog prefix; keep them in step or `switch_to_blog()` reads and
+  writes another site's data. There is one drop-in and one config for the installation, so only a network
+  administrator on the main site may change them: every entry point checks `BEPLUSPB_Object_Cache::is_managed_here()`
+  (after nonce and `manage_options`). Tests: `tests/test-object-cache-multisite.php`, `-multisite-dropin.php`.
 - `includes/class-bepluspb-images.php` / `includes/class-bepluspb-lazy-html.php` — two lazy-load engines chosen by
   `lazy_engine`. `core` (default) never rewrites HTML: it only adjusts the attributes WordPress Core generates.
   `html` (opt-in) rewrites the final page HTML for images (placeholder + `data-bpb-*` + `<noscript>` + one inline
@@ -117,6 +126,14 @@ checking whether it would break the SVN slug binding).
   `<?php exit; ?>` guard as Rule #1), stub install/removal, the capture buffer
   (opened at `template_redirect` priority -100 so it is outermost) and all
   invalidation hooks. See Hard Rule #8.
+  **Multisite:** nothing is shared between sites except the stub. Each site has its own config
+  `wp-content/.bepluspb_pc_sites/<site id>.php` and page root `cache/bepluspb-pages/site-<id>/`; before WordPress
+  knows the site, the engine finds it through pointer files `h-<md5(host|path)>.php` (longest site path wins) that
+  only count while the target config lists that address. `config_file()`/`cache_root()` follow `switch_to_blog()`, so
+  never build these paths by hand. `$blog_id` is already 1 before the site is known: test `$current_blog` too.
+  Never write a config for a site while another one is loaded (its plugins decide cookies/exclusions): call
+  `shutdown()` and let its next visit repair it. Whatever all sites share (plugins, themes, users) calls
+  `purge_network()`. Single-site paths and format are unchanged. Test: `tests/test-page-cache-multisite.php`.
 - `includes/class-bepluspb-cli.php` — WP-CLI commands (`wp bepluspb status|purge|preload`), required from the main
   file only inside `if ( defined( 'WP_CLI' ) && WP_CLI )`. Thin wrappers over existing methods: no request data, no
   new file/DB/network surface, Object Cache never purged, Cloudflare only with `--cloudflare`. Keep it that way; a new

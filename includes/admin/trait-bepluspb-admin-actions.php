@@ -109,6 +109,19 @@ trait BEPLUSPB_Admin_Actions {
 		exit;
 	}
 
+	/**
+	 * Handle POST: hide the informational "MCP (Pro)" tab for the current administrator.
+	 */
+	public static function handle_dismiss_pro_tab() {
+		check_admin_referer( 'bepluspb_dismiss_pro_tab' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'beplus-performance-booster' ) );
+		}
+		update_user_meta( get_current_user_id(), 'bepluspb_hide_pro_tab', 1 );
+		wp_safe_redirect( admin_url( 'options-general.php?page=beplus-performance-booster' ) );
+		exit;
+	}
+
 	/** Apply, disable, or one-time restore a recommendation plan atomically. */
 	public static function handle_recommendation_action() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -322,8 +335,7 @@ trait BEPLUSPB_Admin_Actions {
 		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '' ) ) {
 			wp_die( esc_html__( 'Cache purge requires POST.', 'beplus-performance-booster' ), 405 ); }
 		check_admin_referer( 'bepluspb_purge_object_cache', 'bepluspb_object_purge_nonce' );
-		$cap = is_multisite() ? 'manage_network_options' : 'manage_options';
-		if ( ! current_user_can( $cap ) || empty( $_POST['bepluspb_confirm_object_purge'] ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! BEPLUSPB_Object_Cache::is_managed_here() || empty( $_POST['bepluspb_confirm_object_purge'] ) ) {
 			wp_die( esc_html__( 'Object-cache purge was not authorized and confirmed.', 'beplus-performance-booster' ) ); }
 		$availability = BEPLUSPB_Object_Cache::get_purge_availability();
 		if ( empty( $availability['available'] ) ) {
@@ -388,6 +400,9 @@ trait BEPLUSPB_Admin_Actions {
 	 * credentials are never included in admin output.
 	 */
 	public static function maybe_show_object_cache_warning() {
+		if ( ! BEPLUSPB_Object_Cache::is_managed_here() ) {
+			return;
+		}
 		$status = BEPLUSPB_Object_Cache::get_status();
 
 		if ( empty( $status['enabled_in_settings'] ) || ! empty( $status['extension_available'] ) ) {

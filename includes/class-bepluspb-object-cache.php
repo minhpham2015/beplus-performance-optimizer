@@ -71,7 +71,7 @@ class BEPLUSPB_Object_Cache {
 	}
 
 	/** Exact machine-readable identity of the bundled drop-in. */
-	const DROPIN_BUILD_ID = 'bepluspb-1.3.6-20261130b';
+	const DROPIN_BUILD_ID = 'bepluspb-1.3.9-20261222';
 
 	/**
 	 * Every build id this plugin has ever shipped in lib/object-cache.php.
@@ -83,7 +83,7 @@ class BEPLUSPB_Object_Cache {
 	 * referencing that class's constant here would fatal during uninstall.
 	 * Append new ids on future releases; never remove old ones.
 	 */
-	const KNOWN_DROPIN_BUILD_IDS = array( self::DROPIN_BUILD_ID, 'bepluspb-1.3.6-20261130', 'bepluspb-1.2.0-20261112', 'bepluspb-1.1.13-20261014', 'bepluspb-1.1.13-20261013', 'bepluspb-1.1.13-20261008', 'bepluspb-1.1.12-20261007', 'bepluspb-1.1.12-20260930' );
+	const KNOWN_DROPIN_BUILD_IDS = array( self::DROPIN_BUILD_ID, 'bepluspb-1.3.6-20261130b', 'bepluspb-1.3.6-20261130', 'bepluspb-1.2.0-20261112', 'bepluspb-1.1.13-20261014', 'bepluspb-1.1.13-20261013', 'bepluspb-1.1.13-20261008', 'bepluspb-1.1.12-20261007', 'bepluspb-1.1.12-20260930' );
 
 	/** Exact hashes of historical Beplus drop-ins shipped before build IDs. */
 	const KNOWN_LEGACY_DROPIN_HASHES = array(
@@ -639,6 +639,19 @@ class BEPLUSPB_Object_Cache {
 	}
 
 	/**
+	 * Whether the Object Cache is managed from here, by this user.
+	 *
+	 * The drop-in and its config serve the whole network and hold what every site trusts (network settings,
+	 * user roles), so on multisite they belong to the main site and to network administrators only: another
+	 * site's administrator must not be able to switch the cache off or point it at a different server.
+	 *
+	 * @return bool Always true on a single site: callers check manage_options themselves.
+	 */
+	public static function is_managed_here() {
+		return ! is_multisite() || ( is_main_network() && is_main_site() && current_user_can( 'manage_network_options' ) );
+	}
+
+	/**
 	 * Convert plugin options to the drop-in config payload.
 	 *
 	 * @param array $opts Plugin options.
@@ -795,6 +808,15 @@ class BEPLUSPB_Object_Cache {
 	}
 
 	/**
+	 * Test the connection with the saved settings.
+	 *
+	 * @return array Result of test_connection().
+	 */
+	public static function test_saved_connection() {
+		return self::test_connection( self::config_from_options( bepluspb_get_options() ) );
+	}
+
+	/**
 	 * Determine whether a backend-wide purge can be offered safely.
 	 *
 	 * The bundled drop-in uses Redis FLUSHDB or Memcached flush. Therefore it
@@ -816,8 +838,7 @@ class BEPLUSPB_Object_Cache {
 				'reason'    => __( 'Disabled: settings, runtime external cache, and the bundled drop-in do not all match.', 'beplus-performance-booster' ),
 			);
 		}
-		$cfg_raw = file_exists( self::config_file() ) ? file_get_contents( self::config_file() ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-		$cfg     = $cfg_raw ? json_decode( $cfg_raw, true ) : null;
+		$cfg = is_file( self::config_file() ) ? self::read_config_file( self::config_file() ) : false;
 		if ( ! is_array( $cfg ) || empty( $cfg['enabled'] ) || ( $cfg['driver'] ?? '' ) !== $backend ) {
 			return array(
 				'available' => false,
