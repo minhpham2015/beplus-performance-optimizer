@@ -16,7 +16,7 @@ defined( 'WPINC' ) || exit;
 
 /** Runtime identity used by the isolated post-install probe. */
 if ( ! defined( 'BEPLUSPB_DROPIN_BUILD_ID' ) ) {
-	define( 'BEPLUSPB_DROPIN_BUILD_ID', 'bepluspb-1.3.9-20261222' );
+	define( 'BEPLUSPB_DROPIN_BUILD_ID', 'bepluspb-1.3.9-20261222b' );
 }
 
 // ---------------------------------------------------------------------------
@@ -417,7 +417,7 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 		 * @return mixed|false Data on success, false on failure.
 		 */
 		public function get( $key, $group = 'default', $force = false, &$found = null ) {
-			if ( ! $force && $this->_memory_has( $key, $group ) ) {
+			if ( $this->_can_use_memory( $key, $group, $force ) ) {
 				++$this->cache_hits;
 				$found = true;
 				return $this->_get_from_memory( $key, $group );
@@ -476,6 +476,24 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 				return true;
 			}
 			return $this->_delete_from_backend( $key, $group );
+		}
+
+		/**
+		 * Whether a read is answered from the request's memory. A forced read skips it only when the backend can
+		 * hold a newer copy: with no backend, a non-persistent group or an object, memory is the only copy, and
+		 * reporting a miss makes core's "forced read, reload, add()" keep the old value (add() finds it in memory).
+		 *
+		 * @param  string $key   Cache key.
+		 * @param  string $group Cache group.
+		 * @param  bool   $force Whether the caller asked to bypass the local copy.
+		 * @return bool
+		 */
+		private function _can_use_memory( $key, $group, $force ) {
+			if ( ! $this->_memory_has( $key, $group ) ) {
+				return false;
+			}
+			return ! $force || ! $this->connected || $this->_is_non_persistent( $group )
+				|| $this->_has_object( $this->_get_from_memory( $key, $group ) );
 		}
 
 		/**
@@ -569,7 +587,7 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 			$missing = array();
 
 			foreach ( $keys as $key ) {
-				if ( ! $force && $this->_memory_has( $key, $group ) ) {
+				if ( $this->_can_use_memory( $key, $group, $force ) ) {
 					++$this->cache_hits;
 					$values[ $key ] = $this->_get_from_memory( $key, $group );
 					continue;
