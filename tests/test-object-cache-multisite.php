@@ -30,5 +30,5 @@ preg_match_all( '/function (handle_ajax_(?:test|install|remove)_oc|authorize_dro
 t_ok( 8 === count( $m[0] ), 'all entry points found' );
 foreach ( $m[0] as $i => $body ) { t_ok( false !== strpos( $body, 'is_managed_here()' ), $m[1][ $i ] . ' checks is_managed_here()' ); }
 t_ok( preg_match( '/if \( BEPLUSPB_Object_Cache::is_managed_here\(\) \) \{.*?write_config\(.*?\} else \{/s', $src ), 'saving settings writes the config only where it is managed' );
-t_ok( is_file( $root . '/lib/object-cache.php' ) && false !== strpos( $src, "BEPLUSPB_PLUGIN_DIR . 'lib/object-cache.php'" ), 'the replace workflow finds the bundled drop-in' );
+t_ok( is_file( $root . '/lib/object-cache.php' ) && false !== strpos( $src, "dirname( __DIR__, 2 ) . '/lib/object-cache.php'" ), 'the replace workflow finds the bundled drop-in' );
 echo 'PASS: ' . t_ok( null, '' ) . " object cache multisite assertions\n";

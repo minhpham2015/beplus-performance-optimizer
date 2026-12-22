@@ -142,7 +142,7 @@ if ( ! class_exists( 'BEPLUSPB_Page_Cache_Engine', false ) ) {
 		 */
 		public static function is_multisite() {
 			if ( defined( 'MULTISITE' ) ) {
-				return (bool) MULTISITE;
+				return (bool) constant( 'MULTISITE' ); // is_multisite() may not exist yet.
 			}
 			return defined( 'SUBDOMAIN_INSTALL' ) || defined( 'VHOST' ) || defined( 'SUNRISE' );
 		}

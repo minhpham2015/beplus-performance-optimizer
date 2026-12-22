@@ -95,6 +95,7 @@ function bepluspb_uninstall_cache_dir( $dir ) {
 	@rmdir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- only succeeds when empty.
 }
 
+$bepluspb_site_ids = array();
 if ( is_multisite() ) {
 	$bepluspb_site_ids = get_sites(
 		array(

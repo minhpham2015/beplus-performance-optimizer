@@ -66,7 +66,7 @@ trait BEPLUSPB_Admin_Ajax_Object_Cache {
 	private static function dropin_workflow() {
 		return new BEPLUSPB_Dropin_Workflow(
 			WP_CONTENT_DIR,
-			BEPLUSPB_PLUGIN_DIR . 'lib/object-cache.php',
+			dirname( __DIR__, 2 ) . '/lib/object-cache.php',
 			array(
 				'backend_test' => function () {
 					return BEPLUSPB_Object_Cache::test_saved_connection();

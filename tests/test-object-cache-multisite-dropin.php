@@ -1,6 +1,6 @@
 <?php
 /**
- * lib/object-cache.php on a network: switch_to_blog() must not leak one site's data into another.
+ * Object cache drop-in on a network: switch_to_blog() must not leak one site's data into another.
  * No backend needed: without the Redis extension or server the drop-in uses the same in-memory layer.
  *
  * @package Beplus_Performance_Booster
