@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **Settings page layout.** The Dashboard no longer runs off the side of phones and tablets (the Recommended Settings table becomes one block per setting on phones), and the fields of Cache Files, Cloudflare and Object Cache stay inside the screen. On phones the tabs are one scrolling row instead of six. A link to a tab opens at the top of the page. The "Setting" column is wide enough for its notes.
+
+### Changed
+- Tabs with many cards (Cache Files, Advanced) have a row of buttons that jump to each card, and Save Settings stays at the bottom of the screen. Tab labels have no emoji any more, like the tabs added by add-ons. Clearer tagline.
+
 ## [1.3.9] - 2026-12-22
 
 ### Fixed

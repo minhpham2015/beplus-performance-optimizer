@@ -48,6 +48,10 @@
 			var active = b.dataset.tab === id;
 			b.classList.toggle('active', active);
 			b.setAttribute('aria-selected', active ? 'true' : 'false');
+			// On phones the tabs are one scrolling row: keep the open one in view.
+			if (active && b.parentNode.scrollWidth > b.parentNode.clientWidth) {
+				b.parentNode.scrollLeft = b.offsetLeft - b.parentNode.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2;
+			}
 		});
 		panels.forEach(function (p) {
 			p.classList.toggle('active', p.id === 'bepluspb-tab-' + id);
@@ -64,6 +68,28 @@
 			sessionStorage.setItem('bepluspb_active_tab', id);
 		} catch (e) { /* storage may be unavailable (private browsing) */ }
 	}
+
+	// Long settings tabs: a row of buttons that jump to each card.
+	document.querySelectorAll('.bepluspb-settings-form > .bepluspb-tab-panel').forEach(function (panel) {
+		var titles = panel.querySelectorAll('.bepluspb-card-header h2');
+		if (titles.length < 4) { return; }
+		var nav = document.createElement('nav');
+		nav.className = 'bepluspb-jump-nav';
+		nav.setAttribute('aria-label', (window.bepluspbAdmin && window.bepluspbAdmin.onThisPage) || 'On this page');
+		titles.forEach(function (title) {
+			var jump = document.createElement('button');
+			jump.type = 'button';
+			jump.className = 'bepluspb-jump-btn';
+			jump.textContent = title.textContent.trim();
+			jump.addEventListener('click', function () {
+				title.closest('.bepluspb-card').scrollIntoView();
+				title.setAttribute('tabindex', '-1');
+				title.focus({ preventScroll: true });
+			});
+			nav.appendChild(jump);
+		});
+		panel.insertBefore(nav, panel.firstChild);
+	});
 
 	// Bind click handlers.
 	btns.forEach(function (btn) {

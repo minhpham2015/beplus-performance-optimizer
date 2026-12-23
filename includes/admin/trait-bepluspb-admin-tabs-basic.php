@@ -210,9 +210,9 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 									<br><span class="description"><?php echo esc_html( $toggle_notes[ $key ] ); ?></span>
 								<?php endif; ?>
 							</th>
-							<td><span data-current-for="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( null === $change['from'] ? 'Not saved' : ( BEPLUSPB_Recommendations::value_label( $key, $change['from'] ) ?? self::format_recommendation_value( $change['from'] ) ) ); ?></span></td>
-							<td><?php echo esc_html( BEPLUSPB_Recommendations::value_label( $key, $change['to'] ) ?? self::format_recommendation_value( $change['to'] ) ); ?></td>
-							<td class="bepluspb-rec-switch-cell">
+							<td data-label="<?php esc_attr_e( 'Current', 'beplus-performance-booster' ); ?>"><span data-current-for="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( null === $change['from'] ? 'Not saved' : ( BEPLUSPB_Recommendations::value_label( $key, $change['from'] ) ?? self::format_recommendation_value( $change['from'] ) ) ); ?></span></td>
+							<td data-label="<?php esc_attr_e( 'Recommended', 'beplus-performance-booster' ); ?>"><?php echo esc_html( BEPLUSPB_Recommendations::value_label( $key, $change['to'] ) ?? self::format_recommendation_value( $change['to'] ) ); ?></td>
+							<td class="bepluspb-rec-switch-cell" data-label="<?php esc_attr_e( 'Switch', 'beplus-performance-booster' ); ?>">
 								<?php if ( $has_switch ) : ?>
 									<label class="bepluspb-toggle" for="bepluspb-rec-toggle-<?php echo esc_attr( $key ); ?>">
 										<input type="checkbox" role="switch" id="bepluspb-rec-toggle-<?php echo esc_attr( $key ); ?>" class="bepluspb-rec-switch"

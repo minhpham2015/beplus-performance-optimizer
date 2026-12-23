@@ -165,6 +165,7 @@ class BEPLUSPB_Admin {
 				'bepluspbAdmin',
 				array(
 					'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
+					'onThisPage'     => __( 'On this page', 'beplus-performance-booster' ),
 					'toggleNonce'    => wp_create_nonce( 'bepluspb_toggle_cache' ),
 					'recToggleNonce' => wp_create_nonce( 'bepluspb_toggle_recommended' ),
 					'recActive'      => __( 'Active', 'beplus-performance-booster' ),
@@ -623,19 +624,19 @@ class BEPLUSPB_Admin {
 		// old 'fonts'/'cdn'/'exclusions' hash values to 'advanced' lives in
 		// assets/js/admin.js.
 		$tabs = array(
-			'dashboard'    => '📊 ' . __( 'Dashboard', 'beplus-performance-booster' ),
-			'cache_files'  => '⚡ ' . __( 'Cache Files', 'beplus-performance-booster' ),
-			'cloudflare'   => '🔶 ' . __( 'Cloudflare', 'beplus-performance-booster' ),
-			'cleanup'      => '🧹 ' . __( 'Cleanup', 'beplus-performance-booster' ),
-			'advanced'     => '🛠️ ' . __( 'Advanced', 'beplus-performance-booster' ),
-			'predictive'   => '⚡ ' . __( 'Predictive Navigation', 'beplus-performance-booster' ),
-			'object_cache' => '🗄️ ' . __( 'Object Cache', 'beplus-performance-booster' ),
-			'status'       => '🔍 ' . __( 'Status', 'beplus-performance-booster' ),
+			'dashboard'    => __( 'Dashboard', 'beplus-performance-booster' ),
+			'cache_files'  => __( 'Cache Files', 'beplus-performance-booster' ),
+			'cloudflare'   => __( 'Cloudflare', 'beplus-performance-booster' ),
+			'cleanup'      => __( 'Cleanup', 'beplus-performance-booster' ),
+			'advanced'     => __( 'Advanced', 'beplus-performance-booster' ),
+			'predictive'   => __( 'Predictive Navigation', 'beplus-performance-booster' ),
+			'object_cache' => __( 'Object Cache', 'beplus-performance-booster' ),
+			'status'       => __( 'Status', 'beplus-performance-booster' ),
 		);
 
 		// The informational "MCP (Pro)" tab can be dismissed by each administrator.
 		if ( ! get_user_meta( get_current_user_id(), 'bepluspb_hide_pro_tab', true ) ) {
-			$tabs['ai_optimizer'] = '🤖 ' . __( 'MCP (Pro)', 'beplus-performance-booster' );
+			$tabs['ai_optimizer'] = __( 'MCP (Pro)', 'beplus-performance-booster' );
 		}
 
 		/**
@@ -661,7 +662,7 @@ class BEPLUSPB_Admin {
 		?>
 		<div class="wrap bepluspb-settings-wrap">
 			<h1><?php esc_html_e( 'Beplus Performance Booster', 'beplus-performance-booster' ); ?></h1>
-			<p class="bepluspb-tagline"><?php esc_html_e( 'Beplus Performance Booster is a Smart caching, JS/CSS minification, lazy loading, and site cleanup in one lightweight plugin — frontend performance without touching the admin.', 'beplus-performance-booster' ); ?></p>
+			<p class="bepluspb-tagline"><?php esc_html_e( 'Smart caching, JS/CSS minification, lazy loading, and site cleanup in one lightweight plugin — frontend performance without touching the admin.', 'beplus-performance-booster' ); ?></p>
 
 			<!-- Tab navigation -->
 			<div class="bepluspb-tabs-nav" role="tablist">
