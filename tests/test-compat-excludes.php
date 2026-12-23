@@ -12,6 +12,7 @@ define( 'BEPLUSPB_PLUGIN_DIR', dirname( __DIR__ ) . '/' );
 define( 'BEPLUSPB_VERSION', 'test' );
 require_once __DIR__ . '/helpers/admin-source.php';
 
+$GLOBALS['page'] = '';
 $GLOBALS['st'] = array( 'plugins' => array(), 'template' => 'twentytwentyfive', 'stylesheet' => 'twentytwentyfive', 'opts' => array(), 'woo' => null, 'filter' => null );
 function add_action() {} function add_filter() {}
 function __( $t, $d = '' ) { return $t; }
@@ -180,6 +181,20 @@ t_ok( in_array( 'elementor/assets/css/', $css_plain, true ) && in_array( '/uploa
 t_ok( ! in_array( 'elementor/assets/css/', $css_crit, true ) && ! in_array( '/uploads/elementor/', $css_crit, true ), 'with critical CSS Elementor stylesheets are no longer excluded' );
 t_ok( in_array( 'woocommerce/assets/css/', $css_crit, true ), 'with critical CSS other rules still apply' );
 t_ok( $C::automatic( $on, 'js', 'critical_css' ) === $C::automatic( $on, 'js' ), 'the critical_css context only affects CSS' );
+
+// ---- Cart and checkout: no Delay JS at all ----------------------------------------------------------------------
+t_ok( false === $C::page_needs_scripts_now( $on ), 'without WooCommerce no page is kept out of Delay JS' );
+function is_cart() { return 'cart' === $GLOBALS['page']; } function is_checkout() { return 'checkout' === $GLOBALS['page']; }
+site( array( 'woocommerce/woocommerce.php' ) ); $GLOBALS['st']['opts'] = $on;
+$tag = "<script src='https://ex.com/wp-includes/js/dist/element.min.js' id='wp-element-js'></script>";
+foreach ( array( 'cart' => true, 'checkout' => true, 'product' => false ) as $name => $now ) {
+	$GLOBALS['page'] = $name;
+	t_ok( $now === $C::page_needs_scripts_now( $on ), $name . ' page' );
+	t_ok( $now === ( $tag === BEPLUSPB_JS::delay_scripts( $tag, 'smoke-lib', 'https://ex.com/lib.js' ) ), $name . ' page: script tag' );
+}
+$GLOBALS['page'] = 'cart';
+t_ok( false === $C::page_needs_scripts_now( array( 'auto_exclude_off' => 'woocommerce' ) + $on ), 'the Skip switch brings Delay JS back' );
+t_ok( in_array( 'elementor/assets/lib/', $C::registry()['elementor']['css'], true ), 'the slider and animation styles Elementor keeps in assets/lib stay blocking too' );
 
 // ---- Wiring and safety ----------------------------------------------------------
 $root = dirname( __DIR__ ) . '/includes/';

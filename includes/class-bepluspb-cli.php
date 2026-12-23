@@ -60,8 +60,8 @@ class BEPLUSPB_CLI {
 	 */
 	public function purge( $args = array(), $assoc_args = array() ) {
 		unset( $args );
+		$page = BEPLUSPB_Page_Cache::purge_all(); // First: clearing the assets purges the pages too, and then none is left to count.
 		$disk = BEPLUSPB_Minify::clear_cache();
-		$page = BEPLUSPB_Page_Cache::purge_all();
 		WP_CLI::log( 'Assets:     ' . $disk['status'] . ' (' . (int) $disk['deleted'] . ' deleted, ' . (int) $disk['failed'] . ' failed)' );
 		WP_CLI::log( 'Page cache: ' . $page['status'] . ' (' . (int) $page['deleted'] . ' deleted, ' . (int) $page['failed'] . ' failed)' );
 		$failed = ( 'failed' === $disk['status'] || 'failed' === $page['status'] );
@@ -103,6 +103,10 @@ class BEPLUSPB_CLI {
 		}
 		BEPLUSPB_Page_Cache_Preload::start();
 		$st = BEPLUSPB_Page_Cache_Preload::get_status();
-		WP_CLI::success( $st ? 'Preload ' . $st['state'] . ': ' . (int) $st['total'] . ' URLs queued (the rest runs through WP-Cron; at most one run per 10 minutes).' : 'Preload requested.' );
+		if ( $st && 'running' !== $st['state'] ) {
+			WP_CLI::success( 'The last run is recent (' . $st['state'] . ', ' . (int) $st['total'] . ' URLs). At most one run per 10 minutes: the next one is scheduled.' );
+			return;
+		}
+		WP_CLI::success( $st ? 'Preload running: ' . (int) $st['total'] . ' URLs queued (the rest runs through WP-Cron; at most one run per 10 minutes).' : 'Preload requested.' );
 	}
 }

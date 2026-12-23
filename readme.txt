@@ -128,6 +128,9 @@ The optional Page Cache Preload only requests your own site's pages.
 * Security: multisite: only a network administrator, on the main site, can now change the Object Cache, which all sites share. Before, the administrator of any site could switch it off or point it at another server.
 * Fix: multisite: Object Cache could return the settings or posts of another site, and site details came back empty. Open the Object Cache tab and press Install Drop-in again to get this fix.
 * Fix: Object Cache: when Redis or Memcached could not be reached, a deleted setting could still be read until the page finished loading.
+* Fix: Delay JS (Advanced) left the WooCommerce block cart and checkout empty until the visitor moved or tapped. Delay JS is now off on these two pages.
+* Fix: Heartbeat Control: "Reduce" now works in the post editor and the post list.
+* Fix: Non-Render-Blocking CSS no longer defers Elementor's slider and animation styles (Automatic Exclusions).
 * Fix: Object Cache: replacing another plugin's drop-in and the purge button work again.
 * New (developers): add-ons can add settings tabs with the bepluspb_admin_tabs filter and the bepluspb_admin_tab_panel action.
 

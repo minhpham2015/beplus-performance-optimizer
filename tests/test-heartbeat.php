@@ -60,6 +60,8 @@ t_ok( 90 === settings( array( 'interval' => 15 ) )['interval'], 'a shorter inter
 t_ok( 'x' === settings( array( 'foo' => 'x' ) )['foo'], 'other settings are kept' );
 boot( $o, true, 'post.php' );
 t_ok( 90 === settings( array() )['interval'], 'editor: interval set' );
+t_ok( 90 === settings( array() )['minimalInterval'], 'and a floor: the editor asks for 10 seconds from JavaScript' );
+t_ok( 300 === settings( array( 'minimalInterval' => 300 ) )['minimalInterval'], 'a higher floor already set is kept' );
 boot( $o, false );
 t_ok( array() === settings( array() ), 'front end left at default is untouched' );
 boot( array_merge( $o, array( 'heartbeat_interval' => 5 ) ), true, 'index.php' );
