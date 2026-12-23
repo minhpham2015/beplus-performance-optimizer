@@ -11,6 +11,9 @@
  *     "no-js" togglers, consent banners, data-no-optimize / data-cfasync="false") run at once, everything else waits
  *     for the first interaction and then runs.
  *
+ *  4. ADVANCED mode, first click: it reaches a handler that a delayed script attaches from a file it loads by itself
+ *     (Elementor's widget handlers), exactly once; a file that never answers holds the click for about 2 seconds.
+ *
  * Needs Playwright with Chromium:  npm i playwright && npx playwright install chromium
  * Run:                             node docs/delay-js-browser-test.js
  */
@@ -24,7 +27,7 @@ fs.writeFileSync(phpFile, `<?php
 define('ABSPATH', 1); define('BEPLUSPB_PLUGIN_DIR', $argv[1] . '/'); define('BEPLUSPB_VERSION', 't');
 function apply_filters($t, $v) { return $v; } define('ELEMENTOR_VERSION', '3.30.0');
 function wp_json_encode($v) { return json_encode($v); } function wp_generate_password($n = 12, $s = true) { return substr(bin2hex(random_bytes(16)), 0, $n); }
-function bepluspb_get_options() { return array('js_exclude' => '', 'js_delay_rdelay' => 0); } function bepluspb_parse_exclude_list($t) { return array(); }
+function bepluspb_get_options() { return array('js_exclude' => '', 'js_delay_rdelay' => 0); } function bepluspb_parse_exclude_list($t) { return array(); } function bepluspb_exclude_list($o, $k, $c = '') { return array(); }
 require $argv[1] . '/includes/class-bepluspb-utils.php'; require $argv[1] . '/includes/class-bepluspb-js.php';
 $m = new ReflectionMethod('BEPLUSPB_JS', 'rewrite_scripts'); $m->setAccessible(true);
 echo $m->invoke(null, file_get_contents($argv[2]));
@@ -59,6 +62,14 @@ const advancedFile = path.join(work, 'adv-src.html');
 fs.writeFileSync(advancedFile, advancedSource);
 const advancedPage = execFileSync('php', [phpFile, root, advancedFile], { encoding: 'utf8' });
 
+const clickPage = (chunk) => {
+  const file = path.join(work, chunk + '.html');
+  fs.writeFileSync(file, `<!doctype html><html><head><meta charset="utf-8"><title>click</title></head><body><button id="b">Open</button><script src="/s/${chunk}-loader.js"></script></body></html>`);
+  return execFileSync('php', [phpFile, root, file], { encoding: 'utf8' });
+};
+const clickPages = { '/click-slow': clickPage('slow'), '/click-hang': clickPage('hang') };
+const loader = (chunk) => `document.getElementById('b').addEventListener('click', () => { window.__own = Date.now(); }); window.addEventListener('load', () => { const s = document.createElement('script'); s.src = '/s/${chunk}-chunk.js'; document.head.appendChild(s); });`;
+
 let natives = 0;
 const server = http.createServer((req, res) => {
   const u = req.url.split('?')[0];
@@ -70,6 +81,11 @@ const server = http.createServer((req, res) => {
   if (u === '/s/cookie-notice/js/front.min.js') { return js('window.__cookie = true;'); }
   if (u === '/s/optout.js') { return js('window.__optOutSrc = true;'); }
   if (u === '/s/normal.js') { return js('window.__normalSrc = true;'); }
+  if (clickPages[u]) { res.setHeader('content-type', 'text/html'); return res.end(clickPages[u]); }
+  if (u === '/s/slow-loader.js') { return js(loader('slow')); }
+  if (u === '/s/hang-loader.js') { return js(loader('hang')); }
+  if (u === '/s/slow-chunk.js') { return setTimeout(() => js("document.getElementById('b').addEventListener('click', () => { window.__clicks = (window.__clicks || 0) + 1; });"), 700); }
+  if (u === '/s/hang-chunk.js') { return; }
   if (u === '/native-post') { natives++; res.setHeader('content-type', 'text/html'); return res.end('NATIVE POST'); }
   res.statusCode = 404; res.end('');
 });
@@ -129,7 +145,22 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) { faile
   ok(!r.inter, 'elementor: ordinary scripts are still delayed');
   await ctx.close();
 
-  await browser.close(); server.close();
+  // ---- 4. Advanced mode: the first click --------------------------------------------------------------------------
+  ctx = await browser.newContext(); p = await ctx.newPage(); await p.addInitScript(quiet);
+  await p.goto(base + '/click-slow', { waitUntil: 'load' }); await p.waitForTimeout(300);
+  await p.click('#b'); await p.waitForTimeout(1800);
+  ok(await p.evaluate(() => window.__clicks) === 1, 'click: the first click reaches a handler from a file loaded later, once');
+  await p.click('#b'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => window.__clicks) === 2, 'click: the next click works at once');
+  await ctx.close();
+  ctx = await browser.newContext(); p = await ctx.newPage(); await p.addInitScript(quiet);
+  await p.goto(base + '/click-hang', { waitUntil: 'load' }); await p.waitForTimeout(300);
+  const clicked = await p.evaluate(() => Date.now()); await p.click('#b'); await p.waitForTimeout(3000);
+  const held = await p.evaluate(() => window.__own) - clicked;
+  ok(held > 1500 && held < 2700, 'click: a file that never answers holds the click for about 2 s (' + held + ' ms)');
+  await ctx.close();
+
+  await browser.close(); server.closeAllConnections(); server.close();
   console.log(failed ? failed + ' FAILED' : 'ALL OK');
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); server.close(); process.exit(1); });
