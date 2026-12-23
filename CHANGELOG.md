@@ -6,6 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.10] - 2026-12-23
+
 ### Fixed
 - **Delay JS (Advanced): the first click on an Elementor widget was lost** (an accordion had to be clicked twice) when the browser already had the site's files. The captured click was replayed as soon as the delayed scripts had run, before Elementor's own handler files, which it loads by itself, had attached their listeners. The replay now waits until no such script (same site or `/wp-content/`) has been pending for 150 ms, 1 s at most (about 2 s with the runtime's own limit). Second cause: while a dynamically added script was loading, the runtime waited for `requestIdleCallback` without a timeout, and Chromium does not call it on a page that is not repainted (a tap on a phone), so the click stayed held; it now has a 50 ms timeout. Tests: `docs/delay-js-browser-test.js` (part 4), `tests/test-delay-advanced-first-click.php`.
 - **Settings page layout.** The Dashboard no longer runs off the side of phones and tablets (the Recommended Settings table becomes one block per setting on phones), and the fields of Cache Files, Cloudflare and Object Cache stay inside the screen. On phones the tabs are one scrolling row instead of six. A link to a tab opens at the top of the page. The "Setting" column is wide enough for its notes.
