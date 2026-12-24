@@ -35,6 +35,43 @@ class BEPLUSPB_Utils {
 		return $original;
 	}
 
+	/**
+	 * Run a page transform from an output-buffer callback, failing open.
+	 *
+	 * The page features work in the callback of their own ob_start(), so it does not matter who closes the
+	 * buffer or when: WordPress 6.9+ opens one more buffer around classic themes, which used to be on top
+	 * of ours at shutdown. No code in here may call ob_start(): PHP forbids it inside a callback.
+	 *
+	 * @param  string   $html      Buffered output.
+	 * @param  int      $phase     PHP_OUTPUT_HANDLER_* flags.
+	 * @param  callable $transform Gets the HTML, returns the new HTML.
+	 * @return string
+	 */
+	public static function transform_buffer( $html, $phase, $transform ) {
+		// Only the last chunk is rewritten, and nothing that is being thrown away.
+		if ( '' === $html || ! ( $phase & PHP_OUTPUT_HANDLER_FINAL ) || ( $phase & PHP_OUTPUT_HANDLER_CLEAN ) ) {
+			return $html;
+		}
+		try {
+			return self::guard_transform( $transform( $html ), $html );
+		} catch ( \Throwable $e ) {
+			return $html;
+		}
+	}
+
+	/**
+	 * Close a buffer opened at $level when it is the top one. Otherwise it is left to WordPress, which closes
+	 * every buffer in the right order at shutdown priority 1.
+	 *
+	 * @param  int|null $level ob_get_level() before the buffer was opened.
+	 * @return void
+	 */
+	public static function close_buffer( $level ) {
+		if ( null !== $level && ob_get_level() === $level + 1 ) {
+			ob_end_flush();
+		}
+	}
+
 	// -------------------------------------------------------------------------
 	// JavaScript comment stripping
 	// -------------------------------------------------------------------------
