@@ -225,6 +225,19 @@ trait BEPLUSPB_Admin_Shell {
 	}
 
 	/**
+	 * Print the details of a setting behind "Learn more": the visible text stays one or two short sentences.
+	 *
+	 * @param string ...$texts Translated plain-text paragraphs.
+	 */
+	private static function more( ...$texts ) {
+		echo '<details class="bepluspb-more"><summary>' . esc_html( __( 'Learn more', 'beplus-performance-booster' ) ) . '</summary>';
+		foreach ( $texts as $text ) {
+			echo '<p class="description">' . esc_html( $text ) . '</p>';
+		}
+		echo '</details>';
+	}
+
+	/**
 	 * Open a collapsed section for settings most sites never need. admin.js adds "In use" when one of them is set.
 	 *
 	 * @param string $title  Section title.

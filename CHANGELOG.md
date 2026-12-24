@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Recommended Settings no longer asks for a plan or a level.** It shows one recommendation, detected from the site (shop, membership, large site, Elementor); the detection runs again on the server when it is applied. `BEPLUSPB_Recommendations` keeps its levels for add-ons. Delay JS that is already on is left on, with a warning (`keep_own_choices()`).
 
+- Settings descriptions are one or two short sentences; the details moved behind "Learn more" (`BEPLUSPB_Admin::more()`).
+
 ### Added
 - **Filter `bepluspb_admin_tab_meta` for add-ons:** menu group, icon, badge and introduction of an added page, or `attach` to show it below a built-in one. Pages of add-ons that do not use it are listed under "Insight".
 - Safe Testing is saved at once (`wp_ajax_bepluspb_toggle_safe_mode`, nonce, then `manage_options`).

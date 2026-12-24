@@ -34,7 +34,8 @@ checking whether it would break the SVN slug binding).
   sections, the informational "Beplus Pro" page). One menu entry = one panel `#bepluspb-tab-{id}`; panels of built-in
   settings share ONE form (`#bepluspb-settings-form`), so every option must have its field in it exactly once
   (`tests/test-admin-pages.php`). Old ids (`cache_files`, `advanced`) stay as aliases in `admin.js`. A switch that saves
-  by itself (AJAX) must also update the form through `storeInForm()`, or a later save reverts it. Styles:
+  by itself (AJAX) must also update the form through `storeInForm()`, or a later save reverts it. Text under a
+  setting: one or two short sentences, the details go in `self::more()` ("Learn more"). Styles:
   `assets/css/admin-settings.css` (settings page only, colours as `--bpb-*`); `assets/css/admin.css` is loaded on every
   admin page and holds only the admin bar and meta box.
 - Add-on extension points (1.3.9): filter `bepluspb_admin_tabs` and action `bepluspb_admin_tab_panel`.

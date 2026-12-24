@@ -44,6 +44,7 @@ maybe_show_cleared_notice
 maybe_show_cleared_toast
 maybe_show_object_cache_warning
 menu_meta
+more
 pro_url
 redirect_after_purge
 register_meta_box

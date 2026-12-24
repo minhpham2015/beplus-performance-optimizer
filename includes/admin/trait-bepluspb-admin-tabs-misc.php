@@ -48,7 +48,7 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
 				<h2><?php esc_html_e( 'The next page', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Make likely next pages feel instant with WordPress Core speculation rules. Your site stays in control: no external service, telemetry, polyfill, or duplicate script.', 'beplus-performance-booster' ); ?></p>
+				<p><?php esc_html_e( 'Get the page a visitor is likely to open next ready before they click.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 				<div class="bepluspb-form-row">
@@ -58,7 +58,7 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb-predictive-enabled" name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[predictive_navigation_enabled]" value="1" aria-describedby="bepluspb-predictive-toggle-help" <?php checked( $enabled ); ?> <?php disabled( ! $supported ); ?>>
-							<span class="bepluspb-check-text" id="bepluspb-predictive-toggle-help"><?php esc_html_e( 'Improves perceived navigation speed for eligible public visitors. Disabled by default.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text" id="bepluspb-predictive-toggle-help"><?php esc_html_e( 'Pages open faster for visitors who are not logged in. Off by default.', 'beplus-performance-booster' ); ?></span>
 						</label>
 					</div>
 				</div>
@@ -127,7 +127,7 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
 				<h2><?php esc_html_e( 'Page Exclusions', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Fine-tune which pages bypass caching and optimization. Use URL patterns here for global rules, or the per-post meta box for individual pages.', 'beplus-performance-booster' ); ?></p>
+				<p><?php esc_html_e( 'Keep pages out of caching and optimization by URL. For a single page, use the box in its editor.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
@@ -141,7 +141,7 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cache_exclude_pages]"
 							rows="6" class="large-text code"><?php echo esc_textarea( $opts['cache_exclude_pages'] ); ?></textarea>
 						<p class="description">
-							<?php esc_html_e( 'Pages whose URL contains any of these strings are served original (un-cached) CSS/JS files and are never stored by the Page Cache.', 'beplus-performance-booster' ); ?><br>
+							<?php esc_html_e( 'Pages whose URL contains one of these strings get the original files and are never stored by the Page Cache.', 'beplus-performance-booster' ); ?><br>
 							<?php esc_html_e( 'Examples:', 'beplus-performance-booster' ); ?>
 							<code>/checkout/</code> &nbsp; <code>/my-account/</code> &nbsp; <code>/cart/</code>
 						</p>
@@ -175,7 +175,7 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 					<?php if ( $is_nginx ) : ?>
 						<?php esc_html_e( 'Nginx detected. Copy the configuration block below into your server\'s nginx.conf or site virtual host to add long-lived browser cache headers.', 'beplus-performance-booster' ); ?>
 					<?php else : ?>
-						<?php esc_html_e( 'Add long-lived browser cache headers and gzip/brotli compression to your .htaccess file, so returning visitors load your site faster from their local cache.', 'beplus-performance-booster' ); ?>
+						<?php esc_html_e( 'Let browsers keep your files, so returning visitors load the site faster.', 'beplus-performance-booster' ); ?>
 					<?php endif; ?>
 				</p>
 			</div>
@@ -231,9 +231,14 @@ gzip_min_length 1024;'
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cache_headers]" value="1"
 								<?php checked( $opts['cache_headers'], 1 ); ?>
 								<?php disabled( ! $htaccess_writable, true ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Inject browser caching rules and gzip/brotli compression directives into .htaccess. Rules are wrapped in a clearly labelled block and are never duplicated.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Write browser cache and compression rules into .htaccess.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'Requires Apache with mod_expires, mod_headers, mod_deflate. Disabling this option removes the injected rules automatically.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Needs Apache. Switching this off removes the rules again.', 'beplus-performance-booster' ); ?></p>
+						<?php
+						self::more(
+							__( 'Uses mod_expires, mod_headers and mod_deflate (gzip/brotli). The rules are wrapped in a clearly labelled block and are never duplicated.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
@@ -255,7 +260,7 @@ gzip_min_length 1024;'
 		<div class="bepluspb-card" id="bepluspb-auto-exclude-card">
 			<div class="bepluspb-card-header">
 				<h2><?php esc_html_e( 'Automatic Exclusions', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Some popular plugins and themes break when their scripts are minified, deferred or delayed. When one of them is active, the plugin keeps its files out of those optimizations for you, as if you had typed them into the Exclude boxes.', 'beplus-performance-booster' ); ?></p>
+				<p><?php esc_html_e( 'Keeps the files of known plugins and themes out of optimizations that break them.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
@@ -270,7 +275,12 @@ gzip_min_length 1024;'
 								<?php checked( $opts['auto_exclude'], 1 ); ?>>
 							<span class="bepluspb-check-text"><?php esc_html_e( 'Apply the rules below for the plugins and themes found on this site.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'The list ships with the plugin: nothing is downloaded and your own Exclude boxes are never changed. A rule only switches optimizations off for its files, so those files load a little slower than they could; tick "Skip" if a rule is not needed on your site.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Tick "Skip" if a rule is not needed on your site.', 'beplus-performance-booster' ); ?></p>
+						<?php
+						self::more(
+							__( 'It works as if you had typed the files into the Exclude boxes, but your own boxes are never changed. The list ships with the plugin: nothing is downloaded. A rule only switches optimizations off for its files, so those files load a little slower than they could.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
