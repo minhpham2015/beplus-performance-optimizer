@@ -85,7 +85,7 @@ trait BEPLUSPB_Admin_Ajax_Lcp {
 		wp_send_json_success(
 			array(
 				'count'   => $result['count'],
-				'message' => __( 'Saved to Priority Images.', 'beplus-performance-booster' ),
+				'message' => __( 'Saved to Priority images.', 'beplus-performance-booster' ),
 			)
 		);
 	}
@@ -117,22 +117,22 @@ trait BEPLUSPB_Admin_Ajax_Lcp {
 			'lazy'              => __( 'It is lazy-loaded, so the browser delays the most important image.', 'beplus-performance-booster' ),
 			'noPriority'        => __( 'It has no fetchpriority="high".', 'beplus-performance-booster' ),
 			'lateBg'            => __( 'It is set in CSS, so the browser only finds it after the stylesheet has loaded: a preload helps.', 'beplus-performance-booster' ),
-			'textLcp'           => __( 'The LCP is text, so Priority Images will not help. Check fonts (Google Fonts), render-blocking CSS and the server response time.', 'beplus-performance-booster' ),
+			'textLcp'           => __( 'The LCP is text, so Priority images will not help. Check fonts (Google Fonts), render-blocking CSS and the server response time.', 'beplus-performance-booster' ),
 			'slow'              => __( 'Slower than 2.5 s.', 'beplus-performance-booster' ),
-			'prioritized'       => __( 'Already prioritized by Priority Images.', 'beplus-performance-booster' ),
+			'prioritized'       => __( 'Already prioritized by Priority images.', 'beplus-performance-booster' ),
 			'noImage'           => __( 'There is no image to prioritize.', 'beplus-performance-booster' ),
 			'scopeThis'         => __( 'This page only', 'beplus-performance-booster' ),
 			'scopeHome'         => __( 'Home page only', 'beplus-performance-booster' ),
 			'scopeType'         => __( 'Every page of this type', 'beplus-performance-booster' ),
 			'scopeAll'          => __( 'Whole site', 'beplus-performance-booster' ),
-			'apply'             => __( 'Add to Priority Images', 'beplus-performance-booster' ),
+			'apply'             => __( 'Add to Priority images', 'beplus-performance-booster' ),
 			'applying'          => __( 'Saving…', 'beplus-performance-booster' ),
 			'applied'           => __( 'Saved. Reload the page to check the preload.', 'beplus-performance-booster' ),
 			'error'             => __( 'Could not save:', 'beplus-performance-booster' ),
 			'settings'          => __( 'Open settings', 'beplus-performance-booster' ),
 			'close'             => __( 'Close', 'beplus-performance-booster' ),
 			'again'             => __( 'Measure again', 'beplus-performance-booster' ),
-			'replaceNote'       => __( 'This replaces the Priority Images lines of this page.', 'beplus-performance-booster' ),
+			'replaceNote'       => __( 'This replaces the Priority images lines of this page.', 'beplus-performance-booster' ),
 		);
 	}
 }

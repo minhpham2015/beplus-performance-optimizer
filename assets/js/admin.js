@@ -203,7 +203,7 @@
 					var parts = [page];
 					if (head && clean(textOf(head)) !== clean(page)) { parts.push(textOf(head)); }
 					if (fold) { parts.push(textOf(fold.querySelector('summary'))); }
-					parts.body = textOf(row);
+					parts.body = textOf(row) + ' ' + (label.getAttribute('data-keywords') || ''); // Names of older versions.
 					add(row, id, textOf(label), parts, 1);
 					index[index.length - 1].where = parts.slice(0, 2).join(' › ');
 				});
@@ -443,11 +443,14 @@
 	function toggleDelaySubRows() {
 		var show = jsDelayCheckbox && jsDelayCheckbox.checked;
 		if (delayModeRow) { delayModeRow.style.display = show ? '' : 'none'; }
-		if (rdelayRow)    { rdelayRow.style.display    = show ? '' : 'none'; }
+		// The release timing only exists in Advanced mode.
+		var advanced = document.querySelector('#bepluspb-delay-mode-row input[value="advanced"]');
+		if (rdelayRow) { rdelayRow.style.display = show && advanced && advanced.checked ? '' : 'none'; }
 	}
 
 	if (jsDelayCheckbox) {
 		jsDelayCheckbox.addEventListener('change', toggleDelaySubRows);
+		if (delayModeRow) { delayModeRow.addEventListener('change', toggleDelaySubRows); }
 	}
 
 	// Release-delay presets: the select fills the number field; "Custom" shows it.
@@ -693,7 +696,7 @@
 				})
 				.finally(function () {
 					ocTestBtn.disabled    = false;
-					ocTestBtn.textContent = 'Test Connection';
+					ocTestBtn.textContent = 'Test connection';
 				});
 		});
 	}

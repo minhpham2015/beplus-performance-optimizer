@@ -39,7 +39,7 @@ trait BEPLUSPB_Admin_Admin_Bar {
 				'id'    => 'bepluspb-cache',
 				'title' => '<span class="bepluspb-ab-dot" aria-hidden="true" style="background:' . esc_attr( $dot_color ) . '"></span>'
 					. esc_html__( 'Beplus Performance Booster', 'beplus-performance-booster' )
-					. ( ! empty( $opts['safe_mode_admins_only'] ) ? ' <span class="bepluspb-ab-preview">(' . esc_html__( 'Safe Testing', 'beplus-performance-booster' ) . ')</span>' : '' ),
+					. ( ! empty( $opts['safe_mode_admins_only'] ) ? ' <span class="bepluspb-ab-preview">(' . esc_html__( 'Safe testing', 'beplus-performance-booster' ) . ')</span>' : '' ),
 				'href'  => admin_url( 'options-general.php?page=beplus-performance-booster' ),
 				'meta'  => array( 'class' => 'bepluspb-adminbar-root' ),
 			)
@@ -205,11 +205,11 @@ trait BEPLUSPB_Admin_Admin_Bar {
 		$html .= '<div class="bepluspb-ab-sep" aria-hidden="true"></div>';
 
 		// Full-width flush clear button.
-		$html .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="bepluspb-ab-purge-form bepluspb-purge-form" data-confirm="' . esc_attr__( 'Purge ALL cache (CSS/JS files, page cache and Cloudflare where enabled)? Pages will be rebuilt on the next visits.', 'beplus-performance-booster' ) . '">'
+		$html .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="bepluspb-ab-purge-form bepluspb-purge-form" data-confirm="' . esc_attr__( 'Clear all cache (CSS/JS files, Page cache and Cloudflare where enabled)? Pages will be rebuilt on the next visits.', 'beplus-performance-booster' ) . '">'
 			. '<input type="hidden" name="action" value="bepluspb_purge_all_cache">'
 			. wp_nonce_field( 'bepluspb_purge_all_cache', 'bepluspb_purge_nonce', true, false )
 			. self::return_url_field()
-			. '<button type="submit">' . esc_html__( 'Purge ALL Cache', 'beplus-performance-booster' ) . '</button>'
+			. '<button type="submit">' . esc_html__( 'Clear all cache', 'beplus-performance-booster' ) . '</button>'
 			. '</form>';
 		$html .= self::render_object_cache_purge_control( 'admin-bar' );
 
@@ -244,7 +244,7 @@ trait BEPLUSPB_Admin_Admin_Bar {
 		$purge     = BEPLUSPB_Object_Cache::get_purge_availability();
 		$available = ! empty( $purge['available'] );
 
-		$reason = isset( $purge['reason'] ) ? (string) $purge['reason'] : __( 'Object Cache purge is unavailable.', 'beplus-performance-booster' );
+		$reason = isset( $purge['reason'] ) ? (string) $purge['reason'] : __( 'The object cache cannot be cleared now.', 'beplus-performance-booster' );
 
 		if ( 'admin-bar' === $context && ! $available ) {
 			return '';
@@ -254,20 +254,20 @@ trait BEPLUSPB_Admin_Admin_Bar {
 		if ( 'dashboard' === $context ) {
 			$html .= '<div class="bepluspb-cache-action-row"><div>';
 			$html .= '<span class="bepluspb-status-badge ' . ( $available ? 'active' : 'inactive' ) . ' bepluspb-object-cache-status" role="status">' . ( $available ? esc_html__( 'Available', 'beplus-performance-booster' ) : esc_html__( 'Unavailable', 'beplus-performance-booster' ) ) . '</span>';
-			$html .= '<p class="description">' . esc_html__( 'Clears the dedicated persistent Object Cache only. Confirmation is required.', 'beplus-performance-booster' ) . '</p>';
+			$html .= '<p class="description">' . esc_html__( 'Clears only the object cache. You are asked to confirm.', 'beplus-performance-booster' ) . '</p>';
 			if ( ! $available ) {
-				$html .= '<p class="description">' . esc_html( $reason ) . ' <a class="bepluspb-object-cache-settings-link" href="' . esc_url( admin_url( 'options-general.php?page=beplus-performance-booster#bepluspb-tab-object_cache' ) ) . '">' . esc_html__( 'Review Object Cache settings', 'beplus-performance-booster' ) . '</a></p>';
+				$html .= '<p class="description">' . esc_html( $reason ) . ' <a class="bepluspb-object-cache-settings-link" href="' . esc_url( admin_url( 'options-general.php?page=beplus-performance-booster#bepluspb-tab-object_cache' ) ) . '">' . esc_html__( 'Review Object cache settings', 'beplus-performance-booster' ) . '</a></p>';
 			}
 			$html .= '</div>';
 		}
-		$html .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="bepluspb-purge-form" data-confirm="' . esc_attr__( 'Purge the persistent Object Cache? This can affect other sites or applications sharing its backend.', 'beplus-performance-booster' ) . '">';
+		$html .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="bepluspb-purge-form" data-confirm="' . esc_attr__( 'Clear the object cache? This can affect other sites or applications sharing its backend.', 'beplus-performance-booster' ) . '">';
 		$html .= '<input type="hidden" name="action" value="bepluspb_purge_object_cache">';
 		$html .= wp_nonce_field( 'bepluspb_purge_object_cache', 'bepluspb_object_purge_nonce', true, false );
 		$html .= '<input type="hidden" name="bepluspb_confirm_object_purge" value="1">';
 		if ( 'admin-bar' === $context ) {
 			$html .= self::return_url_field();
 		}
-		$html .= '<button type="submit" class="button" aria-label="' . esc_attr__( 'Purge persistent Object Cache', 'beplus-performance-booster' ) . '"' . disabled( $available, false, false ) . '>' . esc_html__( 'Purge Object Cache', 'beplus-performance-booster' ) . '</button>';
+		$html .= '<button type="submit" class="button" aria-label="' . esc_attr__( 'Clear object cache', 'beplus-performance-booster' ) . '"' . disabled( $available, false, false ) . '>' . esc_html__( 'Clear object cache', 'beplus-performance-booster' ) . '</button>';
 		$html .= '</form>';
 		if ( 'dashboard' === $context ) {
 			$html .= '</div>';

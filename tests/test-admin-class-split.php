@@ -49,7 +49,7 @@ t_ok( $expected === $actual, 'method inventory unchanged: ' . implode( ',', arra
 
 // Configuration-write failures describe the guarded config path without obsolete web-server instructions.
 $admin_source = file_get_contents( dirname( __DIR__ ) . '/includes/class-bepluspb-admin.php' );
-$config_error = 'Object Cache configuration was not written because the guarded configuration file could not be created, verified, or migrated. Check wp-content permissions and save again.';
+$config_error = 'Object cache configuration was not written because the guarded configuration file could not be created, verified, or migrated. Check wp-content permissions and save again.';
 t_ok( false !== strpos( $admin_source, $config_error ), 'guarded config write failure has accurate actionable copy' );
 t_ok( false === strpos( $admin_source, 'nginx: deny .bepluspb_oc.json manually' ), 'config failure copy omits obsolete legacy JSON instructions' );
 

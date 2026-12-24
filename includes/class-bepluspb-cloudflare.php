@@ -79,13 +79,13 @@ class BEPLUSPB_Cloudflare {
 		if ( ! $result['success'] ) {
 			return array(
 				'success' => false,
-				'message' => __( 'Failed to purge Cloudflare cache: ', 'beplus-performance-booster' ) . $result['message'],
+				'message' => __( 'Could not clear the Cloudflare cache: ', 'beplus-performance-booster' ) . $result['message'],
 			);
 		}
 
 		return array(
 			'success' => true,
-			'message' => __( 'Cloudflare cache purged successfully.', 'beplus-performance-booster' ),
+			'message' => __( 'Cloudflare cache cleared.', 'beplus-performance-booster' ),
 		);
 	}
 
@@ -328,7 +328,7 @@ class BEPLUSPB_Cloudflare {
 			if ( get_transient( self::RESULT_TRANSIENT . '_lock' ) ) {
 				return array(
 					'success' => false,
-					'message' => __( 'A full Cloudflare purge ran less than a minute ago; this one was skipped.', 'beplus-performance-booster' ),
+					'message' => __( 'Cloudflare was fully cleared less than a minute ago; this one was skipped.', 'beplus-performance-booster' ),
 					'count'   => $count,
 					'mode'    => 'all',
 				);

@@ -22,11 +22,14 @@ foreach ( BEPLUSPB_Recommendations::builder_overlays() as $overlay ) {
 		$ok( isset( $labels[ $key ] ), "builder-overlay option has a label: $key" );
 	}
 }
-$ok( 'Minify JS Files' === BEPLUSPB_Recommendations::label( 'minify_js_files' ) && 'Delay JS Execution' === BEPLUSPB_Recommendations::label( 'js_delay' ), 'labels match the settings screens' );
+$ok( 'Minify JS files' === BEPLUSPB_Recommendations::label( 'minify_js_files' ) && 'Delay JS' === BEPLUSPB_Recommendations::label( 'js_delay' ), 'labels match the settings screens' );
 $ok( 'unknown_key' === BEPLUSPB_Recommendations::label( 'unknown_key' ), 'an unknown key falls back to itself' );
 $ok( 'Balanced' === BEPLUSPB_Recommendations::value_label( 'predictive_navigation_mode', 'balanced' ) && null === BEPLUSPB_Recommendations::value_label( 'js_delay', 1 ) && null === BEPLUSPB_Recommendations::value_label( 'predictive_navigation_mode', 'x' ), 'predictive modes get their screen names, other values none' );
 $src = file_get_contents( dirname( __DIR__ ) . '/includes/admin/trait-bepluspb-admin-tabs-basic.php' );
 $ok( false === strpos( $src, '<code><?php echo esc_html( $key ); ?></code>' ) && false !== strpos( $src, 'BEPLUSPB_Recommendations::label( $key )' ), 'the preview table prints the label, not the key' );
+foreach ( array( 'lazy_load', 'minify_css_files', 'js_defer', 'css_remove_unused', 'css_inline_all', 'css_non_blocking' ) as $key ) {
+	$ok( 1 === preg_match( '/<label for="bepluspb_' . $key . '"[^>]*><\?php esc_html_e\( \'' . preg_quote( BEPLUSPB_Recommendations::label( $key ), '/' ) . '\'/', $src ), "the label of $key is the one on its page" );
+}
 $status = file_get_contents( dirname( __DIR__ ) . '/includes/admin/trait-bepluspb-admin-tabs-status.php' );
 $ok( false === strpos( $status, "'JS Delay rdelay'" ) && false !== strpos( $status, "BEPLUSPB_Recommendations::label( 'js_delay' )" ) && false !== strpos( $status, "BEPLUSPB_Recommendations::label( 'cache_enabled' )" ), 'the Status tab uses the same option names as the settings screens' );
 

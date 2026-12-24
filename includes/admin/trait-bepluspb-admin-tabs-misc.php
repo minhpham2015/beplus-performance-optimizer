@@ -53,7 +53,7 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 			<div class="bepluspb-card-body">
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb-predictive-enabled"><?php esc_html_e( 'Enable Predictive Navigation', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb-predictive-enabled"><?php esc_html_e( 'Enable predictive navigation', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
@@ -66,7 +66,7 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 		</div>
 
 		<?php if ( ! $supported ) : ?>
-			<div class="notice notice-warning inline bepluspb-predictive-version-notice"><p><?php esc_html_e( 'Predictive Navigation requires WordPress 6.8 or newer. It remains inactive on this site.', 'beplus-performance-booster' ); ?></p></div>
+			<div class="notice notice-warning inline bepluspb-predictive-version-notice"><p><?php esc_html_e( 'Predictive navigation requires WordPress 6.8 or newer. It remains inactive on this site.', 'beplus-performance-booster' ); ?></p></div>
 		<?php endif; ?>
 
 		<div class="bepluspb-predictive-controls" data-predictive-controls aria-disabled="<?php echo $enabled ? 'false' : 'true'; ?>">
@@ -126,14 +126,14 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 		?>
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Page Exclusions', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Keep pages out of caching and optimization by URL. For a single page, use the box in its editor.', 'beplus-performance-booster' ); ?></p>
+				<h2><?php esc_html_e( 'Pages', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Pages that must always be built fresh. For a single page, use the box in its editor.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_cache_exclude_pages"><?php esc_html_e( 'Exclude Pages from Cache', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_cache_exclude_pages"><?php esc_html_e( 'Exclude pages from cache and minify', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One URL or path per line.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
@@ -141,7 +141,7 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cache_exclude_pages]"
 							rows="6" class="large-text code"><?php echo esc_textarea( $opts['cache_exclude_pages'] ); ?></textarea>
 						<p class="description">
-							<?php esc_html_e( 'Pages whose URL contains one of these strings get the original files and are never stored by the Page Cache.', 'beplus-performance-booster' ); ?><br>
+							<?php esc_html_e( 'Pages whose URL contains one of these strings are never stored and keep their original CSS and JavaScript files. Delay JS, lazy loading and the other optimizations still run there.', 'beplus-performance-booster' ); ?><br>
 							<?php esc_html_e( 'Examples:', 'beplus-performance-booster' ); ?>
 							<code>/checkout/</code> &nbsp; <code>/my-account/</code> &nbsp; <code>/cart/</code>
 						</p>
@@ -170,7 +170,7 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 		?>
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Browser Cache', 'beplus-performance-booster' ); ?></h2>
+				<h2><?php esc_html_e( 'Browser cache', 'beplus-performance-booster' ); ?></h2>
 				<p>
 					<?php if ( $is_nginx ) : ?>
 						<?php esc_html_e( 'Nginx detected. Copy the configuration block below into your server\'s nginx.conf or site virtual host to add long-lived browser cache headers.', 'beplus-performance-booster' ); ?>
@@ -223,7 +223,7 @@ gzip_min_length 1024;'
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_cache_headers"><?php esc_html_e( 'Enable Browser Caching', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_cache_headers"><?php esc_html_e( 'Enable browser caching', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
@@ -233,6 +233,9 @@ gzip_min_length 1024;'
 								<?php disabled( ! $htaccess_writable, true ); ?>>
 							<span class="bepluspb-check-text"><?php esc_html_e( 'Write browser cache and compression rules into .htaccess.', 'beplus-performance-booster' ); ?></span>
 						</label>
+						<?php if ( is_multisite() ) : ?>
+						<p class="bepluspb-warn"><?php esc_html_e( 'All sites of this network share one .htaccess file: change this switch on the main site only.', 'beplus-performance-booster' ); ?></p>
+						<?php endif; ?>
 						<p class="description"><?php esc_html_e( 'Needs Apache. Switching this off removes the rules again.', 'beplus-performance-booster' ); ?></p>
 						<?php
 						self::more(
@@ -259,7 +262,7 @@ gzip_min_length 1024;'
 		?>
 		<div class="bepluspb-card" id="bepluspb-auto-exclude-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Automatic Exclusions', 'beplus-performance-booster' ); ?></h2>
+				<h2><?php esc_html_e( 'Automatic exclusions', 'beplus-performance-booster' ); ?></h2>
 				<p><?php esc_html_e( 'Keeps the files of known plugins and themes out of optimizations that break them.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">

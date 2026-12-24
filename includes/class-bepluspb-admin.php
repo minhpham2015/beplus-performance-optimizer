@@ -432,7 +432,7 @@ class BEPLUSPB_Admin {
 			add_settings_error(
 				BEPLUSPB_OPTIONS_KEY,
 				'bepluspb_priority_images',
-				esc_html( __( 'Priority Images: some lines were not saved.', 'beplus-performance-booster' ) . ' ' . implode( ' ', $priority_parsed['errors'] ) ),
+				esc_html( __( 'Priority images: some lines were not saved.', 'beplus-performance-booster' ) . ' ' . implode( ' ', $priority_parsed['errors'] ) ),
 				'warning'
 			);
 		}
@@ -469,7 +469,7 @@ class BEPLUSPB_Admin {
 			add_settings_error(
 				BEPLUSPB_OPTIONS_KEY,
 				'bepluspb_resource_hints',
-				esc_html( __( 'Resource Hints: some lines were not saved.', 'beplus-performance-booster' ) . ' ' . implode( ' ', $resource_errors ) ),
+				esc_html( __( 'Resource hints: some lines were not saved.', 'beplus-performance-booster' ) . ' ' . implode( ' ', $resource_errors ) ),
 				'warning'
 			);
 		}
@@ -556,7 +556,7 @@ class BEPLUSPB_Admin {
 				add_settings_error(
 					BEPLUSPB_OPTIONS_KEY,
 					'bepluspb_oc_config_failed',
-					__( 'Object Cache configuration was not written because the guarded configuration file could not be created, verified, or migrated. Check wp-content permissions and save again.', 'beplus-performance-booster' ),
+					__( 'Object cache configuration was not written because the guarded configuration file could not be created, verified, or migrated. Check wp-content permissions and save again.', 'beplus-performance-booster' ),
 					'error'
 				);
 			}

@@ -54,6 +54,7 @@ render_card_browser_cache
 render_card_heartbeat
 render_card_resource_hints
 render_critical_css_card
+render_delay_debug_row
 render_delay_rules_rows
 render_google_fonts_local_status
 render_header

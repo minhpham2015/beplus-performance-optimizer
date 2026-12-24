@@ -35,12 +35,13 @@ checking whether it would break the SVN slug binding).
   settings share ONE form (`#bepluspb-settings-form`), so every option must have its field in it exactly once
   (`tests/test-admin-pages.php`). Old ids (`cache_files`, `advanced`) stay as aliases in `admin.js`. A switch that saves
   by itself (AJAX) must also update the form through `storeInForm()`, or a later save reverts it. The header search indexes `.bepluspb-form-row` labels and `.bepluspb-card-header h2` in
-  the browser: a new setting needs a row with a label, nothing else. Text under a
-  setting: one or two short sentences, the details go in `self::more()` ("Learn more"). Styles:
+  the browser: a new setting needs a row with a label, nothing else (a renamed one keeps its old name in `data-keywords`). Text under a
+  setting: sentence case, "clear" (never "purge") a cache, the same option name everywhere; one or two short sentences, the details go in `self::more()` ("Learn more"). Styles:
   `assets/css/admin-settings.css` (settings page only, colours as `--bpb-*`); `assets/css/admin.css` is loaded on every
   admin page and holds only the admin bar and meta box.
 - Add-on extension points (1.3.9): filter `bepluspb_admin_tabs` and action `bepluspb_admin_tab_panel`.
-  Filter `bepluspb_admin_tab_meta` places an added page in the menu (group, icon, badge, intro, or `attach` to a page). The separate
+  Filter `bepluspb_admin_tab_meta` places an added page in the menu (group, icon, badge, intro, or `attach` to a page).
+  Filter `bepluspb_show_recommendations` (2.0.0) hides Recommended settings when an add-on chooses the settings itself. The separate
   Pro plugin (repo `beplus-performance-optimizer-pro`) depends on them: don't rename or remove them. It keeps its
   settings in its own option, never inside `bepluspb_settings`.
 - `includes/class-bepluspb-htaccess.php` — writes browser-cache/gzip/brotli

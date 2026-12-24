@@ -105,7 +105,7 @@ Your server downloads the Google Fonts stylesheets your own pages already use fr
 **Cloudflare (only when you enter an API token under "Cloudflare")**
 When you press Test Connection, purge the cache or toggle Development Mode (or clear the plugin's cache with Cloudflare purging enabled), your server calls the Cloudflare API (api.cloudflare.com) with your API token to look up your zone and perform that action. Nothing about your visitors is sent. Cloudflare terms and privacy policy: https://www.cloudflare.com/website-terms/ and https://www.cloudflare.com/privacypolicy/
 
-The optional Page Cache Preload only requests your own site's pages.
+The optional "Rebuild the cache automatically" (Page cache) only requests your own site's pages.
 
 == Screenshots ==
 
@@ -127,8 +127,10 @@ The optional Page Cache Preload only requests your own site's pages.
 * New: a search box in the header finds any setting by name or description and opens it.
 * New: Safe Testing and "Clear all cache" are at the top of every settings page.
 * Changed: Recommended Settings picks one plan for your site by itself; there is no site type or level to choose. If Delay JS is already on, applying the plan leaves it on.
+* Changed: settings are easier to find: exclusions of a page are together in one section, Remove unused CSS sits with the main CSS switches, and names are shorter and say the same thing everywhere ("Clear" instead of "Purge").
 * Changed: System Status is shorter, with technical details in collapsed sections.
 * Fix: a switch used in Recommended Settings was put back by the next save on the same screen.
+* Fix: System Status said the plugin is not made for multisite; it is since 1.3.9.
 * New (developers): add-ons can place their page in the menu with the bepluspb_admin_tab_meta filter.
 
 = 1.3.10 =
@@ -149,6 +151,7 @@ The optional Page Cache Preload only requests your own site's pages.
 * Fix: Heartbeat Control: "Reduce" now works in the post editor and the post list.
 * Fix: Non-Render-Blocking CSS no longer defers Elementor's slider and animation styles (Automatic Exclusions).
 * Fix: Object Cache: replacing another plugin's drop-in and the purge button work again.
+* Fix: System Status said the plugin is not made for multisite; it is since 1.3.9.
 * New (developers): add-ons can add settings tabs with the bepluspb_admin_tabs filter and the bepluspb_admin_tab_panel action.
 
 = 1.3.8 =

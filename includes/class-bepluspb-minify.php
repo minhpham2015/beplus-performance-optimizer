@@ -30,7 +30,7 @@ class BEPLUSPB_Minify {
 
 	/**
 	 * Per-request cache for the page-exclusion check (per-post "disable cache" box and
-	 * the "Exclude Pages from Cache" URL patterns).
+	 * the "Exclude pages from cache and minify" URL patterns).
 	 *
 	 * @var bool|null  null = not yet checked.
 	 */
@@ -360,7 +360,7 @@ class BEPLUSPB_Minify {
 
 	/**
 	 * Return true if the current page is excluded from caching: its per-post "disable
-	 * cache" box is ticked, or its URL matches "Exclude Pages from Cache".
+	 * cache" box is ticked, or its URL matches "Exclude pages from cache and minify".
 	 *
 	 * Who is logged in is deliberately not considered here. Administrators are handled
 	 * once, in bepluspb_boot_frontend() (they see the untouched page), and the Page Cache

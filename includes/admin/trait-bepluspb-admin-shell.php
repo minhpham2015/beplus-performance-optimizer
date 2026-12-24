@@ -157,7 +157,7 @@ trait BEPLUSPB_Admin_Shell {
 			<?php esc_html_e( 'Only administrators get the optimizations, and Page cache is paused for visitors.', 'beplus-performance-booster' ); ?>
 			<details>
 				<summary><?php esc_html_e( 'What it covers', 'beplus-performance-booster' ); ?></summary>
-				<p><?php esc_html_e( 'Covers minify, CSS/JS handling, Delay/Defer, lazy load, fonts, resource hints, CDN rewriting, HTML minify, asset cleanup and the Page Cache. It does not cover browser-cache rules in .htaccess, the Object Cache, Cloudflare, Predictive Navigation or Heartbeat control.', 'beplus-performance-booster' ); ?></p>
+				<p><?php esc_html_e( 'Covers minify, CSS/JS handling, Delay/Defer, lazy load, fonts, resource hints, CDN rewriting, HTML minify, asset cleanup and the Page cache. It does not cover browser-cache rules in .htaccess, the object cache, Cloudflare, Predictive navigation or Heartbeat control.', 'beplus-performance-booster' ); ?></p>
 				<p><?php esc_html_e( 'On any single page: add ?bepluspb_off=1 to the address (or use "View without optimizations" in the admin bar) to load that one request without the optimizations. Nothing is saved and the page is never cached.', 'beplus-performance-booster' ); ?></p>
 			</details>
 		</div>

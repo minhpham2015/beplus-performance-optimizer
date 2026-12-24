@@ -5,7 +5,7 @@
  * A static list that ships with the plugin (no network access, nothing downloaded): when a listed plugin or
  * theme is active, its scripts/stylesheets are kept out of Minify, Defer, Delay JS and CSS deferral, and its
  * checkout-style pages out of the page cache, exactly as if the administrator had typed the same keywords into
- * the "Exclude JS Files", "Exclude CSS Files" and "Exclude Pages from Cache" boxes. The rules only ever turn an
+ * the "Exclude JS Files", "Exclude CSS Files" and "Exclude pages from cache and minify" boxes. The rules only ever turn an
  * optimisation OFF for the listed files; they never enable anything and never touch the saved settings.
  *
  * @package Beplus_Performance_Booster

@@ -287,7 +287,7 @@ class BEPLUSPB_Object_Cache {
 		if ( ! self::migrate_legacy_config_without_delete() ) {
 			return array(
 				'success' => false,
-				'message' => __( 'Object Cache configuration migration failed.', 'beplus-performance-booster' ),
+				'message' => __( 'Object cache configuration migration failed.', 'beplus-performance-booster' ),
 			);
 		}
 		$cfg = is_file( $cfg_file ) ? self::read_config_file( $cfg_file ) : false;
@@ -295,7 +295,7 @@ class BEPLUSPB_Object_Cache {
 			self::restore_config( $cfg_file, $had_config, $old_config );
 			return array(
 				'success' => false,
-				'message' => __( 'Object Cache configuration is not enabled. Save your settings with Object Cache turned on first, then install.', 'beplus-performance-booster' ),
+				'message' => __( 'Object cache configuration is not enabled. Save your settings with Object cache turned on first, then install.', 'beplus-performance-booster' ),
 			);
 		}
 		$had_dropin      = is_file( $dst );
@@ -334,7 +334,7 @@ class BEPLUSPB_Object_Cache {
 					'success'   => false,
 					'critical'  => true,
 					'uncertain' => true,
-					'message'   => __( 'Drop-in replacement failed and rollback could not be verified. Object Cache state is uncertain; inspect object-cache.php and its configuration immediately.', 'beplus-performance-booster' ),
+					'message'   => __( 'Drop-in replacement failed and rollback could not be verified. Object cache state is uncertain; inspect object-cache.php and its configuration immediately.', 'beplus-performance-booster' ),
 				);
 			}
 			return array(
@@ -844,7 +844,7 @@ class BEPLUSPB_Object_Cache {
 				'available' => false,
 				'backend'   => $backend,
 				'scope'     => $scope,
-				'reason'    => __( 'Disabled: the effective Object Cache configuration does not match saved settings.', 'beplus-performance-booster' ),
+				'reason'    => __( 'Disabled: the effective Object cache configuration does not match saved settings.', 'beplus-performance-booster' ),
 			);
 		}
 		$health = self::test_connection( $cfg );
@@ -853,7 +853,7 @@ class BEPLUSPB_Object_Cache {
 				'available' => false,
 				'backend'   => $backend,
 				'scope'     => $scope,
-				'reason'    => __( 'Disabled: the persistent Object Cache backend is disconnected or unhealthy.', 'beplus-performance-booster' ),
+				'reason'    => __( 'Disabled: the object cache backend is disconnected or unhealthy.', 'beplus-performance-booster' ),
 			);
 		}
 		$isolated = (bool) apply_filters( 'bepluspb_object_cache_scope_is_dedicated', false, $backend, $scope );

@@ -337,7 +337,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 
 		<?php
 		// ---- Recommendations panel (warnings + suggestions) ----------------------
-		self::render_status_recommendations( $opts, $dir_writable, $dir_exists, $ht_writable, $ht_exists, $wc_writable, $php_ver, $wp_ver, $wp_debug, $is_multi, $has_zlib, $mem_bytes, $flagged_plugins );
+		self::render_status_recommendations( $opts, $dir_writable, $dir_exists, $ht_writable, $ht_exists, $wc_writable, $php_ver, $wp_ver, $wp_debug, $has_zlib, $mem_bytes, $flagged_plugins );
 		?>
 
 		<div class="bepluspb-status-grid">
@@ -370,7 +370,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 					if ( $parent ) {
 						$row( __( 'Parent Theme', 'beplus-performance-booster' ), $parent->get( 'Name' ) . ' v' . $parent->get( 'Version' ) );
 					}
-					$row( __( 'Multisite', 'beplus-performance-booster' ), $is_multi ? __( 'Yes (not recommended)', 'beplus-performance-booster' ) : $t_no, $badge( $is_multi ? 'warn' : 'ok', $is_multi ? $t_warning : $t_ok ) );
+					$row( __( 'Multisite', 'beplus-performance-booster' ), $is_multi ? __( 'Yes', 'beplus-performance-booster' ) : $t_no, $badge( 'ok', $t_ok ) );
 					$row( __( 'WP_DEBUG', 'beplus-performance-booster' ), $wp_debug ? __( 'On (development)', 'beplus-performance-booster' ) : __( 'Off (production)', 'beplus-performance-booster' ), $badge( $wp_debug ? 'warn' : 'ok', $wp_debug ? $t_warning : $t_ok ) );
 					$row( __( 'SCRIPT_DEBUG', 'beplus-performance-booster' ), $sc_debug ? $t_on : $t_off, $badge( $sc_debug ? 'warn' : 'ok', $sc_debug ? $t_warning : $t_ok ) );
 					$row( __( 'WP Memory Limit', 'beplus-performance-booster' ), $wp_mem, $wp_mem_badge );
@@ -384,7 +384,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'PHP Extensions', 'beplus-performance-booster' ); ?></h2>
+				<h2><?php esc_html_e( 'PHP extensions', 'beplus-performance-booster' ); ?></h2>
 			</div>
 			<ul class="bepluspb-ext-grid">
 				<?php foreach ( $ext_checks as $ext ) : ?>
@@ -537,7 +537,6 @@ trait BEPLUSPB_Admin_Tabs_Status {
 	 * @param string $php_ver        Current PHP version string.
 	 * @param string $wp_ver         Current WordPress version string.
 	 * @param bool   $wp_debug        Whether WP_DEBUG is on.
-	 * @param bool   $is_multi        Whether this is a multisite install.
 	 * @param bool   $has_zlib        Whether the Zlib PHP extension is loaded.
 	 * @param int    $mem_bytes       PHP memory limit in bytes (-1 = unlimited).
 	 * @param array  $flagged_plugins Detected potentially-conflicting active plugins.
@@ -552,7 +551,6 @@ trait BEPLUSPB_Admin_Tabs_Status {
 		$php_ver,
 		$wp_ver,
 		$wp_debug,
-		$is_multi,
 		$has_zlib,
 		$mem_bytes,
 		$flagged_plugins
@@ -633,13 +631,6 @@ trait BEPLUSPB_Admin_Tabs_Status {
 			);
 		}
 
-		if ( $is_multi ) {
-			$warnings[] = array(
-				'title'  => __( 'WordPress Multisite detected', 'beplus-performance-booster' ),
-				'detail' => __( 'This plugin is not designed for Multisite. The cache directory and .htaccess block are shared across all sub-sites. Install it on individual sub-sites instead of network-activating.', 'beplus-performance-booster' ),
-			);
-		}
-
 		if ( ! $has_zlib ) {
 			$warnings[] = array(
 				'title'  => __( 'Zlib extension missing', 'beplus-performance-booster' ),
@@ -675,7 +666,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				'detail' => ( '' !== $owner
 					? sprintf(
 						/* translators: %s: plugin name */
-						__( 'wp-content/advanced-cache.php belongs to %s. Beplus serves cached pages from the plugin instead (slightly slower), and two page caches can serve stale pages after an edit. Keep only one page-cache plugin: deactivate that one to use Beplus\'s faster drop-in, or turn off Beplus Page Cache.', 'beplus-performance-booster' ),
+						__( 'wp-content/advanced-cache.php belongs to %s. Beplus serves cached pages from the plugin instead (slightly slower), and two page caches can serve stale pages after an edit. Keep only one page-cache plugin: deactivate that one to use Beplus\'s faster drop-in, or turn off Beplus Page cache.', 'beplus-performance-booster' ),
 						'<em>' . esc_html( $owner ) . '</em>'
 					)
 					: __( 'wp-content/advanced-cache.php was written by another plugin (not recognised: check your active page-cache or host-cache plugins). Beplus serves cached pages from the plugin instead (slightly slower), and two page caches can serve stale pages after an edit. Keep only one page-cache plugin.', 'beplus-performance-booster' ) ),

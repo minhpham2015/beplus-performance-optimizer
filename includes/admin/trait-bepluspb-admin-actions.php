@@ -305,7 +305,7 @@ trait BEPLUSPB_Admin_Actions {
 	 */
 	public static function handle_purge_all_cache() {
 		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '' ) ) {
-			wp_die( esc_html__( 'Cache purge requires POST.', 'beplus-performance-booster' ), 405 );
+			wp_die( esc_html__( 'Clearing the cache requires POST.', 'beplus-performance-booster' ), 405 );
 		}
 		check_admin_referer( 'bepluspb_purge_all_cache', 'bepluspb_purge_nonce' );
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -318,7 +318,7 @@ trait BEPLUSPB_Admin_Actions {
 				array(
 					'scope'   => 'all',
 					'overall' => 'failed',
-					'message' => __( 'A cache purge is already in progress. Try again shortly.', 'beplus-performance-booster' ),
+					'message' => __( 'The cache is already being cleared. Try again shortly.', 'beplus-performance-booster' ),
 					'layers'  => array(),
 				)
 			);
@@ -335,7 +335,7 @@ trait BEPLUSPB_Admin_Actions {
 			$raw = BEPLUSPB_Cloudflare::purge_all();
 			$cf  = array(
 				'status'  => ! empty( $raw['success'] ) ? 'success' : 'failed',
-				'message' => ! empty( $raw['success'] ) ? __( 'Cloudflare cache purged.', 'beplus-performance-booster' ) : __( 'Cloudflare purge failed; verify its configuration.', 'beplus-performance-booster' ),
+				'message' => ! empty( $raw['success'] ) ? __( 'Cloudflare cache cleared.', 'beplus-performance-booster' ) : __( 'Cloudflare could not be cleared; check its settings.', 'beplus-performance-booster' ),
 			);
 		}
 		$all     = array( $disk['status'], $page['status'], $cf['status'] );
@@ -349,7 +349,7 @@ trait BEPLUSPB_Admin_Actions {
 				'cloudflare'   => $cf,
 				'object_cache' => array(
 					'status'  => 'skipped',
-					'message' => __( 'Object Cache is excluded from Purge ALL.', 'beplus-performance-booster' ),
+					'message' => __( 'The object cache is not part of "Clear all cache".', 'beplus-performance-booster' ),
 				),
 			),
 		);
@@ -363,10 +363,10 @@ trait BEPLUSPB_Admin_Actions {
 	/** Handle the separately confirmed Object Cache purge. */
 	public static function handle_purge_object_cache() {
 		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '' ) ) {
-			wp_die( esc_html__( 'Cache purge requires POST.', 'beplus-performance-booster' ), 405 ); }
+			wp_die( esc_html__( 'Clearing the cache requires POST.', 'beplus-performance-booster' ), 405 ); }
 		check_admin_referer( 'bepluspb_purge_object_cache', 'bepluspb_object_purge_nonce' );
 		if ( ! current_user_can( 'manage_options' ) || ! BEPLUSPB_Object_Cache::is_managed_here() || empty( $_POST['bepluspb_confirm_object_purge'] ) ) {
-			wp_die( esc_html__( 'Object-cache purge was not authorized and confirmed.', 'beplus-performance-booster' ) ); }
+			wp_die( esc_html__( 'Clearing the object cache was not authorized and confirmed.', 'beplus-performance-booster' ) ); }
 		$availability = BEPLUSPB_Object_Cache::get_purge_availability();
 		if ( empty( $availability['available'] ) ) {
 			self::store_purge_result(
@@ -395,7 +395,7 @@ trait BEPLUSPB_Admin_Actions {
 						'status'  => $ok ? 'success' : 'failed',
 						'backend' => $availability['backend'],
 						'scope'   => $availability['scope'],
-						'message' => $ok ? __( 'Persistent Object Cache purged.', 'beplus-performance-booster' ) : __( 'Object Cache purge failed.', 'beplus-performance-booster' ),
+						'message' => $ok ? __( 'Object cache cleared.', 'beplus-performance-booster' ) : __( 'The object cache could not be cleared.', 'beplus-performance-booster' ),
 					),
 				),
 			)
@@ -446,7 +446,7 @@ trait BEPLUSPB_Admin_Actions {
 				<?php
 				printf(
 					/* translators: %s: Redis or Memcached. */
-					esc_html__( 'Beplus Performance Booster: Object Cache is enabled, but the PHP %s extension is unavailable. Persistent object caching is not active; install/enable the extension or disable Object Cache.', 'beplus-performance-booster' ),
+					esc_html__( 'Beplus Performance Booster: Object cache is enabled, but the PHP %s extension is unavailable. Persistent object caching is not active; install/enable the extension or disable Object cache.', 'beplus-performance-booster' ),
 					esc_html( $driver )
 				);
 				?>
@@ -473,7 +473,7 @@ trait BEPLUSPB_Admin_Actions {
 		if ( $frontend ) {
 			echo '<style>#bepluspb-purge-toast{position:fixed;top:44px;right:16px;z-index:100000;max-width:360px;padding:10px 14px;background:#fff;color:#1d2327;border-left:4px solid #00a32a;box-shadow:0 2px 8px rgba(0,0,0,.25);font:13px/1.5 sans-serif;animation:bepluspb-toast 9s forwards}#bepluspb-purge-toast.is-warning{border-color:#dba617}#bepluspb-purge-toast.is-error{border-color:#d63638}#bepluspb-purge-toast ul{margin:4px 0 0 16px;padding:0;list-style:disc}@keyframes bepluspb-toast{0%,90%{opacity:1}100%{opacity:0;visibility:hidden}}</style>';
 			$tclass = 'success' === $report['overall'] ? '' : ( 'partial' === $report['overall'] ? ' is-warning' : ' is-error' );
-			echo '<div id="bepluspb-purge-toast" class="' . esc_attr( trim( $tclass ) ) . '" role="status"><strong>' . esc_html( sprintf( /* translators: %s: overall purge status. */ __( 'Cache purge result: %s.', 'beplus-performance-booster' ), $report['overall'] ) ) . '</strong><ul>';
+			echo '<div id="bepluspb-purge-toast" class="' . esc_attr( trim( $tclass ) ) . '" role="status"><strong>' . esc_html( sprintf( /* translators: %s: overall purge status. */ __( 'Clear cache: %s.', 'beplus-performance-booster' ), $report['overall'] ) ) . '</strong><ul>';
 			foreach ( $report['layers'] as $name => $layer ) {
 				$message = isset( $layer['message'] ) ? $layer['message'] : sprintf( /* translators: 1: matched files, 2: deleted files, 3: failed files. */ __( '%1$d matched, %2$d deleted, %3$d failed.', 'beplus-performance-booster' ), $layer['matched'], $layer['deleted'], $layer['failed'] );
 				echo '<li>' . esc_html( ucfirst( str_replace( '_', ' ', $name ) ) . ': ' . $layer['status'] . ' — ' . $message ) . '</li>';
@@ -482,7 +482,7 @@ trait BEPLUSPB_Admin_Actions {
 			return;
 		}
 		$class = 'success' === $report['overall'] ? 'success' : ( 'partial' === $report['overall'] ? 'warning' : 'error' );
-		echo '<div class="notice notice-' . esc_attr( $class ) . ' is-dismissible"><p><strong>' . esc_html( sprintf( /* translators: %s: overall purge status. */ __( 'Cache purge result: %s.', 'beplus-performance-booster' ), $report['overall'] ) ) . '</strong></p><ul>';
+		echo '<div class="notice notice-' . esc_attr( $class ) . ' is-dismissible"><p><strong>' . esc_html( sprintf( /* translators: %s: overall purge status. */ __( 'Clear cache: %s.', 'beplus-performance-booster' ), $report['overall'] ) ) . '</strong></p><ul>';
 		foreach ( $report['layers'] as $name => $layer ) {
 			$message = isset( $layer['message'] ) ? $layer['message'] : sprintf( /* translators: 1: matched files, 2: deleted files, 3: failed files. */ __( '%1$d matched, %2$d deleted, %3$d failed.', 'beplus-performance-booster' ), $layer['matched'], $layer['deleted'], $layer['failed'] );
 			echo '<li>' . esc_html( ucfirst( str_replace( '_', ' ', $name ) ) . ': ' . $layer['status'] . ' — ' . $message ) . '</li>';
