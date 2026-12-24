@@ -124,6 +124,7 @@ The optional Page Cache Preload only requests your own site's pages.
 * New: a redesigned settings page. A menu with one page per topic replaces the tabs, rarely used settings are collapsed, and descriptions are short, with "Learn more" for the details. Your settings are kept, and links to the old tabs still work.
 * New: the Overview shows which optimizations are on, what is stored and what needs attention.
 * New: a bar shows how many changes are not saved yet, with a Discard button.
+* New: a search box in the header finds any setting by name or description and opens it.
 * New: Safe Testing and "Clear all cache" are at the top of every settings page.
 * Changed: Recommended Settings picks one plan for your site by itself; there is no site type or level to choose. If Delay JS is already on, applying the plan leaves it on.
 * Changed: System Status is shorter, with technical details in collapsed sections.

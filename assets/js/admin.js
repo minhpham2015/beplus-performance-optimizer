@@ -137,6 +137,185 @@
 	}
 
 	// -------------------------------------------------------------------------
+	// Settings search: finds pages, cards and settings by the text printed on this screen, add-on pages included.
+	// Nothing is sent to the server.
+	// -------------------------------------------------------------------------
+
+	(function () {
+		var box    = document.getElementById('bepluspb-search');
+		var input  = document.getElementById('bepluspb-search-input');
+		var list   = document.getElementById('bepluspb-search-results');
+		var status = document.getElementById('bepluspb-search-status');
+		if (!box || !input || !list || !status) { return; }
+		var i18n    = window.bepluspbAdmin || {};
+		var MAX     = 12;
+		var index   = null;
+		var results = [];
+		var current = -1;
+		box.hidden = false;
+
+		function clean(text) {
+			text = String(text || '').toLowerCase();
+			if (text.normalize) { text = text.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+			return text.replace(/[\s\-_\/]+/g, ' ').trim();
+		}
+
+		// Text of an element without what the administrator typed into it.
+		function textOf(el) {
+			var copy = el.cloneNode(true);
+			copy.querySelectorAll('textarea, script, style, .bepluspb-badge, .bepluspb-fold-used, .bepluspb-dep-hint').forEach(function (n) { n.remove(); });
+			return copy.textContent.replace(/\s+/g, ' ').trim();
+		}
+
+		function buildIndex() {
+			var pages = {};
+			index = [];
+			function add(el, panel, title, parts, weight) {
+				if (title) { index.push({ el: el, panel: panel, title: title, where: parts[0], name: clean(title), text: clean(parts.join(' ') + ' ' + parts.body), weight: weight }); }
+			}
+			btns.forEach(function (b) {
+				var id    = b.dataset.tab;
+				var panel = document.getElementById('bepluspb-tab-' + id);
+				var name  = b.querySelector('.bepluspb-tab-name');
+				if (!panel || !name) { return; }
+				pages[id] = name.textContent.trim();
+				var intro = panel.querySelector('.bepluspb-page-title');
+				var parts = [''];
+				// A page of tables only (Database, System status) has no rows to find, so its whole text counts.
+				parts.body = panel.querySelector('.bepluspb-form-row') ? (intro ? textOf(intro) : '') : textOf(panel);
+				add(null, id, pages[id], parts, panel.querySelector('.bepluspb-form-row') ? 0 : 5);
+			});
+			panels.forEach(function (panel) {
+				var id   = panel.id.substring('bepluspb-tab-'.length);
+				var page = pages[id] || pages[panel.getAttribute('data-attach')];
+				if (!page) { return; }
+				panel.querySelectorAll('.bepluspb-card-header h2').forEach(function (h) {
+					var parts = [page];
+					parts.body = textOf(h.closest('.bepluspb-card-header'));
+					add(h.closest('.bepluspb-card') || h, id, textOf(h), parts, 2);
+				});
+				panel.querySelectorAll('.bepluspb-form-row').forEach(function (row) {
+					var label = row.querySelector('label');
+					if (!label) { return; }
+					var card  = row.closest('.bepluspb-card');
+					var head  = card && card.querySelector('.bepluspb-card-header h2');
+					var fold  = row.closest('.bepluspb-fold');
+					var parts = [page];
+					if (head && clean(textOf(head)) !== clean(page)) { parts.push(textOf(head)); }
+					if (fold) { parts.push(textOf(fold.querySelector('summary'))); }
+					parts.body = textOf(row);
+					add(row, id, textOf(label), parts, 1);
+					index[index.length - 1].where = parts.slice(0, 2).join(' › ');
+				});
+			});
+		}
+
+		// Every word must be found; a match in the name comes before one in the description.
+		function search(query) {
+			var words = clean(query).split(' ').filter(Boolean);
+			if (!words.length) { return []; }
+			var phrase = words.join(' ');
+			return index.map(function (item, order) {
+				var inName = 0;
+				var all = words.every(function (w) {
+					if (item.name.indexOf(w) !== -1) { inName++; return true; }
+					return item.text.indexOf(w) !== -1;
+				});
+				if (!all) { return null; }
+				var score = item.name === phrase ? 0 : item.name.indexOf(phrase) === 0 ? 10 : inName === words.length ? 20 : inName ? 30 : 40;
+				return { item: item, score: score + item.weight, order: order };
+			}).filter(Boolean).sort(function (a, b) { return a.score - b.score || a.order - b.order; }).slice(0, MAX).map(function (r) { return r.item; });
+		}
+
+		function mark(n) {
+			current = n;
+			Array.prototype.forEach.call(list.children, function (li, i) {
+				li.setAttribute('aria-selected', i === n ? 'true' : 'false');
+				if (i === n) { li.scrollIntoView({ block: 'nearest' }); }
+			});
+			if (n >= 0) { input.setAttribute('aria-activedescendant', 'bepluspb-search-' + n); } else { input.removeAttribute('aria-activedescendant'); }
+		}
+
+		function close() {
+			list.hidden = true;
+			status.textContent = '';
+			status.classList.remove('is-empty');
+			input.setAttribute('aria-expanded', 'false');
+			mark(-1);
+		}
+
+		function show() {
+			if (!index) { buildIndex(); }
+			results = search(input.value);
+			list.textContent = '';
+			results.forEach(function (item, i) {
+				var li = document.createElement('li');
+				var name = document.createElement('span');
+				li.id = 'bepluspb-search-' + i;
+				li.setAttribute('role', 'option');
+				name.className = 'bepluspb-search-name';
+				name.textContent = item.title;
+				li.appendChild(name);
+				if (item.where) {
+					var where = document.createElement('span');
+					where.className = 'bepluspb-search-where';
+					where.textContent = item.where;
+					li.appendChild(where);
+				}
+				li.addEventListener('mousedown', function (e) { e.preventDefault(); }); // Keep the focus until the click.
+				li.addEventListener('click', function () { open(item); });
+				list.appendChild(li);
+			});
+			if (!clean(input.value)) { close(); return; }
+			list.hidden = !results.length;
+			input.setAttribute('aria-expanded', results.length ? 'true' : 'false');
+			status.classList.toggle('is-empty', !results.length);
+			status.textContent = !results.length ? (i18n.searchNone || 'No setting found.') : results.length === 1 ? (i18n.searchOne || '1 result') : (i18n.searchMany || '%d results').replace('%d', results.length);
+			mark(results.length ? 0 : -1);
+		}
+
+		function open(item) {
+			input.value = '';
+			close();
+			activate(item.panel);
+			if (window.history && history.replaceState) { history.replaceState(null, '', '#bepluspb-tab-' + item.panel); }
+			var el = item.el;
+			if (!el) {
+				window.scrollTo(0, 0);
+				var btn = document.getElementById('bepluspb-tab-btn-' + item.panel);
+				if (btn) { btn.focus({ preventScroll: true }); }
+				return;
+			}
+			for (var d = el.closest('details'); d; d = d.parentNode.closest('details')) { d.open = true; }
+			// A setting can be hidden until another one is on: show the nearest visible thing above it.
+			while (el && !el.getClientRects().length) { el = el.previousElementSibling || el.parentElement; }
+			if (!el) { return; }
+			el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * 0.7 ? 'start' : 'center' });
+			var field = el.classList.contains('bepluspb-form-row') && el.querySelector('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)');
+			if (field) { field.focus({ preventScroll: true }); } else { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); }
+			document.querySelectorAll('.bepluspb-found').forEach(function (n) { n.classList.remove('bepluspb-found'); });
+			el.classList.add('bepluspb-found');
+			window.setTimeout(function () { el.classList.remove('bepluspb-found'); }, 2500);
+		}
+
+		input.addEventListener('focus', function () { index = null; if (input.value) { show(); } });
+		input.addEventListener('input', show);
+		input.addEventListener('blur', close);
+		input.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape') { input.value = ''; close(); return; }
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				if (!e.isComposing && results[current]) { open(results[current]); }
+				return;
+			}
+			if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !list.hidden) {
+				e.preventDefault();
+				mark((current + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);
+			}
+		});
+	}());
+
+	// -------------------------------------------------------------------------
 	// Unsaved changes: the save bar, Discard, and the "In use" mark on collapsed sections
 	// -------------------------------------------------------------------------
 

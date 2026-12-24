@@ -16,6 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - System status is shorter: PHP and WordPress side by side, extensions in a grid, folders, server, plugin and active plugins in collapsed sections that say how many rows need a look.
 
 ### Added
+- **Settings search** in the header. `admin.js` builds it from the rows on the page (add-on pages included, field contents left out); choosing a result opens its page and collapsed section.
 - **Filter `bepluspb_admin_tab_meta` for add-ons:** menu group, icon, badge and introduction of an added page, or `attach` to show it below a built-in one. Pages of add-ons that do not use it are listed under "Insight".
 - Safe Testing is saved at once (`wp_ajax_bepluspb_toggle_safe_mode`, nonce, then `manage_options`).
 

@@ -179,6 +179,10 @@ class BEPLUSPB_Admin {
 					'oneChange'      => __( '1 change not saved', 'beplus-performance-booster' ),
 					/* translators: %d: number of changed settings. */
 					'manyChanges'    => __( '%d changes not saved', 'beplus-performance-booster' ),
+					'searchNone'     => __( 'No setting found. Try another word.', 'beplus-performance-booster' ),
+					'searchOne'      => __( '1 result', 'beplus-performance-booster' ),
+					/* translators: %d: number of search results. */
+					'searchMany'     => __( '%d results', 'beplus-performance-booster' ),
 					'toggleNonce'    => wp_create_nonce( 'bepluspb_toggle_cache' ),
 					'recToggleNonce' => wp_create_nonce( 'bepluspb_toggle_recommended' ),
 					'recActive'      => __( 'Active', 'beplus-performance-booster' ),

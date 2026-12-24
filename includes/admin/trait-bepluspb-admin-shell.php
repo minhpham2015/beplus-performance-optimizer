@@ -108,7 +108,10 @@ trait BEPLUSPB_Admin_Shell {
 	}
 
 	/**
-	 * Print the dark header: name, Safe Testing switch and "Clear all cache".
+	 * Print the dark header: name, settings search, Safe Testing switch and "Clear all cache".
+	 *
+	 * The search is built by admin.js from the rows on the page (add-on pages included), so it stays hidden without
+	 * JavaScript and needs no list of settings.
 	 *
 	 * The Safe Testing checkbox belongs to the settings form (form attribute), so saving the form always sends its
 	 * current state; admin.js also saves it at once.
@@ -127,6 +130,14 @@ trait BEPLUSPB_Admin_Shell {
 				<span class="bepluspb-badge"><?php echo esc_html( $badge ); ?></span>
 				<?php endif; ?>
 			</h1>
+			<div class="bepluspb-search" id="bepluspb-search" hidden>
+				<label class="screen-reader-text" for="bepluspb-search-input"><?php esc_html_e( 'Search settings', 'beplus-performance-booster' ); ?></label>
+				<input type="text" id="bepluspb-search-input" role="combobox" autocomplete="off" spellcheck="false"
+					aria-expanded="false" aria-autocomplete="list" aria-controls="bepluspb-search-results"
+					placeholder="<?php esc_attr_e( 'Search settings', 'beplus-performance-booster' ); ?>">
+				<ul id="bepluspb-search-results" role="listbox" aria-label="<?php esc_attr_e( 'Search results', 'beplus-performance-booster' ); ?>" hidden></ul>
+				<span id="bepluspb-search-status" class="bepluspb-search-status" role="status"></span>
+			</div>
 			<div class="bepluspb-header-safe">
 				<label for="bepluspb_safe_mode_admins_only"><?php esc_html_e( 'Safe testing', 'beplus-performance-booster' ); ?></label>
 				<input type="checkbox" role="switch" class="bepluspb-switch" id="bepluspb_safe_mode_admins_only"

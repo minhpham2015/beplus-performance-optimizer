@@ -69,6 +69,47 @@
 	line-height: 1.4;
 }
 .bepluspb-brand .bepluspb-icon { width: 24px; height: 24px; color: #ff4903; }
+.bepluspb-search { position: relative; flex: 0 1 300px; }
+.bepluspb-settings-wrap .bepluspb-header #bepluspb-search-input {
+	width: 100%;
+	min-height: 44px;
+	margin: 0;
+	padding: 0 14px;
+	border: 1px solid var( --bpb-control );
+	border-radius: 6px;
+	background: #1f2a4d;
+	color: #fff;
+	font: inherit;
+}
+.bepluspb-search input::placeholder { color: #c3cbe0; opacity: 1; }
+.bepluspb-search ul,
+.bepluspb-search-status.is-empty {
+	position: absolute;
+	top: calc( 100% + 6px );
+	inset-inline-end: 0;
+	z-index: 100;
+	box-sizing: border-box;
+	width: 380px;
+	max-width: calc( 100vw - 32px );
+	max-height: min( 420px, 60vh );
+	margin: 0;
+	padding: 6px;
+	border: 1px solid var( --bpb-line );
+	border-radius: 8px;
+	background: #fff;
+	box-shadow: 0 8px 24px rgba( 16, 24, 48, .18 );
+	color: var( --bpb-ink );
+	overflow-y: auto;
+}
+.bepluspb-search ul[hidden] { display: none; }
+.bepluspb-search-status:not( .is-empty ) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset( 50% ); }
+.bepluspb-search-status.is-empty { padding: 14px; color: var( --bpb-muted ); }
+.bepluspb-search li { margin: 0; padding: 9px 10px; border-radius: 6px; cursor: pointer; }
+.bepluspb-search li:hover { background: var( --bpb-page ); }
+.bepluspb-search li[aria-selected="true"] { background: var( --bpb-tint ); }
+.bepluspb-search-name { display: block; font-weight: 600; }
+.bepluspb-search-where { display: block; color: var( --bpb-muted ); font-size: 12px; }
+.bepluspb-settings-wrap .bepluspb-found { border-radius: 6px; background: var( --bpb-tint ); box-shadow: 0 0 0 8px var( --bpb-tint ); }
 .bepluspb-header-safe { display: flex; align-items: center; gap: 10px; font-weight: 500; }
 .bepluspb-header-btn {
 	min-height: 44px;
@@ -378,6 +419,9 @@
 	.bepluspb-link-button { min-height: 44px; }
 	.bepluspb-header,
 	.bepluspb-safe-banner { padding-inline: 16px; }
+	.bepluspb-search { flex: 1 1 100%; }
+	.bepluspb-search ul,
+	.bepluspb-search-status.is-empty { width: 100%; }
 	.bepluspb-card-header { padding: 16px; }
 	.bepluspb-card-body { padding: 0 16px; }
 	.bepluspb-hero { padding: 20px 16px; }
