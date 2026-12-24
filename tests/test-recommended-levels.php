@@ -82,10 +82,22 @@ $restored = $R::restore( $applied, $snap );
 t_ok( 0 === $restored['js_delay'] && 0 === $restored['css_non_blocking'] && 0 === $restored['lazy_load'] && 'secret' === $restored['cloudflare_api_token'], 'restore brings back the values from before the Strong plan' );
 t_ok( array() === $R::restore( array(), array_merge( $snap, array( 'used' => true ) ), true ), 'a snapshot can be restored once' );
 
+// Delay JS the administrator switched on is never switched off by the plan (Elementor's overrides included).
+foreach ( array( array(), array( 'elementor' ) ) as $b ) {
+	$plan = $R::plan_for( 'blog_business', '6.8', $b );
+	$own  = array( 'js_delay' => 1, 'css_inline_all' => 1 );
+	$kept = $R::keep_own_choices( $own, $plan );
+	$next = $R::apply_plan( $own, $kept );
+	t_ok( ! isset( $R::diff( $own, $kept )['js_delay'] ) && 1 === $next['js_delay'] && 0 === $next['css_inline_all'], 'apply leaves Delay JS on and still applies the rest' );
+	t_ok( 1 === $R::disable_plan( $own, $kept )['js_delay'], 'disable leaves it alone too' );
+	t_ok( $plan === $R::keep_own_choices( array( 'js_delay' => 0 ), $plan ) && $plan === $R::keep_own_choices( array(), $plan ), 'Delay JS that is off changes nothing' );
+}
+
 // Admin wiring: preview and apply both use the detected plan; nothing about the plan comes from the request.
 $src = bepluspb_admin_source();
 t_ok( 2 === substr_count( $src, 'BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() )' ), 'preview and apply detect the plan the same way' );
 t_ok( false !== strpos( $src, "snapshot( \$saved, \$detected['profile'], get_current_user_id(), time() )" ), 'the snapshot stores the detected profile' );
+t_ok( 2 === substr_count( $src, 'BEPLUSPB_Recommendations::keep_own_choices( ' ), 'preview and apply both keep Delay JS' );
 foreach ( array( 'bepluspb_profile', 'bepluspb_level', "_POST['profile']", "_POST['level']", 'name="profile"', 'name="level"' ) as $needle ) {
 	t_ok( false === strpos( $src, $needle ), "the admin offers no plan or level choice: $needle" );
 }

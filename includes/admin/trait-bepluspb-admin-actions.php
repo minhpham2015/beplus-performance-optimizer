@@ -155,7 +155,7 @@ trait BEPLUSPB_Admin_Actions {
 		} else {
 			// The plan is detected here again, never taken from the request.
 			$detected = BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() );
-			$plan     = $detected['plan'];
+			$plan     = BEPLUSPB_Recommendations::keep_own_choices( $saved, $detected['plan'] );
 			update_option( BEPLUSPB_Recommendations::SNAPSHOT_OPTION, BEPLUSPB_Recommendations::snapshot( $saved, $detected['profile'], get_current_user_id(), time() ), false );
 			$next = 'apply' === $operation ? BEPLUSPB_Recommendations::apply_plan( $saved, $plan ) : BEPLUSPB_Recommendations::disable_plan( $saved, $plan );
 		}

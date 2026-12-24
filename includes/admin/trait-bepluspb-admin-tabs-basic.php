@@ -147,7 +147,8 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 			<?php
 			// The plan is always the one that fits this site; there is nothing to choose.
 			$detected       = BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() );
-			$diff           = BEPLUSPB_Recommendations::diff( (array) get_option( BEPLUSPB_OPTIONS_KEY, array() ), $detected['plan'] );
+			$saved_row      = (array) get_option( BEPLUSPB_OPTIONS_KEY, array() );
+			$diff           = BEPLUSPB_Recommendations::diff( $saved_row, BEPLUSPB_Recommendations::keep_own_choices( $saved_row, $detected['plan'] ) );
 			$profile_labels = array(
 				'blog_business'  => __( 'Blog / Business', 'beplus-performance-booster' ),
 				'woocommerce'    => __( 'WooCommerce', 'beplus-performance-booster' ),
@@ -172,6 +173,9 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 						<?php endforeach; ?>
 						</div>
 					<div class="bepluspb-recommendation-preview"><h3><?php esc_html_e( 'Exact changes before save', 'beplus-performance-booster' ); ?></h3>
+					<?php if ( ! empty( $saved_row['js_delay'] ) && empty( $detected['plan']['js_delay'] ) ) : ?>
+					<p class="bepluspb-warn"><?php esc_html_e( 'Delay JS Execution is on. It is not part of the recommendation because it can break forms, carts and sliders, but "Apply Recommended" leaves it on. Check those pages, or switch it off on the JavaScript page.', 'beplus-performance-booster' ); ?></p>
+					<?php endif; ?>
 					<?php
 					if ( $diff ) :
 						?>

@@ -290,6 +290,19 @@ class BEPLUSPB_Recommendations {
 			'wp_version' => get_bloginfo( 'version' ),
 		);
 	}
+	/**
+	 * The plan without what the administrator switched on themselves: Delay JS that is already on is never
+	 * recommended off, so "Apply Recommended" leaves it alone (the Overview shows a warning instead).
+	 *
+	 * @param array $saved Saved options.
+	 * @param array $plan  Plan.
+	 * @return array
+	 */
+	public static function keep_own_choices( $saved, $plan ) {
+		if ( ! empty( $saved['js_delay'] ) && empty( $plan['js_delay'] ) ) {
+			unset( $plan['js_delay'] );
+		}
+		return $plan; }
 	/** Return exact allowlisted changes. */
 	public static function diff( $saved, $plan ) {
 		$out = array();
