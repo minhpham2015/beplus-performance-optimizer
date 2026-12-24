@@ -20,7 +20,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 	 *
 	 * Layout:
 	 *  - Top: Recommendations panel (warnings + suggestions for fixes/improvements).
-	 *  - Below: Six panels in a two-column CSS grid for raw environment data.
+	 *  - Below: PHP and WordPress side by side, the PHP extensions in a grid, the rest in collapsed sections.
 	 */
 	private static function render_section_status() {
 
@@ -320,8 +320,19 @@ trait BEPLUSPB_Admin_Tabs_Status {
 
 		// Shorthand for On/Off badge.
 		$on_off = static function ( $val ) use ( $badge, $t_on, $t_off ) {
-			return $badge( $val ? 'ok' : 'error', $val ? $t_on : $t_off );
+			return $badge( $val ? 'ok' : 'info', $val ? $t_on : $t_off );
 		};
+
+		// A collapsed section says how many of its rows need a look.
+		$to_check      = static function ( $count ) {
+			if ( $count < 1 ) {
+				return __( 'all fine', 'beplus-performance-booster' );
+			}
+			/* translators: %d: number of rows with a warning. */
+			return sprintf( _n( '%d to check', '%d to check', $count, 'beplus-performance-booster' ), $count );
+		};
+		$folder_issues = count( array_filter( array( ! $dir_exists, ! $dir_writable, ! $ht_exists, ! $ht_writable, ! $wc_writable ) ) );
+		$flagged_warn  = count( wp_list_filter( $flagged_plugins, array( 'type' => 'warn' ) ) );
 		?>
 
 		<?php
@@ -331,10 +342,9 @@ trait BEPLUSPB_Admin_Tabs_Status {
 
 		<div class="bepluspb-status-grid">
 
-			<?php // ---- Panel 1: PHP Environment -------------------------------- ?>
-			<div class="bepluspb-card">
+				<div class="bepluspb-card">
 				<div class="bepluspb-card-header">
-					<h2><?php esc_html_e( 'PHP Environment', 'beplus-performance-booster' ); ?></h2>
+					<h2><?php esc_html_e( 'PHP', 'beplus-performance-booster' ); ?></h2>
 				</div>
 				<div class="bepluspb-card-body bepluspb-status-table">
 					<?php
@@ -343,16 +353,15 @@ trait BEPLUSPB_Admin_Tabs_Status {
 					$row( __( 'Max Execution Time', 'beplus-performance-booster' ), $max_ex . 's', $max_ex_badge );
 					$row( __( 'Post Max Size', 'beplus-performance-booster' ), $post_max );
 					$row( __( 'Upload Max Filesize', 'beplus-performance-booster' ), $upload_max );
-					$row( __( 'Zlib (gzip)', 'beplus-performance-booster' ), $has_zlib ? $t_enabled : $t_disabled, $badge( $has_zlib ? 'ok' : 'warn', $has_zlib ? $t_ok : $t_missing ) );
-					$row( __( 'Mbstring', 'beplus-performance-booster' ), $has_mb ? $t_enabled : $t_disabled, $badge( $has_mb ? 'ok' : 'warn', $has_mb ? $t_ok : $t_missing ) );
+					$row( __( 'Max Input Vars', 'beplus-performance-booster' ), (string) $max_input_vars );
+					$row( __( 'OpenSSL', 'beplus-performance-booster' ), $openssl_ver );
 					?>
 				</div>
 			</div>
 
-			<?php // ---- Panel 2: WordPress Environment -------------------------- ?>
 			<div class="bepluspb-card">
 				<div class="bepluspb-card-header">
-					<h2><?php esc_html_e( 'WordPress Environment', 'beplus-performance-booster' ); ?></h2>
+					<h2><?php esc_html_e( 'WordPress', 'beplus-performance-booster' ); ?></h2>
 				</div>
 				<div class="bepluspb-card-body bepluspb-status-table">
 					<?php
@@ -371,12 +380,36 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				</div>
 			</div>
 
-			<?php // ---- Panel 3: Cache Directory -------------------------------- ?>
-			<div class="bepluspb-card">
-				<div class="bepluspb-card-header">
-					<h2><?php esc_html_e( 'Cache Directory & Permissions', 'beplus-performance-booster' ); ?></h2>
-				</div>
-				<div class="bepluspb-card-body bepluspb-status-table">
+		</div>
+
+		<div class="bepluspb-card">
+			<div class="bepluspb-card-header">
+				<h2><?php esc_html_e( 'PHP Extensions', 'beplus-performance-booster' ); ?></h2>
+			</div>
+			<ul class="bepluspb-ext-grid">
+				<?php foreach ( $ext_checks as $ext ) : ?>
+				<li>
+					<span class="bepluspb-ext-name">
+						<strong><?php echo esc_html( $ext['label'] ); ?></strong>
+						<?php
+						$ext_type = $ext['loaded'] ? 'ok' : ( $ext['required'] ? 'error' : 'warn' );
+						echo $badge( $ext_type, $ext['loaded'] ? $t_ok : $t_missing ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $badge() escapes internally.
+						?>
+					</span>
+					<span class="description"><?php echo esc_html( $ext['note'] ); ?></span>
+				</li>
+				<?php endforeach; ?>
+			</ul>
+		</div>
+
+		<div class="bepluspb-card">
+			<div class="bepluspb-card-header">
+				<h2><?php esc_html_e( 'Technical details', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Useful when you ask for support.', 'beplus-performance-booster' ); ?></p>
+			</div>
+			<div class="bepluspb-card-body bepluspb-status-details">
+				<?php self::fold_open( __( 'Folders and permissions', 'beplus-performance-booster' ), $to_check( $folder_issues ) ); ?>
+				<div class="bepluspb-status-table">
 					<?php
 					$row( __( 'Cache Directory', 'beplus-performance-booster' ), $cache_dir );
 					$row( __( 'Directory Exists', 'beplus-performance-booster' ), $dir_exists ? $t_yes : __( 'No — will be created on first use', 'beplus-performance-booster' ), $badge( $dir_exists ? 'ok' : 'warn', $dir_exists ? $t_ok : $t_warning ) );
@@ -389,14 +422,54 @@ trait BEPLUSPB_Admin_Tabs_Status {
 					$row( __( 'Cache Size', 'beplus-performance-booster' ), $cache_size );
 					?>
 				</div>
-			</div>
+				<?php self::fold_close(); ?>
 
-			<?php // ---- Panel 4: Active Plugins --------------------------------- ?>
-			<div class="bepluspb-card">
-				<div class="bepluspb-card-header">
-					<h2><?php esc_html_e( 'Active Plugins', 'beplus-performance-booster' ); ?></h2>
+				<?php self::fold_open( __( 'Server', 'beplus-performance-booster' ), $to_check( is_ssl() ? 0 : 1 ) ); ?>
+				<div class="bepluspb-status-table">
+					<?php
+					$row( __( 'Server Software', 'beplus-performance-booster' ), $server_soft );
+					$row( __( 'Server OS', 'beplus-performance-booster' ), $server_os );
+					$row( __( 'Document Root', 'beplus-performance-booster' ), $doc_root );
+					$row( __( 'HTTPS', 'beplus-performance-booster' ), is_ssl() ? $t_yes : $t_no, $badge( is_ssl() ? 'ok' : 'warn', is_ssl() ? $t_ok : $t_warning ) );
+					$row( __( 'Home URL', 'beplus-performance-booster' ), home_url() );
+					$row( __( 'Site URL', 'beplus-performance-booster' ), site_url() );
+					$row( __( 'WordPress Root', 'beplus-performance-booster' ), ABSPATH );
+					$row( __( 'wp-content Directory', 'beplus-performance-booster' ), WP_CONTENT_DIR );
+					?>
 				</div>
-				<div class="bepluspb-card-body">
+				<?php self::fold_close(); ?>
+
+				<?php self::fold_open( __( 'This plugin', 'beplus-performance-booster' ), 'v' . BEPLUSPB_VERSION ); ?>
+				<div class="bepluspb-status-table">
+					<?php
+					$row( __( 'Plugin Version', 'beplus-performance-booster' ), BEPLUSPB_VERSION, $badge( 'info', $t_info ) );
+					$row( __( 'Plugin Directory', 'beplus-performance-booster' ), BEPLUSPB_PLUGIN_DIR );
+					$row( __( 'Cache URL', 'beplus-performance-booster' ), $cache_url );
+					$row( __( 'Options Key', 'beplus-performance-booster' ), BEPLUSPB_OPTIONS_KEY );
+					$row( BEPLUSPB_Recommendations::label( 'cache_enabled' ), '', $on_off( ! empty( $opts['cache_enabled'] ) ) );
+					$row( BEPLUSPB_Recommendations::label( 'minify_css_files' ), '', $on_off( ! empty( $opts['minify_css_files'] ) ) );
+					$row( BEPLUSPB_Recommendations::label( 'minify_js_files' ), '', $on_off( ! empty( $opts['minify_js_files'] ) ) );
+					$row( BEPLUSPB_Recommendations::label( 'lazy_load' ), '', $on_off( ! empty( $opts['lazy_load'] ) ) );
+					$row( BEPLUSPB_Recommendations::label( 'js_defer' ), '', $on_off( ! empty( $opts['js_defer'] ) ) );
+					$delay_mode_label = ! empty( $opts['js_delay'] )
+						? ( isset( $opts['js_delay_mode'] ) && 'advanced' === $opts['js_delay_mode'] ? __( 'Advanced', 'beplus-performance-booster' ) : __( 'Simple', 'beplus-performance-booster' ) )
+						: $t_off;
+					$row( BEPLUSPB_Recommendations::label( 'js_delay' ), '', $badge( ! empty( $opts['js_delay'] ) ? 'ok' : 'info', $delay_mode_label ) );
+					if ( ! empty( $opts['js_delay'] ) && isset( $opts['js_delay_mode'] ) && 'advanced' === $opts['js_delay_mode'] ) {
+						$rdelay = isset( $opts['js_delay_rdelay'] ) ? (int) $opts['js_delay_rdelay'] : 0;
+
+						$rdelay_label = 0 === $rdelay
+							? __( 'Only after the first interaction', 'beplus-performance-booster' )
+							/* translators: %d: millisecond delay value. */
+							: sprintf( __( '%d ms after the page has loaded', 'beplus-performance-booster' ), $rdelay );
+						$row( __( 'JS Release Delay', 'beplus-performance-booster' ), $rdelay_label );
+					}
+					?>
+				</div>
+				<?php self::fold_close(); ?>
+
+				<?php self::fold_open( __( 'Active plugins', 'beplus-performance-booster' ), $flagged_warn ? $to_check( $flagged_warn ) : (string) count( $active_plugins ) ); ?>
+				<div class="bepluspb-status-table">
 					<?php if ( empty( $active_plugins ) ) : ?>
 						<p class="description"><?php esc_html_e( 'No active plugins found.', 'beplus-performance-booster' ); ?></p>
 					<?php else : ?>
@@ -422,13 +495,6 @@ trait BEPLUSPB_Admin_Tabs_Status {
 						<?php endif; ?>
 
 						<?php if ( ! empty( $other_plugins ) ) : ?>
-						<details class="bepluspb-all-plugins">
-							<summary>
-								<?php
-								/* translators: %d: number of non-flagged active plugins. */
-								printf( esc_html__( 'Show all %d plugins', 'beplus-performance-booster' ), count( $other_plugins ) );
-								?>
-							</summary>
 							<div class="bepluspb-plugins-all">
 								<?php foreach ( $other_plugins as $slug => $data ) : ?>
 								<div class="bepluspb-plugin-row">
@@ -439,92 +505,14 @@ trait BEPLUSPB_Admin_Tabs_Status {
 								</div>
 								<?php endforeach; ?>
 							</div>
-						</details>
 						<?php endif; ?>
 
 					<?php endif; ?>
 				</div>
+				<?php self::fold_close(); ?>
+
 			</div>
-
-			<?php // ---- Panel 5: Server Environment ----------------------------- ?>
-			<div class="bepluspb-card">
-				<div class="bepluspb-card-header">
-					<h2><?php esc_html_e( 'Server Environment', 'beplus-performance-booster' ); ?></h2>
-				</div>
-				<div class="bepluspb-card-body bepluspb-status-table">
-					<?php
-					$row( __( 'Server Software', 'beplus-performance-booster' ), $server_soft );
-					$row( __( 'Server OS', 'beplus-performance-booster' ), $server_os );
-					$row( __( 'Document Root', 'beplus-performance-booster' ), $doc_root );
-					$row( __( 'HTTPS', 'beplus-performance-booster' ), is_ssl() ? $t_yes : $t_no, $badge( is_ssl() ? 'ok' : 'warn', is_ssl() ? $t_ok : $t_warning ) );
-					$row( __( 'Home URL', 'beplus-performance-booster' ), home_url() );
-					$row( __( 'Site URL', 'beplus-performance-booster' ), site_url() );
-					$row( __( 'WordPress Root', 'beplus-performance-booster' ), ABSPATH );
-					$row( __( 'wp-content Directory', 'beplus-performance-booster' ), WP_CONTENT_DIR );
-					$row( __( 'Max Input Vars', 'beplus-performance-booster' ), (string) $max_input_vars );
-					$row( __( 'cURL', 'beplus-performance-booster' ), $has_curl ? $t_enabled : $t_disabled, $badge( $has_curl ? 'ok' : 'warn', $has_curl ? $t_ok : $t_missing ) );
-					$row( __( 'OpenSSL', 'beplus-performance-booster' ), $openssl_ver );
-					?>
-				</div>
-			</div>
-
-			<?php // ---- Panel 6: Beplus Performance Booster Settings --------------------- ?>
-			<div class="bepluspb-card">
-				<div class="bepluspb-card-header">
-					<h2><?php esc_html_e( 'Beplus Performance Booster Settings', 'beplus-performance-booster' ); ?></h2>
-				</div>
-				<div class="bepluspb-card-body bepluspb-status-table">
-					<?php
-					$row( __( 'Plugin Version', 'beplus-performance-booster' ), BEPLUSPB_VERSION, $badge( 'info', $t_info ) );
-					$row( __( 'Plugin Directory', 'beplus-performance-booster' ), BEPLUSPB_PLUGIN_DIR );
-					$row( __( 'Cache Directory', 'beplus-performance-booster' ), BEPLUSPB_CACHE_DIR );
-					$row( __( 'Cache URL', 'beplus-performance-booster' ), $cache_url );
-					$row( __( 'Options Key', 'beplus-performance-booster' ), BEPLUSPB_OPTIONS_KEY );
-					$row( BEPLUSPB_Recommendations::label( 'cache_enabled' ), ! empty( $opts['cache_enabled'] ) ? $t_on : $t_off, $on_off( ! empty( $opts['cache_enabled'] ) ) );
-					$row( BEPLUSPB_Recommendations::label( 'minify_css_files' ), ! empty( $opts['minify_css_files'] ) ? $t_on : $t_off, $on_off( ! empty( $opts['minify_css_files'] ) ) );
-					$row( BEPLUSPB_Recommendations::label( 'minify_js_files' ), ! empty( $opts['minify_js_files'] ) ? $t_on : $t_off, $on_off( ! empty( $opts['minify_js_files'] ) ) );
-					$row( BEPLUSPB_Recommendations::label( 'lazy_load' ), ! empty( $opts['lazy_load'] ) ? $t_on : $t_off, $on_off( ! empty( $opts['lazy_load'] ) ) );
-					$row( BEPLUSPB_Recommendations::label( 'js_defer' ), ! empty( $opts['js_defer'] ) ? $t_on : $t_off, $on_off( ! empty( $opts['js_defer'] ) ) );
-					$delay_mode_label = ! empty( $opts['js_delay'] )
-						? ( isset( $opts['js_delay_mode'] ) && 'advanced' === $opts['js_delay_mode'] ? __( 'Advanced', 'beplus-performance-booster' ) : __( 'Simple', 'beplus-performance-booster' ) )
-						: $t_off;
-					$row( BEPLUSPB_Recommendations::label( 'js_delay' ), $delay_mode_label, $badge( ! empty( $opts['js_delay'] ) ? 'ok' : 'error', ! empty( $opts['js_delay'] ) ? $t_on : $t_off ) );
-					if ( ! empty( $opts['js_delay'] ) && isset( $opts['js_delay_mode'] ) && 'advanced' === $opts['js_delay_mode'] ) {
-						$rdelay = isset( $opts['js_delay_rdelay'] ) ? (int) $opts['js_delay_rdelay'] : 0;
-
-						$rdelay_label = 0 === $rdelay
-							? __( 'Only after the first interaction', 'beplus-performance-booster' )
-							/* translators: %d: millisecond delay value. */
-							: sprintf( __( '%d ms after the page has loaded', 'beplus-performance-booster' ), $rdelay );
-						$row( __( 'JS Release Delay', 'beplus-performance-booster' ), $rdelay_label );
-					}
-					?>
-				</div>
-			</div>
-
-			<?php // ---- Panel: PHP Extensions ------------------------------------- ?>
-			<div class="bepluspb-card">
-				<div class="bepluspb-card-header">
-					<h2><?php esc_html_e( 'PHP Extensions', 'beplus-performance-booster' ); ?></h2>
-				</div>
-				<div class="bepluspb-card-body bepluspb-status-table">
-					<?php
-					foreach ( $ext_checks as $ext ) {
-						$loaded = $ext['loaded'];
-						if ( $loaded ) {
-							$status_badge = $badge( 'ok', $t_ok );
-						} elseif ( $ext['required'] ) {
-							$status_badge = $badge( 'error', $t_error );
-						} else {
-							$status_badge = $badge( 'warn', $t_missing );
-						}
-						$row( esc_html( $ext['label'] ), esc_html( $ext['note'] ), $status_badge );
-					}
-					?>
-				</div>
-			</div>
-
-		</div><!-- .bepluspb-status-grid -->
+		</div>
 		<?php
 	}
 

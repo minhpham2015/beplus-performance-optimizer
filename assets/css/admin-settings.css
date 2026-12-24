@@ -341,14 +341,19 @@
 .bepluspb-rec-item + .bepluspb-rec-item { border-top: 1px solid var( --bpb-line ); }
 .bepluspb-rec-text { flex: 1; min-width: 0; }
 .bepluspb-rec-text p { margin: 2px 0 6px; color: var( --bpb-muted ); }
-.bepluspb-status-grid { display: grid; grid-template-columns: repeat( 2, minmax( 0, 1fr ) ); gap: 0 20px; align-items: start; }
+.bepluspb-status-grid { display: grid; grid-template-columns: repeat( 2, minmax( 0, 1fr ) ); gap: 0 20px; }
+.bepluspb-ext-grid { display: grid; grid-template-columns: repeat( 3, minmax( 0, 1fr ) ); gap: 20px 24px; margin: 0; padding: 20px 24px; border-top: 1px solid var( --bpb-line ); list-style: none; }
+.bepluspb-ext-grid li { margin: 0; }
+.bepluspb-ext-name { display: flex; align-items: center; gap: 8px; }
+.bepluspb-settings-wrap .bepluspb-ext-grid .description { font-size: 13px; }
+.bepluspb-status-details .bepluspb-fold + .bepluspb-fold { border-top: 1px solid var( --bpb-line ); }
+.bepluspb-status-details .bepluspb-status-table { padding: 0 0 12px; padding-inline-start: 18px; }
 .bepluspb-status-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; }
 .bepluspb-status-row + .bepluspb-status-row { border-top: 1px solid var( --bpb-line ); }
 .bepluspb-status-label { flex: none; max-width: 50%; color: var( --bpb-muted ); }
 .bepluspb-status-value { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; text-align: end; overflow-wrap: anywhere; }
 .bepluspb-plugin-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; padding: 6px 0; }
 .bepluspb-plugin-ver { color: var( --bpb-muted ); font-size: 12px; }
-.bepluspb-all-plugins summary { padding: 6px 0; cursor: pointer; }
 .bepluspb-info-strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; color: var( --bpb-muted ); font-size: 13px; }
 .bepluspb-info-strip-links { display: flex; gap: 8px; }
 
@@ -377,7 +382,10 @@
 	.bepluspb-card-body { padding: 0 16px; }
 	.bepluspb-hero { padding: 20px 16px; }
 	.bepluspb-steps { padding: 0 16px 16px; }
+	.bepluspb-ext-grid { padding: 16px; }
+
 	.bepluspb-status-grid,
+	.bepluspb-ext-grid,
 	.bepluspb-pro-row { grid-template-columns: minmax( 0, 1fr ); }
 
 	.bepluspb-settings-wrap table.widefat:not( .bepluspb-rec-table ) { display: block; overflow-x: auto; }
