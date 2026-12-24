@@ -145,25 +145,20 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 
 			<!-- Recommended Settings v2 -->
 			<?php
-			$detected          = BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() );
-			$requested_profile = isset( $_GET['bepluspb_profile'] ) ? sanitize_key( wp_unslash( $_GET['bepluspb_profile'] ) ) : $detected['profile']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display override.
-			$profile           = BEPLUSPB_Recommendations::sanitize_profile( $requested_profile );
-			$level             = BEPLUSPB_Recommendations::sanitize_level( isset( $_GET['bepluspb_level'] ) ? sanitize_key( wp_unslash( $_GET['bepluspb_level'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display override.
-			$level_labels      = BEPLUSPB_Recommendations::level_labels();
-			$plan              = BEPLUSPB_Recommendations::plan_for( $profile, get_bloginfo( 'version' ), $detected['builders'], $level );
-			$diff              = BEPLUSPB_Recommendations::diff( (array) get_option( BEPLUSPB_OPTIONS_KEY, array() ), $plan );
-			$profile_labels    = array(
+			// The plan is always the one that fits this site; there is nothing to choose.
+			$detected       = BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() );
+			$diff           = BEPLUSPB_Recommendations::diff( (array) get_option( BEPLUSPB_OPTIONS_KEY, array() ), $detected['plan'] );
+			$profile_labels = array(
 				'blog_business'  => __( 'Blog / Business', 'beplus-performance-booster' ),
 				'woocommerce'    => __( 'WooCommerce', 'beplus-performance-booster' ),
 				'membership_lms' => __( 'Membership / LMS', 'beplus-performance-booster' ),
 				'high_traffic'   => __( 'High-traffic / Advanced', 'beplus-performance-booster' ),
 			);
-			$snapshot          = get_option( BEPLUSPB_Recommendations::SNAPSHOT_OPTION, array() );
+			$snapshot       = get_option( BEPLUSPB_Recommendations::SNAPSHOT_OPTION, array() );
 			?>
 			<section class="bepluspb-card bepluspb-recommendations" aria-labelledby="bepluspb-rec-title">
-				<div class="bepluspb-card-header"><h2 id="bepluspb-rec-title"><?php esc_html_e( 'Recommended Settings', 'beplus-performance-booster' ); ?></h2><p><?php esc_html_e( 'A local-only plan based on this site. No telemetry or external AI is used.', 'beplus-performance-booster' ); ?></p></div>
+				<div class="bepluspb-card-header"><h2 id="bepluspb-rec-title"><?php esc_html_e( 'Recommended Settings', 'beplus-performance-booster' ); ?></h2><p><?php esc_html_e( 'Chosen for this site from what is installed on it. Nothing is sent anywhere.', 'beplus-performance-booster' ); ?></p></div>
 				<div class="bepluspb-card-body">
-					<div class="bepluspb-recommendation-grid">
 						<div class="bepluspb-recommendation-summary"><span class="bepluspb-status-badge active"><?php echo esc_html( $profile_labels[ $detected['profile'] ] ); ?></span><h3><?php esc_html_e( 'Detected signals', 'beplus-performance-booster' ); ?></h3><p><strong><?php esc_html_e( 'Confidence:', 'beplus-performance-booster' ); ?></strong> <?php echo esc_html( ucfirst( $detected['confidence'] ) ); ?></p><ul>
 						<?php
 						foreach ( $detected['reasons'] as $reason ) :
@@ -176,16 +171,6 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 							<p class="description"><strong><?php echo esc_html( $builder_overlays[ $builder ]['label'] ); ?>:</strong> <?php echo esc_html( $builder_overlays[ $builder ]['reason'] ); ?></p>
 						<?php endforeach; ?>
 						</div>
-						<form method="get" class="bepluspb-profile-form"><input type="hidden" name="page" value="beplus-performance-booster"><label for="bepluspb-recommendation-profile"><strong><?php esc_html_e( 'Plan override', 'beplus-performance-booster' ); ?></strong></label><select id="bepluspb-recommendation-profile" name="bepluspb_profile">
-						<?php
-						foreach ( $profile_labels as $value => $label ) :
-							?>
-							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $profile, $value ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select><label for="bepluspb-recommendation-level"><strong><?php esc_html_e( 'Level', 'beplus-performance-booster' ); ?></strong></label><select id="bepluspb-recommendation-level" name="bepluspb_level">
-						<?php
-						foreach ( $level_labels as $value => $info ) :
-							?>
-							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $level, $value ); ?>><?php echo esc_html( $info['label'] ); ?></option><?php endforeach; ?></select><button class="button" type="submit"><?php esc_html_e( 'Preview plan', 'beplus-performance-booster' ); ?></button><p class="description"><?php echo esc_html( $level_labels[ $level ]['desc'] ); ?></p></form>
-					</div>
 					<div class="bepluspb-recommendation-preview"><h3><?php esc_html_e( 'Exact changes before save', 'beplus-performance-booster' ); ?></h3>
 					<?php
 					if ( $diff ) :
@@ -193,7 +178,7 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 						<?php if ( empty( $opts['cache_enabled'] ) ) : ?>
 						<p class="bepluspb-warn"><?php esc_html_e( 'The "All optimizations" switch is off, so none of these changes has an effect yet.', 'beplus-performance-booster' ); ?></p>
 						<?php endif; ?>
-						<p class="description"><?php esc_html_e( 'Use the switch on a row to apply just that change at once, or "Apply Recommended" to apply them all. Only the settings this plan and level want changed are listed.', 'beplus-performance-booster' ); ?> <span class="bepluspb-rec-js-note"><?php esc_html_e( 'The switches stay greyed out until the page script has loaded; if they never become usable, hard-reload the page (Ctrl+F5) or clear your cache plugin/CDN.', 'beplus-performance-booster' ); ?></span></p>
+						<p class="description"><?php esc_html_e( 'Use the switch on a row to apply just that change at once, or "Apply Recommended" to apply them all. Only the settings that differ from the recommendation are listed.', 'beplus-performance-booster' ); ?> <span class="bepluspb-rec-js-note"><?php esc_html_e( 'The switches stay greyed out until the page script has loaded; if they never become usable, hard-reload the page (Ctrl+F5) or clear your cache plugin/CDN.', 'beplus-performance-booster' ); ?></span></p>
 						<table class="widefat striped bepluspb-rec-table"><thead><tr><th><?php esc_html_e( 'Setting', 'beplus-performance-booster' ); ?></th><th><?php esc_html_e( 'Current', 'beplus-performance-booster' ); ?></th><th><?php esc_html_e( 'Recommended', 'beplus-performance-booster' ); ?></th><th><?php esc_html_e( 'Switch', 'beplus-performance-booster' ); ?></th></tr></thead><tbody>
 						<?php
 						$toggle_keys  = BEPLUSPB_Recommendations::toggleable();
@@ -225,12 +210,12 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 						<?php
 else :
 	?>
-	<p><?php esc_html_e( 'This plan is already applied.', 'beplus-performance-booster' ); ?></p><?php endif; ?></div>
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="bepluspb-recommendation-actions"><input type="hidden" name="action" value="bepluspb_recommendation_action"><input type="hidden" name="profile" value="<?php echo esc_attr( $profile ); ?>"><input type="hidden" name="level" value="<?php echo esc_attr( $level ); ?>"><?php wp_nonce_field( 'bepluspb_recommendation_action' ); ?><button class="button button-primary" name="operation" value="apply" data-recommendation-confirm="<?php esc_attr_e( 'Apply exactly the previewed changes?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Apply Recommended', 'beplus-performance-booster' ); ?></button><button class="button" name="operation" value="disable" data-recommendation-confirm="<?php esc_attr_e( 'Turn off only features managed by this plan?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Disable Recommended', 'beplus-performance-booster' ); ?></button>
+	<p><?php esc_html_e( 'This site already uses the recommended settings.', 'beplus-performance-booster' ); ?></p><?php endif; ?></div>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="bepluspb-recommendation-actions"><input type="hidden" name="action" value="bepluspb_recommendation_action"><?php wp_nonce_field( 'bepluspb_recommendation_action' ); ?><button class="button button-primary" name="operation" value="apply" data-recommendation-confirm="<?php esc_attr_e( 'Apply exactly the previewed changes?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Apply Recommended', 'beplus-performance-booster' ); ?></button><button class="button" name="operation" value="disable" data-recommendation-confirm="<?php esc_attr_e( 'Turn off the recommended features?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Disable Recommended', 'beplus-performance-booster' ); ?></button>
 					<?php
 					if ( is_array( $snapshot ) && empty( $snapshot['used'] ) ) :
 						?>
-						<button class="button" name="operation" value="restore" data-recommendation-confirm="<?php esc_attr_e( 'Restore the previous managed settings?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Restore Previous Settings', 'beplus-performance-booster' ); ?></button><?php endif; ?><p class="description"><?php esc_html_e( 'Disable Recommended does not deactivate the plugin. It only turns off boolean features managed by the selected plan; credentials, endpoints, exclusions and manual fields stay unchanged.', 'beplus-performance-booster' ); ?></p></form>
+						<button class="button" name="operation" value="restore" data-recommendation-confirm="<?php esc_attr_e( 'Restore the previous managed settings?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Restore Previous Settings', 'beplus-performance-booster' ); ?></button><?php endif; ?><p class="description"><?php esc_html_e( 'Disable Recommended does not deactivate the plugin. It only turns off boolean features recommended for this site; credentials, endpoints, exclusions and manual fields stay unchanged.', 'beplus-performance-booster' ); ?></p></form>
 				</div>
 			</section>
 

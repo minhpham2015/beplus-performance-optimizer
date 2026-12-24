@@ -82,10 +82,12 @@ $restored = $R::restore( $applied, $snap );
 t_ok( 0 === $restored['js_delay'] && 0 === $restored['css_non_blocking'] && 0 === $restored['lazy_load'] && 'secret' === $restored['cloudflare_api_token'], 'restore brings back the values from before the Strong plan' );
 t_ok( array() === $R::restore( array(), array_merge( $snap, array( 'used' => true ) ), true ), 'a snapshot can be restored once' );
 
-// Admin wiring: the level is read from the request, sanitised, and shared by preview and apply.
+// Admin wiring: preview and apply both use the detected plan; nothing about the plan comes from the request.
 $src = bepluspb_admin_source();
-foreach ( array( 'sanitize_level( isset( $_POST[\'level\'] )', "plan_for( \$profile, get_bloginfo( 'version' ), BEPLUSPB_Recommendations::detect_builders( BEPLUSPB_Recommendations::local_signals() ), \$level )", 'snapshot( $saved, $profile, get_current_user_id(), time(), $level )', 'name="bepluspb_level"', 'name="level"', "plan_for( \$profile, get_bloginfo( 'version' ), \$detected['builders'], \$level )" ) as $needle ) {
-	t_ok( false !== strpos( $src, $needle ), "admin source contains: $needle" );
+t_ok( 2 === substr_count( $src, 'BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() )' ), 'preview and apply detect the plan the same way' );
+t_ok( false !== strpos( $src, "snapshot( \$saved, \$detected['profile'], get_current_user_id(), time() )" ), 'the snapshot stores the detected profile' );
+foreach ( array( 'bepluspb_profile', 'bepluspb_level', "_POST['profile']", "_POST['level']", 'name="profile"', 'name="level"' ) as $needle ) {
+	t_ok( false === strpos( $src, $needle ), "the admin offers no plan or level choice: $needle" );
 }
 
 echo "OK ($n assertions)\n";

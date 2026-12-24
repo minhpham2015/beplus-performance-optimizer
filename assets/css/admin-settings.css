@@ -274,11 +274,9 @@
 .bepluspb-attention + .bepluspb-attention { padding-top: 12px; border-top: 1px solid var( --bpb-line ); }
 
 /* ---- Recommended settings ---- */
-.bepluspb-recommendation-grid { display: grid; grid-template-columns: minmax( 0, 1fr ) minmax( 240px, .6fr ); gap: 24px; align-items: start; }
-.bepluspb-recommendation-grid h3,
+.bepluspb-recommendation-summary h3,
 .bepluspb-recommendation-preview h3 { margin: 12px 0 4px; font-size: 15px; }
 .bepluspb-recommendation-summary ul { margin: 6px 0; padding-inline-start: 18px; list-style: disc; color: var( --bpb-muted ); }
-.bepluspb-profile-form { display: grid; gap: 8px; padding: 16px; border-radius: 8px; background: var( --bpb-page ); }
 .bepluspb-recommendation-preview { margin-top: 18px; }
 .bepluspb-recommendation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
 .bepluspb-recommendation-actions .description { flex-basis: 100%; margin: 0; }
@@ -372,7 +370,6 @@
 	.bepluspb-card-body { padding: 0 16px; }
 	.bepluspb-hero { padding: 20px 16px; }
 	.bepluspb-steps { padding: 0 16px 16px; }
-	.bepluspb-recommendation-grid,
 	.bepluspb-status-grid,
 	.bepluspb-pro-row { grid-template-columns: minmax( 0, 1fr ); }
 

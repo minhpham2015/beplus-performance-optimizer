@@ -138,10 +138,7 @@ trait BEPLUSPB_Admin_Actions {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to perform this action.', 'beplus-performance-booster' ) ); }
 		check_admin_referer( 'bepluspb_recommendation_action' );
-		$operation      = isset( $_POST['operation'] ) ? sanitize_key( wp_unslash( $_POST['operation'] ) ) : '';
-		$posted_profile = isset( $_POST['profile'] ) ? sanitize_key( wp_unslash( $_POST['profile'] ) ) : '';
-		$profile        = BEPLUSPB_Recommendations::sanitize_profile( $posted_profile );
-		$level          = BEPLUSPB_Recommendations::sanitize_level( isset( $_POST['level'] ) ? sanitize_key( wp_unslash( $_POST['level'] ) ) : '' );
+		$operation = isset( $_POST['operation'] ) ? sanitize_key( wp_unslash( $_POST['operation'] ) ) : '';
 		if ( ! in_array( $operation, array( 'apply', 'disable', 'restore' ), true ) ) {
 			wp_die( esc_html__( 'Invalid recommendation action.', 'beplus-performance-booster' ) ); }
 		$saved = get_option( BEPLUSPB_OPTIONS_KEY, array() );
@@ -156,9 +153,10 @@ trait BEPLUSPB_Admin_Actions {
 			$snapshot['restored_by'] = get_current_user_id();
 			update_option( BEPLUSPB_Recommendations::SNAPSHOT_OPTION, $snapshot, false );
 		} else {
-			// Builder overrides are detected here again, never taken from the request.
-			$plan = BEPLUSPB_Recommendations::plan_for( $profile, get_bloginfo( 'version' ), BEPLUSPB_Recommendations::detect_builders( BEPLUSPB_Recommendations::local_signals() ), $level );
-			update_option( BEPLUSPB_Recommendations::SNAPSHOT_OPTION, BEPLUSPB_Recommendations::snapshot( $saved, $profile, get_current_user_id(), time(), $level ), false );
+			// The plan is detected here again, never taken from the request.
+			$detected = BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() );
+			$plan     = $detected['plan'];
+			update_option( BEPLUSPB_Recommendations::SNAPSHOT_OPTION, BEPLUSPB_Recommendations::snapshot( $saved, $detected['profile'], get_current_user_id(), time() ), false );
 			$next = 'apply' === $operation ? BEPLUSPB_Recommendations::apply_plan( $saved, $plan ) : BEPLUSPB_Recommendations::disable_plan( $saved, $plan );
 		}
 		bepluspb_save_options_row( $next );
@@ -171,8 +169,6 @@ trait BEPLUSPB_Admin_Actions {
 			add_query_arg(
 				array(
 					'page'                         => 'beplus-performance-booster',
-					'bepluspb_profile'             => $profile,
-					'bepluspb_level'               => $level,
 					'bepluspb_recommendation_done' => $operation,
 				),
 				admin_url( 'options-general.php' )
