@@ -17,7 +17,7 @@ $checks = array(
 	'legacy destructive action absent'  => strpos( $admin, 'admin_post_bepluspb_clear_cache' ) === false,
 	'POST method enforced'              => strpos( $admin, "'POST' !== ( isset( \$_SERVER['REQUEST_METHOD'] )" ) !== false,
 	'Purge ALL label'                   => strpos( $admin, 'Purge ALL Cache' ) !== false,
-	'truthful exclusions'               => strpos( $admin, 'Does not purge persistent Object Cache, WordPress transients, or third-party/server page caches.' ) !== false,
+	'truthful exclusions'               => strpos( $admin, 'It does not touch the object cache, WordPress transients or caches of your host.' ) !== false,
 	'admin bar uses safe POST control'  => strpos( $admin, 'bepluspb-ab-purge-form' ) !== false && strpos( substr( $admin, strpos( $admin, 'function build_adminbar_panel' ), strpos( $admin, '// Quick-enable action handler' ) - strpos( $admin, 'function build_adminbar_panel' ) ), 'render_object_cache_purge_control' ) !== false,
 	'disk structured result'            => strpos( $minify, "'matched'" ) !== false && strpos( $minify, "'failed'" ) !== false,
 	'integration hook'                  => strpos( $admin, "do_action( 'bepluspb_after_local_cache_purge'" ) !== false,

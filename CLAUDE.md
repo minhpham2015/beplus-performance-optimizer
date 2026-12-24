@@ -30,7 +30,15 @@ checking whether it would break the SVN slug binding).
   source must use `bepluspb_admin_source()` (`tests/helpers/admin-source.php`),
   and `tests/test-admin-class-split.php` guards the method inventory — update
   `tests/helpers/admin-methods.txt` when you add/remove a method.
-- Add-on extension points (1.3.9): filter `bepluspb_admin_tabs` and action `bepluspb_admin_tab_panel`. The separate
+- Settings page frame: `includes/admin/trait-bepluspb-admin-shell.php` (header, grouped menu, page titles, collapsed
+  sections, the informational "Beplus Pro" page). One menu entry = one panel `#bepluspb-tab-{id}`; panels of built-in
+  settings share ONE form (`#bepluspb-settings-form`), so every option must have its field in it exactly once
+  (`tests/test-admin-pages.php`). Old ids (`cache_files`, `advanced`) stay as aliases in `admin.js`. A switch that saves
+  by itself (AJAX) must also update the form through `storeInForm()`, or a later save reverts it. Styles:
+  `assets/css/admin-settings.css` (settings page only, colours as `--bpb-*`); `assets/css/admin.css` is loaded on every
+  admin page and holds only the admin bar and meta box.
+- Add-on extension points (1.3.9): filter `bepluspb_admin_tabs` and action `bepluspb_admin_tab_panel`.
+  Filter `bepluspb_admin_tab_meta` places an added page in the menu (group, icon, badge, intro, or `attach` to a page). The separate
   Pro plugin (repo `beplus-performance-optimizer-pro`) depends on them: don't rename or remove them. It keeps its
   settings in its own option, never inside `bepluspb_settings`.
 - `includes/class-bepluspb-htaccess.php` — writes browser-cache/gzip/brotli
@@ -381,7 +389,7 @@ No PHPUnit suite yet. Minimum bar:
 php -l includes/class-bepluspb-whatever.php
 
 # 2. Docker WordPress + MySQL, mount the plugin, activate, click through
-#    all 8 settings tabs checking for Fatal error / Warning / Notice.
+#    every settings page checking for Fatal error / Warning / Notice.
 # 3. If you touched Object Cache: after saving settings, curl the config
 #    file directly — it MUST return 403, not 200:
 curl -s http://your-test-site/wp-content/.bepluspb_oc.php   # body must be empty or 403/404 — never JSON/password

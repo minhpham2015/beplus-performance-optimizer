@@ -73,10 +73,10 @@ t_ok( false === BEPLUSPB_Page_Cache::$stats_requested, 'the cache directory is n
 
 // ---- Switched on, but the master toggle is off --------------------------------------------------
 $html = render( healthy( array( 'enabled' => false, 'mode' => 'off' ) ), false, array( 'page_cache_enabled' => 1, 'cache_enabled' => 0 ) );
-t_ok( false !== strpos( $html, 'master Cache toggle on the Dashboard is off' ), 'ticked Page Cache with the master toggle off explains why nothing happens' );
+t_ok( false !== strpos( $html, '&quot;All optimizations&quot; switch on the Overview is off' ), 'ticked Page Cache with the master toggle off explains why nothing happens' );
 t_ok( false === strpos( $html, 'Off.' ) && false === strpos( $html, ' cached pages (' ), '... without a status line' );
 $html = render( healthy( array( 'enabled' => false, 'mode' => 'off' ) ), false, array( 'page_cache_enabled' => 0, 'cache_enabled' => 0 ) );
-t_ok( false === strpos( $html, 'master Cache toggle on the Dashboard is off' ), 'unticked: no master-toggle warning' );
+t_ok( false === strpos( $html, '&quot;All optimizations&quot; switch on the Overview is off' ), 'unticked: no master-toggle warning' );
 
 // ---- On and healthy: one status line directly under the checkbox ----------------------------------
 $html = render( healthy(), true );

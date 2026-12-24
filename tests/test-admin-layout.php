@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings page layout: tab labels, narrow-screen hooks, jump buttons.
+ * Settings page layout: tab labels, narrow-screen hooks, the save bar.
  *
  * @package Performance_Optimizer_BePlus
  */
@@ -12,7 +12,7 @@ require __DIR__ . '/helpers/admin-source.php';
 $root   = dirname( __DIR__ );
 $admin  = bepluspb_admin_source();
 $js     = file_get_contents( $root . '/assets/js/admin.js' );
-$css    = file_get_contents( $root . '/assets/css/admin.css' );
+$css    = file_get_contents( $root . '/assets/css/admin-settings.css' );
 $failed = 0;
 
 $check = function ( $ok, $what ) use ( &$failed ) {
@@ -25,7 +25,11 @@ $check( ! empty( $tabs[1] ) && ! preg_match( '/[^\x00-\x7F]/', $tabs[1] ), 'tab 
 $check( 3 === preg_match_all( '/<td[^>]*data-label=/', $admin ), 'the three value cells of a recommendation carry their column name' );
 $check( false !== strpos( $css, 'content: attr( data-label )' ), 'the column names are shown on phones' );
 $check( false !== strpos( $css, 'scroll-margin-top: 2000px' ), 'a tab link does not scroll the header away' );
-$check( false !== strpos( $js, 'jump.textContent = title.textContent' ), 'jump buttons are built from text, never HTML' );
-$check( false !== strpos( $admin, "'onThisPage'" ), 'the jump buttons have a translated label' );
+$check( false === strpos( $js, 'innerHTML' ), 'the script never writes HTML' );
+$check( 1 === preg_match( '/id="bepluspb-save-bar"[^>]*hidden/', $admin ) && false !== strpos( $admin, 'type="submit" form="bepluspb-settings-form"' ), 'the Save bar starts hidden and submits the settings form' );
+$check( 1 === substr_count( $admin, 'id="bepluspb-settings-form"' ), 'one settings form' );
+$check( false !== strpos( $admin, "'oneChange'" ) && false !== strpos( $admin, "'manyChanges'" ), 'the number of changes is translated' );
+$check( false !== strpos( $js, 'beforeunload' ), 'leaving with unsaved changes warns' );
+$check( false === strpos( file_get_contents( $root . '/assets/css/admin.css' ), 'bepluspb-settings-wrap' ), 'the stylesheet every admin page loads has no settings page rules' );
 
 exit( $failed ? 1 : 0 );

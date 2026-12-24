@@ -117,8 +117,19 @@ trait BEPLUSPB_Admin_Actions {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to do this.', 'beplus-performance-booster' ) );
 		}
-		update_user_meta( get_current_user_id(), 'bepluspb_hide_pro_tab', 1 );
-		wp_safe_redirect( admin_url( 'options-general.php?page=beplus-performance-booster' ) );
+		$what = isset( $_POST['what'] ) ? sanitize_key( wp_unslash( $_POST['what'] ) ) : 'page';
+		$back = '#bepluspb-tab-dashboard';
+		if ( 'undo' === $what ) {
+			delete_user_meta( get_current_user_id(), 'bepluspb_hide_pro_tab' );
+			$back = '#bepluspb-tab-ai_optimizer';
+		} elseif ( 'tip' === $what ) {
+			update_user_meta( get_current_user_id(), 'bepluspb_hide_pro_tip', 1 );
+			$back = '#bepluspb-tab-images';
+		} else {
+			update_user_meta( get_current_user_id(), 'bepluspb_hide_pro_tab', 1 );
+			$back = '&bepluspb_pro_hidden=1' . $back;
+		}
+		wp_safe_redirect( admin_url( 'options-general.php?page=beplus-performance-booster' . $back ) );
 		exit;
 	}
 
@@ -264,6 +275,29 @@ trait BEPLUSPB_Admin_Actions {
 		bepluspb_flush_options_cache();
 
 		wp_send_json_success( array( 'cache_enabled' => $enabled ) );
+	}
+
+	/**
+	 * Handle wp_ajax_bepluspb_toggle_safe_mode: the "Safe testing" switch in the header.
+	 *
+	 * Changes only safe_mode_admins_only in the raw saved row, like handle_ajax_toggle_cache().
+	 */
+	public static function handle_ajax_toggle_safe_mode() {
+		check_ajax_referer( 'bepluspb_toggle_safe_mode', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
+		}
+
+		$enabled = isset( $_POST['enabled'] ) && absint( wp_unslash( $_POST['enabled'] ) ) ? 1 : 0;
+		$saved   = get_option( BEPLUSPB_OPTIONS_KEY, array() );
+		$saved   = is_array( $saved ) ? $saved : array();
+
+		$saved['safe_mode_admins_only'] = $enabled;
+		bepluspb_save_options_row( $saved );
+		bepluspb_flush_options_cache();
+
+		wp_send_json_success( array( 'safe_mode_admins_only' => $enabled ) );
 	}
 
 	// =========================================================================

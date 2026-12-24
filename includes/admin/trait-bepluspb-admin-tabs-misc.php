@@ -16,34 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 trait BEPLUSPB_Admin_Tabs_Misc {
 
 	/**
-	 * Render the "MCP (Pro)" tab: a short, dismissible description of the separate Pro add-on.
-	 *
-	 * Information only (WordPress.org: no locked or license-gated code in the free plugin).
-	 */
-	private static function render_section_ai_optimizer() {
-		?>
-		<div class="bepluspb-card bepluspb-ai-card">
-			<div class="bepluspb-card-body bepluspb-ai-body">
-
-				<div class="bepluspb-ai-icon" aria-hidden="true">🤖</div>
-
-				<h2 class="bepluspb-ai-title"><?php esc_html_e( 'MCP (Pro)', 'beplus-performance-booster' ); ?></h2>
-				<p class="bepluspb-ai-subtitle"><?php esc_html_e( 'A separate Pro add-on is in development. It plans to let AI clients connect to your site through the Model Context Protocol, and to add automation tools.', 'beplus-performance-booster' ); ?></p>
-				<p><?php esc_html_e( 'Every feature of this free plugin stays free. You do not need the add-on to use them.', 'beplus-performance-booster' ); ?></p>
-
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-					<input type="hidden" name="action" value="bepluspb_dismiss_pro_tab">
-					<?php wp_nonce_field( 'bepluspb_dismiss_pro_tab' ); ?>
-					<button type="submit" class="button"><?php esc_html_e( 'Hide this tab', 'beplus-performance-booster' ); ?></button>
-				</form>
-
-			</div>
-		</div>
-		<?php
-	}
-
-	/**
-	 * Render the "Cache Exclusions" tab — page exclusions, user exclusions, browser cache.
+	 * Render the Preloading page (Predictive Navigation).
 	 *
 	 * @param array $opts Current option values.
 	 */
@@ -72,30 +45,22 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 			),
 		);
 		?>
-		<div class="bepluspb-predictive-hero <?php echo $enabled ? 'is-enabled' : 'is-disabled'; ?>">
-			<div class="bepluspb-predictive-hero-icon" aria-hidden="true"><span class="dashicons dashicons-controls-forward"></span></div>
-			<div class="bepluspb-predictive-hero-copy">
-				<div class="bepluspb-predictive-title-row">
-					<h2><?php esc_html_e( 'Predictive Navigation', 'beplus-performance-booster' ); ?></h2>
-					<span id="bepluspb-predictive-status" class="bepluspb-predictive-status" role="status">
-						<?php echo $enabled ? esc_html__( 'Enabled', 'beplus-performance-booster' ) : esc_html__( 'Disabled', 'beplus-performance-booster' ); ?>
-					</span>
-				</div>
+		<div class="bepluspb-card">
+			<div class="bepluspb-card-header">
+				<h2><?php esc_html_e( 'The next page', 'beplus-performance-booster' ); ?></h2>
 				<p><?php esc_html_e( 'Make likely next pages feel instant with WordPress Core speculation rules. Your site stays in control: no external service, telemetry, polyfill, or duplicate script.', 'beplus-performance-booster' ); ?></p>
 			</div>
-		</div>
-
-		<div class="bepluspb-card bepluspb-predictive-enable-card">
 			<div class="bepluspb-card-body">
-				<div class="bepluspb-predictive-enable-row">
-					<div>
-						<label for="bepluspb-predictive-enabled" class="bepluspb-predictive-enable-label"><?php esc_html_e( 'Enable Predictive Navigation', 'beplus-performance-booster' ); ?></label>
-						<p id="bepluspb-predictive-toggle-help"><?php esc_html_e( 'Improves perceived navigation speed for eligible public visitors. Disabled by default.', 'beplus-performance-booster' ); ?></p>
+				<div class="bepluspb-form-row">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb-predictive-enabled"><?php esc_html_e( 'Enable Predictive Navigation', 'beplus-performance-booster' ); ?></label>
 					</div>
-					<label class="bepluspb-predictive-switch">
-						<input type="checkbox" id="bepluspb-predictive-enabled" name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[predictive_navigation_enabled]" value="1" aria-describedby="bepluspb-predictive-toggle-help bepluspb-predictive-status" <?php checked( $enabled ); ?> <?php disabled( ! $supported ); ?>>
-						<span class="bepluspb-predictive-switch-track" aria-hidden="true"></span>
-					</label>
+					<div class="bepluspb-form-row-field">
+						<label class="bepluspb-check-label">
+							<input type="checkbox" id="bepluspb-predictive-enabled" name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[predictive_navigation_enabled]" value="1" aria-describedby="bepluspb-predictive-toggle-help" <?php checked( $enabled ); ?> <?php disabled( ! $supported ); ?>>
+							<span class="bepluspb-check-text" id="bepluspb-predictive-toggle-help"><?php esc_html_e( 'Improves perceived navigation speed for eligible public visitors. Disabled by default.', 'beplus-performance-booster' ); ?></span>
+						</label>
+					</div>
 				</div>
 			</div>
 		</div>
@@ -113,17 +78,16 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 				<div class="bepluspb-card-body">
 					<fieldset class="bepluspb-predictive-mode-fieldset">
 						<legend><?php esc_html_e( 'Navigation mode', 'beplus-performance-booster' ); ?></legend>
-						<div class="bepluspb-predictive-mode-grid">
+						<div class="bepluspb-choices">
 							<?php foreach ( $modes as $value => $details ) : ?>
-							<label class="bepluspb-predictive-mode-option">
+							<label class="bepluspb-choice">
 								<input class="bepluspb-predictive-mode-input" type="radio" name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[predictive_navigation_mode]" value="<?php echo esc_attr( $value ); ?>" <?php checked( $mode, $value ); ?>>
-								<span class="bepluspb-predictive-mode-card">
-									<span class="bepluspb-predictive-mode-heading">
-										<strong><?php echo esc_html( $details['label'] ); ?></strong>
+								<span>
+									<strong><?php echo esc_html( $details['label'] ); ?>
 										<?php if ( 'safe' === $value ) : ?>
-											<span class="bepluspb-predictive-badge"><?php esc_html_e( 'Recommended', 'beplus-performance-booster' ); ?></span>
+											<span class="bepluspb-badge"><?php esc_html_e( 'Recommended', 'beplus-performance-booster' ); ?></span>
 										<?php endif; ?>
-									</span>
+									</strong>
 									<span class="bepluspb-predictive-mode-behavior"><?php echo esc_html( $details['behavior'] ); ?></span>
 									<span class="bepluspb-predictive-mode-meta"><span><b><?php esc_html_e( 'Speed', 'beplus-performance-booster' ); ?></b> <?php echo esc_html( $details['speed'] ); ?></span><span><b><?php esc_html_e( 'Resources', 'beplus-performance-booster' ); ?></b> <?php echo esc_html( $details['resources'] ); ?></span></span>
 								</span>
@@ -149,7 +113,6 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 			<div class="bepluspb-predictive-callout"><span class="dashicons dashicons-wordpress" aria-hidden="true"></span><div><strong><?php esc_html_e( 'Core compatibility', 'beplus-performance-booster' ); ?></strong><p><?php esc_html_e( 'Uses the native WordPress 6.8+ API. Core skips logged-in visitors and sites without pretty permalinks.', 'beplus-performance-booster' ); ?></p></div></div>
 			<div class="bepluspb-predictive-callout"><span class="dashicons dashicons-lock" aria-hidden="true"></span><div><strong><?php esc_html_e( 'Privacy and safety', 'beplus-performance-booster' ); ?></strong><p><?php esc_html_e( 'No visitor data leaves your site. Fast mode can execute destination pages early, so test forms, checkout, and custom actions before using it.', 'beplus-performance-booster' ); ?></p></div></div>
 		</div>
-		<p class="bepluspb-predictive-save-note"><span class="dashicons dashicons-saved" aria-hidden="true"></span><?php esc_html_e( 'Use Save Settings below to apply these changes.', 'beplus-performance-booster' ); ?></p>
 		<?php
 	}
 
@@ -159,8 +122,6 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 	 * @param array $opts Current option values.
 	 */
 	private static function render_section_exclusions( $opts ) {
-		$htaccess_writable = BEPLUSPB_Htaccess::is_writable();
-
 		// ---- Page Exclusions card -------------------------------------------
 		?>
 		<div class="bepluspb-card">
@@ -189,9 +150,17 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 
 			</div>
 		</div>
-
 		<?php
-		// ---- Browser Cache card ---------------------------------------------
+		self::render_card_auto_exclude( $opts );
+	}
+
+	/**
+	 * Render the "Browser Cache" card (Page cache page).
+	 *
+	 * @param array $opts Current option values.
+	 */
+	private static function render_card_browser_cache( $opts ) {
+		$htaccess_writable = BEPLUSPB_Htaccess::is_writable();
 		// IMP-3: Detect Nginx and show copy-paste config instead of the
 		// .htaccess toggle, which has no effect on Nginx servers.
 		$server_software = isset( $_SERVER['SERVER_SOFTWARE'] )
@@ -273,7 +242,6 @@ gzip_min_length 1024;'
 			</div>
 		</div>
 		<?php
-		self::render_card_auto_exclude( $opts );
 	}
 
 	/**

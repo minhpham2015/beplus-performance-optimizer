@@ -324,10 +324,6 @@ trait BEPLUSPB_Admin_Tabs_Status {
 		};
 		?>
 
-		<div class="bepluspb-status-tab-header">
-			<h2><?php esc_html_e( 'System Status', 'beplus-performance-booster' ); ?></h2>
-		</div>
-
 		<?php
 		// ---- Recommendations panel (warnings + suggestions) ----------------------
 		self::render_status_recommendations( $opts, $dir_writable, $dir_exists, $ht_writable, $ht_exists, $wc_writable, $php_ver, $wp_ver, $wp_debug, $is_multi, $has_zlib, $mem_bytes, $flagged_plugins );
@@ -607,8 +603,8 @@ trait BEPLUSPB_Admin_Tabs_Status {
 		if ( ! empty( $opts['cache_headers'] ) && ! $ht_writable ) {
 			$errors[] = array(
 				'title'  => __( 'Browser caching is on but .htaccess is not writable', 'beplus-performance-booster' ),
-				'detail' => __( 'The browser cache rules cannot be injected into .htaccess. Make the .htaccess file writable (644) and re-save the Cache Exclusions tab.', 'beplus-performance-booster' ),
-				'action' => $tab_link( 'advanced', __( 'Open Cache Exclusions', 'beplus-performance-booster' ) ),
+				'detail' => __( 'The browser cache rules cannot be injected into .htaccess. Make the .htaccess file writable (644) and save the settings again.', 'beplus-performance-booster' ),
+				'action' => $tab_link( 'page_cache', __( 'Open Page cache', 'beplus-performance-booster' ) ),
 			);
 		}
 
@@ -619,8 +615,8 @@ trait BEPLUSPB_Admin_Tabs_Status {
 		if ( empty( $opts['cache_enabled'] ) ) {
 			$warnings[] = array(
 				'title'  => __( 'Master cache is OFF', 'beplus-performance-booster' ),
-				'detail' => __( 'All CSS/JS minification, caching, lazy loading, and cleanup features are currently disabled. Turn on the master toggle on the Dashboard to start optimising.', 'beplus-performance-booster' ),
-				'action' => $tab_link( 'dashboard', __( 'Open Dashboard', 'beplus-performance-booster' ) ),
+				'detail' => __( 'All CSS/JS minification, caching, lazy loading, and cleanup features are currently disabled. Turn on "All optimizations" on the Overview to start optimising.', 'beplus-performance-booster' ),
+				'action' => $tab_link( 'dashboard', __( 'Open Overview', 'beplus-performance-booster' ) ),
 			);
 		}
 
@@ -710,7 +706,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				$suggestions[] = array(
 					'title'  => __( 'Enable lazy loading', 'beplus-performance-booster' ),
 					'detail' => __( 'Add loading="lazy" to off-screen images so they only load when scrolled into view — large Core Web Vitals win on image-heavy pages.', 'beplus-performance-booster' ),
-					'action' => $tab_link( 'cache_files', __( 'Open Cache Files tab', 'beplus-performance-booster' ) ),
+					'action' => $tab_link( 'images', __( 'Open Images', 'beplus-performance-booster' ) ),
 				);
 			}
 
@@ -718,7 +714,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				$suggestions[] = array(
 					'title'  => __( 'Minify CSS files', 'beplus-performance-booster' ),
 					'detail' => __( 'Strip comments and whitespace from every enqueued CSS file and serve the cached version. Typically cuts CSS payload 10–30%.', 'beplus-performance-booster' ),
-					'action' => $tab_link( 'cache_files', __( 'Open Cache Files tab', 'beplus-performance-booster' ) ),
+					'action' => $tab_link( 'css', __( 'Open CSS', 'beplus-performance-booster' ) ),
 				);
 			}
 
@@ -726,7 +722,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				$suggestions[] = array(
 					'title'  => __( 'Minify JS files', 'beplus-performance-booster' ),
 					'detail' => __( 'Strip comments and whitespace from every enqueued JS file. Saves bytes and improves time-to-interactive.', 'beplus-performance-booster' ),
-					'action' => $tab_link( 'cache_files', __( 'Open Cache Files tab', 'beplus-performance-booster' ) ),
+					'action' => $tab_link( 'javascript', __( 'Open JavaScript', 'beplus-performance-booster' ) ),
 				);
 			}
 
@@ -734,7 +730,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				$suggestions[] = array(
 					'title'  => __( 'Defer non-critical JS', 'beplus-performance-booster' ),
 					'detail' => __( 'Add the defer attribute to scripts so they fetch in parallel and execute after HTML parsing — major boost to First Contentful Paint.', 'beplus-performance-booster' ),
-					'action' => $tab_link( 'cache_files', __( 'Open Cache Files tab', 'beplus-performance-booster' ) ),
+					'action' => $tab_link( 'javascript', __( 'Open JavaScript', 'beplus-performance-booster' ) ),
 				);
 			}
 
@@ -742,7 +738,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				$suggestions[] = array(
 					'title'  => __( 'Remove emoji scripts', 'beplus-performance-booster' ),
 					'detail' => __( 'WordPress loads a JS+CSS pair to polyfill emoji on old browsers that no longer exist. Removing it shaves ~10KB and one HTTP request from every page.', 'beplus-performance-booster' ),
-					'action' => $tab_link( 'cleanup', __( 'Open Cleanup tab', 'beplus-performance-booster' ) ),
+					'action' => $tab_link( 'cleanup', __( 'Open Clean-up', 'beplus-performance-booster' ) ),
 				);
 			}
 
@@ -750,7 +746,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				$suggestions[] = array(
 					'title'  => __( 'Enable browser cache headers', 'beplus-performance-booster' ),
 					'detail' => __( 'Inject 1-year cache headers and gzip/brotli rules into .htaccess so returning visitors load static assets from their local cache.', 'beplus-performance-booster' ),
-					'action' => $tab_link( 'advanced', __( 'Open Cache Exclusions tab', 'beplus-performance-booster' ) ),
+					'action' => $tab_link( 'page_cache', __( 'Open Page cache', 'beplus-performance-booster' ) ),
 				);
 			}
 
@@ -758,7 +754,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				$suggestions[] = array(
 					'title'  => __( 'Minify HTML output', 'beplus-performance-booster' ),
 					'detail' => __( 'Collapse whitespace between HTML tags in the rendered page. Small per-request win that adds up across the whole site.', 'beplus-performance-booster' ),
-					'action' => $tab_link( 'cleanup', __( 'Open Cleanup tab', 'beplus-performance-booster' ) ),
+					'action' => $tab_link( 'cleanup', __( 'Open Clean-up', 'beplus-performance-booster' ) ),
 				);
 			}
 		}

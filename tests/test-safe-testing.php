@@ -90,7 +90,7 @@ t_ok( false !== strpos( $m[0], "! empty( \$opts['cache_enabled'] ) && ! empty( \
 $admin = bepluspb_admin_source();
 t_ok( false !== strpos( $admin, "'safe_mode_admins_only',\n" ), 'saved as a checkbox' );
 t_ok( 1 === preg_match( "/'safe_mode_admins_only'\s*=> 0,/", $boot_src ), 'default off' );
-foreach ( array( 'bepluspb_safe_mode_admins_only', 'render_card_safe_mode( $opts )', '?bepluspb_off=1', "'bepluspb-off'", 'bepluspb_is_bypass_request()' ) as $needle ) {
+foreach ( array( 'bepluspb_safe_mode_admins_only', 'name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[safe_mode_admins_only]"', '?bepluspb_off=1', "'bepluspb-off'", 'bepluspb_is_bypass_request()' ) as $needle ) {
 	t_ok( false !== strpos( $admin, $needle ), "admin source contains $needle" );
 }
 // No capability gate needed for the read-only switch, but it must never write anything.

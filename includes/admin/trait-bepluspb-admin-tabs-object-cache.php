@@ -50,7 +50,7 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 		<!-- Settings card -->
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Object Cache', 'beplus-performance-booster' ); ?></h2>
+				<h2><?php esc_html_e( 'Connection', 'beplus-performance-booster' ); ?></h2>
 				<p><?php esc_html_e( 'Persist WordPress object cache to Redis or Memcached to reduce database queries and speed up dynamic pages.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
@@ -147,6 +147,7 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 					</div>
 				</div>
 
+				<?php self::fold_open( __( 'Connection and groups', 'beplus-performance-booster' ), __( 'rarely needs a change', 'beplus-performance-booster' ), 'bepluspb-oc-advanced' ); ?>
 				<!-- Persistent Connection -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
@@ -189,6 +190,7 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 						<p class="description"><?php esc_html_e( 'Groups cached only in memory for the current request and never written to Redis/Memcached.', 'beplus-performance-booster' ); ?></p>
 					</div>
 				</div>
+				<?php self::fold_close(); ?>
 
 			</div>
 		</div>
@@ -196,7 +198,7 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 		<!-- Connection Status & Drop-in card -->
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Connection Status &amp; Drop-in', 'beplus-performance-booster' ); ?></h2>
+				<h2><?php esc_html_e( 'Status and drop-in', 'beplus-performance-booster' ); ?></h2>
 			</div>
 			<div class="bepluspb-card-body">
 
@@ -386,6 +388,8 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 
 			if ( installBtn && dropinResult ) {
 				installBtn.addEventListener('click', function(){
+					// The drop-in is written with the saved settings, not with what is typed here.
+					if ( window.bepluspbUnsaved && window.bepluspbUnsaved() ) { dropinResult.textContent = '<?php echo esc_js( __( 'Save your changes first, then try again.', 'beplus-performance-booster' ) ); ?>'; return; }
 					dropinAction('bepluspb_install_oc_dropin', installNonce, 'Installing…', dropinResult);
 				});
 			}

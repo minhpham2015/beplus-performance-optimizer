@@ -15,16 +15,11 @@
 
 	var btns    = document.querySelectorAll('.bepluspb-tab-btn');
 	var panels  = document.querySelectorAll('.bepluspb-tab-panel');
-	var saveBar = document.getElementById('bepluspb-save-bar');
+	var menu    = document.querySelector('.bepluspb-tabs-nav');
 
-	// Tabs that have their own forms and must NOT show the main Save bar.
-	var noSaveBarTabs = { dashboard: true, status: true, ai_optimizer: true };
-
-	// Backward-compat: Fonts, CDN, and Cache Exclusions were merged into a
-	// single "Advanced" tab (v1.1.11). Old hash values / deep-links / saved
-	// sessionStorage values still using these ids are aliased client-side to
-	// 'advanced' — no server-side or unsafe location redirect is performed.
-	var tabIdAliases = { fonts: 'advanced', cdn: 'advanced', exclusions: 'advanced' };
+	// Links, bookmarks and stored values made for older versions: the "Cache Files" and "Advanced" tabs were split
+	// into one page per topic.
+	var tabIdAliases = { cache_files: 'page_cache', advanced: 'exclusions' };
 
 	/**
 	 * Resolve a possibly-stale tab id (from a hash, deep-link, or stored
@@ -44,57 +39,37 @@
 	 */
 	function activate(id) {
 		id = resolveTabId(id);
+		// A panel attached to another page (data-attach) is shown below it.
+		var target = document.getElementById('bepluspb-tab-' + id);
+		var host   = target && target.getAttribute('data-attach');
+		if (host && document.getElementById('bepluspb-tab-' + host)) { id = host; }
 		btns.forEach(function (b) {
 			var active = b.dataset.tab === id;
 			b.classList.toggle('active', active);
-			b.setAttribute('aria-selected', active ? 'true' : 'false');
-			// On phones the tabs are one scrolling row: keep the open one in view.
-			if (active && b.parentNode.scrollWidth > b.parentNode.clientWidth) {
-				b.parentNode.scrollLeft = b.offsetLeft - b.parentNode.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2;
+			if (active) { b.setAttribute('aria-current', 'page'); } else { b.removeAttribute('aria-current'); }
+			// On phones the menu is one scrolling row: keep the open page in view.
+			if (active && menu && menu.scrollWidth > menu.clientWidth) {
+				menu.scrollLeft += b.getBoundingClientRect().left - menu.getBoundingClientRect().left - (menu.clientWidth - b.offsetWidth) / 2;
 			}
 		});
 		panels.forEach(function (p) {
-			p.classList.toggle('active', p.id === 'bepluspb-tab-' + id);
+			p.classList.toggle('active', p.id === 'bepluspb-tab-' + id || p.getAttribute('data-attach') === id);
 		});
-
-		// Hide Save Settings bar on tabs that manage their own state.
-		if (saveBar) {
-			var panel = document.getElementById('bepluspb-tab-' + id);
-			var ownState = noSaveBarTabs[id] || (panel && panel.getAttribute('data-no-save-bar'));
-			saveBar.style.display = ownState ? 'none' : '';
-		}
 
 		try {
 			sessionStorage.setItem('bepluspb_active_tab', id);
 		} catch (e) { /* storage may be unavailable (private browsing) */ }
-	}
 
-	// Long settings tabs: a row of buttons that jump to each card.
-	document.querySelectorAll('.bepluspb-settings-form > .bepluspb-tab-panel').forEach(function (panel) {
-		var titles = panel.querySelectorAll('.bepluspb-card-header h2');
-		if (titles.length < 4) { return; }
-		var nav = document.createElement('nav');
-		nav.className = 'bepluspb-jump-nav';
-		nav.setAttribute('aria-label', (window.bepluspbAdmin && window.bepluspbAdmin.onThisPage) || 'On this page');
-		titles.forEach(function (title) {
-			var jump = document.createElement('button');
-			jump.type = 'button';
-			jump.className = 'bepluspb-jump-btn';
-			jump.textContent = title.textContent.trim();
-			jump.addEventListener('click', function () {
-				title.closest('.bepluspb-card').scrollIntoView();
-				title.setAttribute('tabindex', '-1');
-				title.focus({ preventScroll: true });
-			});
-			nav.appendChild(jump);
-		});
-		panel.insertBefore(nav, panel.firstChild);
-	});
+		if (target && host) { target.scrollIntoView(); }
+	}
 
 	// Bind click handlers.
 	btns.forEach(function (btn) {
 		btn.addEventListener('click', function () {
 			activate(btn.dataset.tab);
+			window.scrollTo(0, 0);
+			// Keep the address in step, so reload and bookmarks open this page.
+			if (window.history && history.replaceState) { history.replaceState(null, '', '#bepluspb-tab-' + btn.dataset.tab); }
 		});
 	});
 
@@ -118,18 +93,22 @@
 	});
 
 	// Switch tabs on direct #bepluspb-tab-foo deep-links / bookmarks,
-	// including legacy fonts/cdn/exclusions hashes aliased to 'advanced'.
-	if (window.location.hash.indexOf('#bepluspb-tab-') === 0) {
+	// including the ids of older versions.
+	var hashOpened = false;
+	function openHash() {
+		if (window.location.hash.indexOf('#bepluspb-tab-') !== 0) { return; }
 		var hashTabId = resolveTabId(window.location.hash.substring('#bepluspb-tab-'.length));
 		if (document.getElementById('bepluspb-tab-' + hashTabId)) {
+			hashOpened = true;
 			activate(hashTabId);
 		}
 	}
+	openHash();
+	window.addEventListener('hashchange', openHash);
 
 	// Restore the last-active tab from sessionStorage, defaulting to the
 	// first tab (Dashboard) when nothing is stored or the stored value no
-	// longer refers to an existing panel. Legacy fonts/cdn/exclusions
-	// values previously stored are aliased to 'advanced'.
+	// longer refers to an existing panel.
 	var saved;
 	try { saved = sessionStorage.getItem('bepluspb_active_tab'); } catch (e) {}
 	saved = saved ? resolveTabId(saved) : saved;
@@ -146,7 +125,7 @@
 		if (anchorPanel) { anchorPanelId = anchorPanel.id.substring('bepluspb-tab-'.length); }
 	}
 
-	if (window.location.hash.indexOf('#bepluspb-tab-') === 0) {
+	if (hashOpened) {
 		// Hash already handled activation above; don't override it here.
 	} else if (anchorPanelId) {
 		activate(anchorPanelId);
@@ -155,6 +134,123 @@
 		activate(saved);
 	} else if (btns.length) {
 		activate(btns[0].dataset.tab);
+	}
+
+	// -------------------------------------------------------------------------
+	// Unsaved changes: the save bar, Discard, and the "In use" mark on collapsed sections
+	// -------------------------------------------------------------------------
+
+	var form      = document.getElementById('bepluspb-settings-form');
+	var saveBar   = document.getElementById('bepluspb-save-bar');
+	var saveCount = document.getElementById('bepluspb-save-count');
+	var safeBox   = document.getElementById('bepluspb_safe_mode_admins_only');
+	var optionKey = (window.bepluspbAdmin && window.bepluspbAdmin.optionsKey) || 'bepluspb_settings';
+	var leaving   = false;
+
+	// Compared with the values the page was loaded with, so a value typed back is no change.
+	function fieldChanged(el) {
+		if (el.disabled || el === safeBox || !el.name || el.name.indexOf(optionKey + '[') !== 0 || el.type === 'hidden') { return false; }
+		if (el.type === 'checkbox' || el.type === 'radio') { return el.checked !== el.defaultChecked; }
+		if (el.options) {
+			var stored = 0;
+			for (var i = 0; i < el.options.length; i++) { if (el.options[i].defaultSelected) { stored = i; } }
+			return el.selectedIndex !== stored;
+		}
+		return el.value !== el.defaultValue;
+	}
+
+	function countChanges() {
+		var names = {};
+		if (form) {
+			Array.prototype.forEach.call(form.elements, function (el) { if (fieldChanged(el)) { names[el.name] = 1; } });
+		}
+		return Object.keys(names).length;
+	}
+
+	function refreshSaveBar() {
+		if (!saveBar) { return; }
+		var count = countChanges();
+		var i18n  = window.bepluspbAdmin || {};
+		saveBar.hidden = !count;
+		if (count && saveCount) {
+			saveCount.textContent = count === 1 ? (i18n.oneChange || '1 change not saved') : (i18n.manyChanges || '%d changes not saved').replace('%d', count);
+		}
+	}
+
+	function markUsedSections() {
+		// The object cache groups are never empty, so the mark would say nothing there.
+		document.querySelectorAll('.bepluspb-settings-form .bepluspb-fold:not(#bepluspb-oc-advanced)').forEach(function (fold) {
+			var used = Array.prototype.some.call(fold.querySelectorAll('textarea, input[type="checkbox"]'), function (el) {
+				return el.type === 'checkbox' ? el.checked : el.value.trim() !== '';
+			});
+			var mark = fold.querySelector('.bepluspb-fold-used');
+			if (mark) { mark.hidden = !used; }
+		});
+	}
+
+	window.bepluspbUnsaved = function () { return countChanges() > 0; };
+
+	if (form) {
+		var refreshSoon = function () { window.setTimeout(function () { refreshSaveBar(); markUsedSections(); }, 0); };
+		form.addEventListener('input', refreshSoon);
+		form.addEventListener('change', refreshSoon);
+		form.addEventListener('click', refreshSoon); // Buttons that tick several boxes at once.
+		form.addEventListener('submit', function () { leaving = true; });
+		window.addEventListener('beforeunload', function (event) {
+			if (!leaving && countChanges()) { event.preventDefault(); event.returnValue = ''; }
+		});
+		// A field the browser refuses may be on another page or in a collapsed section: open it, or the message is lost.
+		form.addEventListener('invalid', function (event) {
+			var panel = event.target.closest('.bepluspb-tab-panel');
+			for (var box = event.target.closest('details'); box; box = box.parentNode.closest('details')) { box.open = true; }
+			if (panel) { activate(panel.id.substring('bepluspb-tab-'.length)); }
+		}, true);
+		refreshSoon();
+	}
+
+	var discard = document.getElementById('bepluspb-discard');
+	if (discard && form) {
+		discard.addEventListener('click', function () {
+			form.reset();
+			// Let every dependent row follow, then undo what those handlers filled in themselves.
+			Array.prototype.forEach.call(form.elements, function (el) {
+				if (el !== safeBox && (el.type === 'checkbox' || el.options)) { el.dispatchEvent(new Event('change')); }
+			});
+			form.reset();
+			refreshSaveBar();
+			markUsedSections();
+		});
+	}
+
+	/** A setting was just saved by its own request: the settings form must not send the old value later. */
+	function storeInForm(option, on) {
+		var el = form && form.elements[optionKey + '[' + option + ']'];
+		if (el && el.type === 'checkbox') {
+			el.checked = el.defaultChecked = on;
+			el.dispatchEvent(new Event('change', { bubbles: true }));
+		}
+	}
+
+	// Safe testing: saved at once.
+	var safeBanner = document.getElementById('bepluspb-safe-banner');
+	if (safeBox && typeof bepluspbAdmin !== 'undefined') {
+		safeBox.addEventListener('change', function () {
+			var on   = safeBox.checked;
+			var data = new FormData();
+			data.append('action',  'bepluspb_toggle_safe_mode');
+			data.append('nonce',   bepluspbAdmin.safeNonce);
+			data.append('enabled', on ? 1 : 0);
+			if (safeBanner) { safeBanner.hidden = !on; }
+			var undo = function () {
+				safeBox.checked = !on;
+				if (safeBanner) { safeBanner.hidden = on; }
+				window.alert(bepluspbAdmin.recError || 'Could not save this change.');
+			};
+			fetch(bepluspbAdmin.ajaxUrl, { method: 'POST', body: data })
+				.then(function (r) { return r.json(); })
+				.then(function (json) { if (json.success) { safeBox.defaultChecked = on; } else { undo(); } })
+				.catch(undo);
+		});
 	}
 
 	// -------------------------------------------------------------------------
@@ -206,9 +302,9 @@
 	// -------------------------------------------------------------------------
 
 	var toggle  = document.getElementById('bepluspb-cache-enabled-toggle');
-	var status  = document.getElementById('bepluspb-toggle-status');
 	var notice  = document.getElementById('bepluspb-cache-disabled-notice');
-	var clearBtn = document.getElementById('bepluspb-clear-cache-btn');
+	var title   = document.getElementById('bepluspb-hero-title');
+	var steps   = document.getElementById('bepluspb-hero-steps');
 
 	if (toggle && typeof bepluspbAdmin !== 'undefined') {
 		toggle.addEventListener('change', function () {
@@ -304,6 +400,7 @@
 					if (json && json.success) {
 						input.disabled = false;
 						recSay(option, bepluspbAdmin.recSaved || 'Saved.', false);
+						storeInForm(option, !!enabled);
 					} else {
 						revert(json && json.data && json.data.message ? String(json.data.message) : '');
 					}
@@ -313,53 +410,15 @@
 	});
 
 	/**
-	 * Update the toggle label, warning notice, and clear button to reflect state.
-	 *
-	 * Uses server-side translated strings from bepluspbAdmin (wp_localize_script)
-	 * so the labels appear in the site's configured language.
+	 * Show the state of the master switch: title and warning (both translated by the server).
 	 *
 	 * @param {number} enabled 1 = on, 0 = off.
 	 */
 	function updateToggleUI(enabled) {
-		var i18n = (typeof bepluspbAdmin !== 'undefined') ? bepluspbAdmin : {};
-
-		if (status) {
-			if (enabled) {
-				status.textContent = i18n.labelEnabled  || 'Enabled';
-				status.className = 'bepluspb-toggle-status bepluspb-toggle-status--on';
-			} else {
-				status.textContent = i18n.labelDisabled || 'Disabled';
-				status.className = 'bepluspb-toggle-status bepluspb-toggle-status--off';
-			}
-		}
-
-		if (notice) {
-			if (enabled) {
-				notice.style.display = 'none';
-				notice.innerHTML = '';
-			} else {
-				var msg = i18n.noticeDisabled || 'All performance optimizations are currently disabled. Your site is running without any caching, minification, lazy loading, or cleanup features.';
-				notice.style.display = '';
-				while ( notice.firstChild ) { notice.removeChild( notice.firstChild ); }
-				var p = document.createElement( 'p' );
-				p.textContent = '⚠ ' + msg;
-				notice.appendChild( p );
-			}
-		}
-
-		if (clearBtn) {
-			if (enabled) {
-				clearBtn.removeAttribute('aria-disabled');
-				clearBtn.removeAttribute('tabindex');
-				clearBtn.classList.remove('bepluspb-clear-btn--empty');
-			} else {
-				clearBtn.setAttribute('aria-disabled', 'true');
-				clearBtn.setAttribute('tabindex', '-1');
-				clearBtn.classList.add('bepluspb-clear-btn--empty');
-			}
-		}
+		if (title) { title.textContent = title.getAttribute(enabled ? 'data-on' : 'data-off'); }
+		if (notice) { notice.hidden = !!enabled; }
+		if (steps) { steps.hidden = !enabled; }
 	}
-
 
 	// -------------------------------------------------------------------------
 	// Predictive Navigation — progressive dependent state
@@ -367,8 +426,6 @@
 
 	var predictiveToggle   = document.getElementById('bepluspb-predictive-enabled');
 	var predictiveControls = document.querySelector('[data-predictive-controls]');
-	var predictiveStatus   = document.getElementById('bepluspb-predictive-status');
-	var predictiveHero     = document.querySelector('.bepluspb-predictive-hero');
 
 	function updatePredictiveUI() {
 		if (!predictiveToggle || !predictiveControls) { return; }
@@ -377,20 +434,12 @@
 		// Keep values submittable while visually de-emphasising dependent fields.
 		// Native controls remain keyboard reachable so turning the feature off
 		// never silently clears a saved mode or exclusion list.
-		if (predictiveStatus) {
-			predictiveStatus.textContent = enabled ? 'Enabled' : 'Disabled';
-		}
-		if (predictiveHero) {
-			predictiveHero.classList.toggle('is-enabled', enabled);
-			predictiveHero.classList.toggle('is-disabled', !enabled);
-		}
 	}
 
 	if (predictiveToggle) {
 		predictiveToggle.addEventListener('change', updatePredictiveUI);
 		updatePredictiveUI();
 	}
-
 
 	// -------------------------------------------------------------------------
 	// Object Cache — driver toggle (show/hide Redis-only rows)
@@ -494,8 +543,7 @@
 					hint = document.createElement('p');
 					hint.className   = 'bepluspb-dep-hint';
 					hint.textContent = row.getAttribute('data-bpb-hint');
-					var field = row.querySelector('.bepluspb-form-row-field') || row;
-					field.insertBefore(hint, field.firstChild);
+					(row.querySelector('.bepluspb-form-row-label') || row).appendChild(hint);
 				}
 				if (hint) { hint.hidden = !off; }
 			});

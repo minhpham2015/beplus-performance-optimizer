@@ -98,9 +98,8 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 				<?php self::render_google_fonts_local_status( $opts ); ?>
 
 			</div>
-		</div>
+		</div>		
 		<?php
-		self::render_card_resource_hints( $opts );
 	}
 
 	/**
@@ -174,7 +173,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 		?>
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Cloudflare', 'beplus-performance-booster' ); ?></h2>
+				<h2><?php esc_html_e( 'Connection', 'beplus-performance-booster' ); ?></h2>
 				<p>
 					<?php
 					esc_html_e( 'Keep Cloudflare\'s edge cache in sync with this plugin\'s own cache, and control Cloudflare Development Mode, without leaving wp-admin. This does not set up Cloudflare as a CDN/DNS proxy for you — it only talks to a Cloudflare zone you have already added your domain to.', 'beplus-performance-booster' );
@@ -193,7 +192,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 							<input type="checkbox" id="bepluspb_cloudflare_enabled"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cloudflare_enabled]" value="1"
 								<?php checked( $opts['cloudflare_enabled'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'When on, the existing "Clear Cache" button also purges Cloudflare\'s cache for this zone.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'When on, the "Clear all cache" button also purges Cloudflare\'s cache for this zone.', 'beplus-performance-booster' ); ?></span>
 						</label>
 					</div>
 				</div>
@@ -491,6 +490,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 					</div>
 				</div>
 
+				<?php self::fold_open( __( 'Which files', 'beplus-performance-booster' ), __( 'file types and exceptions', 'beplus-performance-booster' ) ); ?>
 				<!-- File Types -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
@@ -522,6 +522,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 						</p>
 					</div>
 				</div>
+				<?php self::fold_close(); ?>
 
 				<!-- Serve WebP/AVIF -->
 				<div class="bepluspb-form-row">
@@ -742,7 +743,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
 				<h2><?php esc_html_e( 'Heartbeat Control', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'The WordPress Heartbeat sends a request to admin-ajax.php every 15 to 60 seconds from every open wp-admin tab. Many tabs can keep a small server busy. These settings work even when the master cache switch is off and never touch the database.', 'beplus-performance-booster' ); ?></p>
+				<p><?php esc_html_e( 'The WordPress Heartbeat sends a request to admin-ajax.php every 15 to 60 seconds from every open wp-admin tab. Many tabs can keep a small server busy. These settings work even when "All optimizations" is off and never touch the database.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 				<?php foreach ( $rows as $key => $row ) : ?>
