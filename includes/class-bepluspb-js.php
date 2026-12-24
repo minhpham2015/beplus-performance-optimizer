@@ -28,19 +28,10 @@ class BEPLUSPB_JS {
 	const FORCE_DELAY_ATTR = 'data-bepluspb-force-delay';
 
 	/**
-	 * The ob_get_level() value recorded immediately before advanced mode's
-	 * ob_start() call.
+	 * The ob_get_level() value recorded immediately before advanced mode's ob_start() call.
 	 *
-	 * Delay JS (advanced) opens its output buffer LAST (template_redirect at
-	 * PHP_INT_MAX, after UCSS/HTML/CDN have already opened theirs), so on
-	 * shutdown it is the INNERMOST buffer on the stack and MUST close FIRST
-	 * — otherwise an outer feature's buffer_end() (e.g. UCSS, which used to
-	 * pop whatever buffer happened to be on top without verifying the exact
-	 * level) can pop Delay JS's still-open buffer instead of its own,
-	 * discarding the rewritten <script> output and ending the response
-	 * before the outer feature ever runs its own buffer_end(). See
-	 * advanced_buffer_end() below, hooked at the lowest shutdown priority so
-	 * it always runs before UCSS/HTML/CDN's shutdown handlers.
+	 * This buffer opens last (template_redirect at PHP_INT_MAX), so it is inside the UCSS, HTML and CDN ones
+	 * and is closed before them. See advanced_buffer_end().
 	 *
 	 * @var int|null
 	 */
@@ -696,39 +687,12 @@ class BEPLUSPB_JS {
 	}
 
 	/**
-	 * Close the advanced-delay output buffer explicitly on shutdown, at the
-	 * lowest possible priority so it always runs BEFORE any outer feature's
-	 * own shutdown buffer_end() (UCSS, HTML, CDN all open their plain
-	 * ob_start() earlier, during template_redirect, so this buffer is
-	 * always innermost and must be the first one flushed — see the
-	 * $buffer_level docblock above for the failure mode this prevents).
-	 *
-	 * Only closes the exact buffer level this class itself opened, mirroring
-	 * the same-pattern guard used by BEPLUSPB_HTML/BEPLUSPB_CDN/BEPLUSPB_UCSS,
-	 * so it never accidentally flushes a buffer opened by another plugin.
+	 * Close the buffer when it is the top one, at the lowest possible priority. With another buffer on top
+	 * (WordPress 6.9+ opens one for classic themes) WordPress closes it; the callback does the work either way.
 	 */
 	public static function advanced_buffer_end() {
-		if ( null === self::$buffer_level || ob_get_level() !== self::$buffer_level + 1 ) {
-			if ( null !== self::$buffer_level && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG && function_exists( 'error_log' ) ) {
-				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- intentional WP_DEBUG_LOG diagnostic, not left-over debugging; helps diagnose a future conflict with another plugin's own output buffering (see CHANGELOG 1.0.10).
-				error_log(
-					sprintf(
-						'[BEPLUSPB] Delay JS (advanced): expected to close output buffer at level %d but current level is %d — another plugin/theme may have opened or closed an output buffer unexpectedly; delayed scripts on this page may not have been rewritten.',
-						(int) self::$buffer_level + 1,
-						ob_get_level()
-					)
-				);
-			}
-			self::$buffer_level = null;
-			return;
-		}
-
+		BEPLUSPB_Utils::close_buffer( self::$buffer_level );
 		self::$buffer_level = null;
-
-		// ob_end_flush() (not ob_get_clean()) so the advanced_rewrite()
-		// callback's return value is what actually reaches the next buffer
-		// level / the client, instead of being discarded.
-		ob_end_flush();
 	}
 
 	/**

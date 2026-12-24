@@ -121,6 +121,7 @@ The optional Page Cache Preload only requests your own site's pages.
 == Changelog ==
 
 = 1.3.10 =
+* Fix: Minify HTML, Remove Unused CSS and part of the CDN rewriting had no effect on classic themes with WordPress 6.9 or newer, and when several of them were on only one worked.
 * Fix: Delay JS (Advanced): the visitor's first click or tap could be lost, for example an Elementor accordion had to be clicked twice.
 * Fix: the settings page no longer runs off the side of phones and tablets, and links to a tab open at the top of the page.
 * Changed: long settings tabs have buttons that jump to each section, and Save Settings stays in view.
@@ -422,7 +423,7 @@ The optional Page Cache Preload only requests your own site's pages.
 == Upgrade Notice ==
 
 = 1.3.10 =
-Fixes a lost first click with Delay JS (Advanced) and the settings page on phones. If you use Delay JS (Advanced) with a page cache or CDN, press "Purge ALL Cache" once after updating.
+Minify HTML, Remove Unused CSS and the CDN work again on classic themes with WordPress 6.9+: if you had them on, check your pages after updating. Also fixes a lost first click with Delay JS (Advanced) and the settings page on phones. If you use Delay JS (Advanced) with a page cache or CDN, press "Purge ALL Cache" once after updating.
 
 = 1.3.9 =
 Adds WP-CLI commands and an optional Page Cache size limit. The AI Optimizer tab is now MCP (Pro) and can be hidden. Multisite: fixes Page Cache and Object Cache settings of one site affecting the others. If you use Object Cache, open its tab and press Install Drop-in again.

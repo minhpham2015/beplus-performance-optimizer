@@ -23,12 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class BEPLUSPB_HTML {
 
 	/**
-	 * The ob_get_level() value recorded immediately before we call ob_start().
-	 *
-	 * Stored so buffer_end() can verify it is consuming only the buffer it
-	 * opened. We compare against self::$buffer_level + 1 (the exact level of
-	 * our buffer) rather than just > self::$buffer_level to avoid accidentally
-	 * cleaning a buffer opened by another plugin on top of ours.
+	 * The ob_get_level() value recorded immediately before we call ob_start(), see buffer_end().
 	 *
 	 * @var int|null
 	 */
@@ -50,7 +45,7 @@ class BEPLUSPB_HTML {
 		}
 
 		add_action( 'template_redirect', array( __CLASS__, 'buffer_start' ), 0 );
-		add_action( 'shutdown', array( __CLASS__, 'buffer_end' ), 0 );
+		add_action( 'shutdown', array( __CLASS__, 'buffer_end' ), -1 ); // Inside Remove Unused CSS (0), outside the CDN (-2).
 	}
 
 	/**
@@ -58,8 +53,6 @@ class BEPLUSPB_HTML {
 	 *
 	 * Bails early for REST API and JSON requests — wrapping their responses in
 	 * an HTML output buffer would corrupt the JSON payload.
-	 * Records ob_get_level() before calling ob_start() so buffer_end() can
-	 * verify it is closing exactly the buffer it opened.
 	 */
 	public static function buffer_start() {
 		self::$buffer_level = null;
@@ -77,7 +70,7 @@ class BEPLUSPB_HTML {
 		}
 
 		self::$buffer_level = ob_get_level();
-		ob_start();
+		ob_start( array( __CLASS__, 'handle_buffer' ) );
 	}
 
 	/**
@@ -106,23 +99,31 @@ class BEPLUSPB_HTML {
 	}
 
 	/**
-	 * Close the buffer, apply transforms in order, and echo the final HTML.
+	 * Close the buffer when it is the top one.
 	 */
 	public static function buffer_end() {
-		// Only close the exact buffer level we opened (level + 1).
-		// Using !== instead of <= prevents us from accidentally closing a buffer
-		// opened by another plugin on top of ours.
-		if ( null === self::$buffer_level || ob_get_level() !== self::$buffer_level + 1 ) {
-			return;
-		}
-
-		$html               = ob_get_clean();
+		BEPLUSPB_Utils::close_buffer( self::$buffer_level );
 		self::$buffer_level = null;
+	}
 
-		if ( empty( $html ) ) {
-			return;
-		}
+	/**
+	 * Output-buffer callback.
+	 *
+	 * @param  string $html  Buffered output.
+	 * @param  int    $phase PHP_OUTPUT_HANDLER_* flags.
+	 * @return string
+	 */
+	public static function handle_buffer( $html, $phase ) {
+		return BEPLUSPB_Utils::transform_buffer( $html, $phase, array( __CLASS__, 'process' ) );
+	}
 
+	/**
+	 * Apply the enabled transforms in order.
+	 *
+	 * @param  string $html Page HTML.
+	 * @return string
+	 */
+	public static function process( $html ) {
 		$opts = bepluspb_get_options();
 
 		// Each step is guarded: a PCRE failure keeps the previous HTML instead
@@ -143,8 +144,7 @@ class BEPLUSPB_HTML {
 			$html = BEPLUSPB_Utils::guard_transform( self::minify( $html ), $html );
 		}
 
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo $html;
+		return $html;
 	}
 
 	// -------------------------------------------------------------------------

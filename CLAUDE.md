@@ -118,6 +118,9 @@ checking whether it would break the SVN slug binding).
   file name — never serve a rebuilt file under an unchanged name), and a request
   that rebuilds is flagged `BEPLUSPB_UCSS::is_building()` so the page cache skips it. See
   Hard Rule #7 for its cache-invalidation requirements.
+- Full-page buffers (Page Cache > UCSS > HTML > CDN > lazy HTML > core's own on classic themes, WP 6.9+ > Delay JS): always work in
+  the `ob_start()` callback (`BEPLUSPB_Utils::transform_buffer()`), never by collecting the buffer at `shutdown`: another
+  buffer may be on top. No `ob_start()` in a callback (fatal). Test: `tests/test-page-buffers.php`.
 - `includes/class-bepluspb-page-cache.php` + `lib/class-bepluspb-page-cache-engine.php`
   — static-HTML page cache for anonymous visitors (v1.2.0, opt-in). The
   **engine** is plain PHP with NO WordPress functions because it runs from the

@@ -54,13 +54,6 @@ class BEPLUSPB_UCSS {
 	private static $url_tag = null;
 
 	/**
-	 * Whether buffer_start() successfully opened a buffer.
-	 *
-	 * @var bool
-	 */
-	private static $buffering = false;
-
-	/**
 	 * Whether this request is rebuilding used-only files (see is_building()).
 	 *
 	 * @var bool
@@ -75,7 +68,14 @@ class BEPLUSPB_UCSS {
 	private static $meta = null;
 
 	/**
-	 * Build plan computed by plan_builds() and consumed by buffer_end().
+	 * Stylesheets to (re)build after the page was sent: handle => source path.
+	 *
+	 * @var array
+	 */
+	private static $todo = array();
+
+	/**
+	 * Build plan computed by plan_builds() and consumed by build().
 	 *
 	 * @var array|null
 	 */
@@ -94,11 +94,7 @@ class BEPLUSPB_UCSS {
 	private static $parse_ok = true;
 
 	/**
-	 * The ob_get_level() value recorded immediately before buffer_start()'s
-	 * ob_start() call. Used by buffer_end() to verify it is closing exactly
-	 * the buffer it opened, not an inner buffer opened by another feature
-	 * (e.g. Delay JS advanced mode) that hasn't been closed yet. See
-	 * BEPLUSPB_JS's own $buffer_level docblock for the bug this prevents.
+	 * The ob_get_level() value recorded immediately before we call ob_start(), see buffer_end().
 	 *
 	 * @var int|null
 	 */
@@ -138,6 +134,8 @@ class BEPLUSPB_UCSS {
 		// Buffer the full page so we can see what markup actually rendered.
 		add_action( 'template_redirect', array( __CLASS__, 'buffer_start' ), 0 );
 		add_action( 'shutdown', array( __CLASS__, 'buffer_end' ), 0 );
+		// After WordPress has closed every buffer (1): the page is on its way before the heavier CSS work.
+		add_action( 'shutdown', array( __CLASS__, 'build' ), 2 );
 	}
 
 	/**
@@ -537,62 +535,56 @@ class BEPLUSPB_UCSS {
 		if ( is_admin() || ! self::is_generation_allowed() ) {
 			return;
 		}
-		self::$buffering    = true;
 		self::$buffer_level = ob_get_level();
-		ob_start();
+		ob_start( array( __CLASS__, 'handle_buffer' ) );
 	}
 
 	/**
-	 * Flush the buffered page to the browser, then regenerate any stale
-	 * used-only CSS caches for the stylesheets seen on this request.
+	 * Close the buffer when it is the top one.
 	 */
 	public static function buffer_end() {
-		// Only close the exact buffer level this class itself opened
-		// (level + 1). Using an exact match instead of a "< 1" check
-		// prevents accidentally closing an inner buffer opened by another
-		// feature (e.g. Delay JS advanced mode) that hasn't finished yet —
-		// see BEPLUSPB_JS's $buffer_level docblock for the failure mode
-		// this used to cause.
-		if ( ! self::$buffering || null === self::$buffer_level || ob_get_level() !== self::$buffer_level + 1 ) {
-			if ( self::$buffering && null !== self::$buffer_level && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG && function_exists( 'error_log' ) ) {
-				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- intentional WP_DEBUG_LOG diagnostic, not left-over debugging; helps diagnose a future conflict with another plugin's own output buffering (see CHANGELOG 1.0.10).
-				error_log(
-					sprintf(
-						'[BEPLUSPB] Remove Unused CSS: expected to close output buffer at level %d but current level is %d — another plugin/theme may have opened or closed an output buffer unexpectedly; used-only CSS was not regenerated for this page.',
-						(int) self::$buffer_level + 1,
-						ob_get_level()
-					)
-				);
-			}
-			self::$buffering    = false;
-			self::$buffer_level = null;
-			return;
-		}
+		BEPLUSPB_Utils::close_buffer( self::$buffer_level );
+	}
 
-		self::$buffering    = false;
+	/**
+	 * Output-buffer callback: decide which used-only files to (re)build. The page is not changed.
+	 *
+	 * @param  string $html  Buffered output.
+	 * @param  int    $phase PHP_OUTPUT_HANDLER_* flags.
+	 * @return string
+	 */
+	public static function handle_buffer( $html, $phase ) {
+		return BEPLUSPB_Utils::transform_buffer(
+			$html,
+			$phase,
+			static function ( $page ) {
+				// Decide BEFORE the page is sent whether files will be (re)built: a page
+				// cache must not store this response, because it still links the full
+				// stylesheets. The next visit renders with the used-only links and is stored.
+				self::$todo     = self::plan_builds( $page );
+				self::$building = ! empty( self::$todo );
+				return $page;
+			}
+		);
+	}
+
+	/**
+	 * Regenerate the stale used-only files of this page, after it was sent.
+	 */
+	public static function build() {
+		// Some sites remove WordPress's own flush of the buffers. Do it here, or the page would never be planned.
+		while ( null !== self::$buffer_level && ob_get_level() > self::$buffer_level && @ob_end_flush() ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedWhile, WordPress.PHP.NoSilencedErrors.Discouraged -- a buffer that cannot be closed ends the loop.
+			continue;
+		}
 		self::$buffer_level = null;
 
-		$html = ob_get_clean();
-		if ( false === $html ) {
-			return;
-		}
-
-		// Decide BEFORE the page is sent whether files will be (re)built: a page
-		// cache must not store this response, because it still links the full
-		// stylesheets. The next visit renders with the used-only links and is stored.
-		$todo           = self::plan_builds( $html );
-		self::$building = ! empty( $todo );
-
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo $html;
-
-		// Let the browser start rendering before we do the (heavier) CSS work.
-		if ( function_exists( 'fastcgi_finish_request' ) ) {
-			fastcgi_finish_request();
-		}
-
+		$todo       = self::$todo;
+		self::$todo = array();
 		if ( empty( $todo ) ) {
 			return;
+		}
+		if ( function_exists( 'fastcgi_finish_request' ) ) {
+			fastcgi_finish_request();
 		}
 
 		$plan     = self::$plan;
