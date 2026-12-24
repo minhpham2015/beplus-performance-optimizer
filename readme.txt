@@ -3,7 +3,7 @@ Contributors: bearsthemes, minhphamit
 Tags: performance, lazy load, cache, minify, optimization
 Requires at least: 5.0
 Tested up to: 7.1.1
-Stable tag: 1.3.10
+Stable tag: 2.0.0
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -61,7 +61,7 @@ No. Every optimisation hook is guarded by `is_admin()` and an additional check t
 skips users with the `manage_options` capability on the front-end.
 
 = I see a flash of unstyled content (FOUC) after enabling Non-Render-Blocking CSS. =
-Your theme's own stylesheets (including those in sub-folders such as `assets/css/`) are kept render-blocking automatically, but plugin and page-builder stylesheets are deferred. To remove the flash without giving up the speed, turn on **Critical CSS** (Cache Files tab → Critical CSS): it prints the CSS the first screen needs and defers the rest. Otherwise add a URL keyword for the stylesheet that causes the flash to the **Exclude CSS Files** textarea; that file will be loaded normally while the rest are deferred.
+Your theme's own stylesheets (including those in sub-folders such as `assets/css/`) are kept render-blocking automatically, but plugin and page-builder stylesheets are deferred. To remove the flash without giving up the speed, turn on **Critical CSS** (CSS page → Critical CSS): it prints the CSS the first screen needs and defers the rest. Otherwise add a URL keyword for the stylesheet that causes the flash to the **Exclude CSS Files** textarea; that file will be loaded normally while the rest are deferred.
 
 = Does self-hosting Google Fonts make my server contact Google? =
 Yes, but only when you choose "Self-host", and only your server (never your visitors' browsers): a few requests to fonts.googleapis.com and fonts.gstatic.com download the fonts your pages already use, once. See "External services" below.
@@ -109,16 +109,26 @@ The optional Page Cache Preload only requests your own site's pages.
 
 == Screenshots ==
 
-1. **Dashboard tab** — Cache stats, master cache toggle, and the one-click recommended-settings panel.
-2. **Cache Files tab (Page Cache)** — Full-page caching controls: lifespan, bypass cookies, mobile handling, and per-visitor exclusions.
-3. **Status tab** — Live system status report covering PHP, WordPress, server environment, and actionable recommendations.
-4. **Cloudflare tab** — API token setup, one-click cache purge, and Development Mode toggle without leaving wp-admin.
-5. **Cleanup tab** — Remove unused assets (emoji scripts, oEmbed, Gutenberg CSS) and HTML output optimization.
-6. **Advanced tab** — Font preload hints and a custom CDN (pull-zone) URL rewriter for static assets.
-7. **Predictive Navigation tab** — Core speculation-rules integration with Safe/Balanced/Fast modes and path exclusions.
-8. **Object Cache tab** — Redis/Memcached connection settings, persistent connections, and global cache groups.
+1. **Overview** — Which optimizations are on, what is stored, what needs attention, and the recommended settings for your site.
+2. **Page cache** — Full-page caching: lifespan, preload, bypass cookies, phones, and browser caching.
+3. **System status** — PHP, WordPress and server report with recommendations.
+4. **Cloudflare** — API token setup, cache purge, and Development Mode without leaving wp-admin.
+5. **Clean-up** — Remove unused assets (emoji scripts, oEmbed, Gutenberg CSS), minify HTML, and slow down the Heartbeat.
+6. **Fonts** — Font preload and faster or self-hosted Google Fonts.
+7. **Preloading** — Predictive Navigation with Safe/Balanced/Fast modes, and resource hints.
+8. **Object cache** — Redis/Memcached connection, test, and drop-in status.
 
 == Changelog ==
+
+= 2.0.0 =
+* New: a redesigned settings page. A menu with one page per topic replaces the tabs, rarely used settings are collapsed, and descriptions are short, with "Learn more" for the details. Your settings are kept, and links to the old tabs still work.
+* New: the Overview shows which optimizations are on, what is stored and what needs attention.
+* New: a bar shows how many changes are not saved yet, with a Discard button.
+* New: Safe Testing and "Clear all cache" are at the top of every settings page.
+* Changed: Recommended Settings picks one plan for your site by itself; there is no site type or level to choose. If Delay JS is already on, applying the plan leaves it on.
+* Changed: System Status is shorter, with technical details in collapsed sections.
+* Fix: a switch used in Recommended Settings was put back by the next save on the same screen.
+* New (developers): add-ons can place their page in the menu with the bepluspb_admin_tab_meta filter.
 
 = 1.3.10 =
 * Fix: Minify HTML, Remove Unused CSS and part of the CDN rewriting had no effect on classic themes with WordPress 6.9 or newer, and when several of them were on only one worked.
@@ -421,6 +431,9 @@ The optional Page Cache Preload only requests your own site's pages.
 * Uninstall script cleans up all options, rules, cache files, and post meta.
 
 == Upgrade Notice ==
+
+= 2.0.0 =
+A new, simpler settings page. Your settings are kept and your site works as before; only the screens changed. Recommended Settings now picks the plan for your site by itself.
 
 = 1.3.10 =
 Minify HTML, Remove Unused CSS and the CDN work again on classic themes with WordPress 6.9+: if you had them on, check your pages after updating. Also fixes a lost first click with Delay JS (Advanced) and the settings page on phones. If you use Delay JS (Advanced) with a page cache or CDN, press "Purge ALL Cache" once after updating.
