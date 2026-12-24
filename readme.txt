@@ -216,209 +216,57 @@ The optional Page Cache Preload only requests your own site's pages.
 * Change: the readme now lists the external services (Google Fonts self-hosting, Cloudflare).
 
 = 1.2.2 =
-* New: Recommended Settings now recognises Elementor and recommends keeping its stylesheets render-blocking and leaving Remove Unused CSS, Inline All CSS and Delay JS off, because Elementor optimises its own CSS/JS. It is layered on top of your site profile (an Elementor shop keeps the WooCommerce plan).
-* Fix: Remove Unused CSS no longer breaks pages as easily. Classes that scripts add later (open menus, sliders, pop-ups, cookie banners, WooCommerce notices) are kept automatically, and the stylesheet is built from everything seen on a page over several visits instead of only the first one. Fonts and images referenced by relative paths keep working, and nothing is built from error, maintenance or incomplete pages.
-* Fix: Minify CSS and Inline All CSS now rewrite relative url() and @import paths, so fonts and background images no longer break after the file moves to the cache folder.
-* Fix: the Page Cache no longer stores a page that still links the full stylesheets while Remove Unused CSS is building its trimmed copy, so the lighter CSS is actually used.
-* Fix: Non-Render-Blocking CSS keeps your theme's main stylesheet blocking even with Minify or Remove Unused CSS on, leaves print/conditional-media and already-async stylesheets alone, and switches itself off when a Content-Security-Policy would block it.
-* New: Inline All CSS skips Elementor stylesheets by default ("Skip Elementor CSS" option), because Elementor caches and optimises its own CSS. Inlined stylesheets also keep their original id.
+* New: Recommended Settings now recognises Elementor; keeps its CSS/JS alone since Elementor optimises its own. Fix: Remove Unused CSS keeps dynamically-added classes (menus, sliders, pop-ups, notices) and builds its stylesheet from several visits. Fix: Minify CSS/Inline All CSS rewrite relative url()/@import paths so fonts/images keep working after caching. Fix: Page Cache no longer stores a page before Remove Unused CSS finishes trimming it. Fix: Non-Render-Blocking CSS always keeps your theme's main stylesheet blocking, skips print/async stylesheets, and respects a Content-Security-Policy. New: Inline All CSS can skip Elementor stylesheets.
 
 = 1.2.1 =
-* Fix: a site could crash completely (including wp-admin, "Cannot redeclare wp_cache_init()") after you turned Object Cache off and saved, or when its hidden settings file was missing. The Object Cache drop-in now steps aside and WordPress uses its normal cache. If you use Object Cache, open the Object Cache tab and press "Install Drop-in" once to update it.
-* Fix: saving settings with Object Cache off now removes an outdated drop-in first, and uninstalling no longer deletes the Object Cache settings while a drop-in is still installed.
-* Fix: Delay JS - a form submitted while delayed scripts are still loading is held and sent once they have run (no double submit), and scripts that other scripts depend on through inline "after" code are no longer moved out of order by Delay JS or Defer.
+* Fix: a site could crash completely (wp-admin "Cannot redeclare wp_cache_init()") after turning Object Cache off; re-save/Install Drop-in once to update. Fix: Delay JS no longer double-submits a form, and inline "after" code stays in order.
 
 = 1.2.0 =
-* New: optional Page Cache Preload (off by default, Cache Files tab → Page Cache). After the cache is cleared, WordPress cron visits your home page and up to 500 recently updated public pages in the background, a few at a time, so the first visitors get fast cached pages. Only your own site is contacted; it stops by itself if requests fail, runs at most once every 10 minutes, and rebuilds expired pages automatically.
-* Change: the Page Cache lifespan is now limited to 1–24 hours (was 72). Longer lifespans could leave forms on cached pages with expired security tokens. Higher saved values are lowered to 24.
+* New: optional Page Cache Preload — after a cache clear, cron warms the home page and up to 500 recent pages in the background. Change: Page Cache lifespan capped at 1–24 hours (was 72) to avoid expired form tokens on cached pages.
 
 = 1.1.14 =
-* New: optional Page Cache (off by default, Cache Files tab). Visitors who are not logged in get a stored HTML copy of public pages, served before WordPress loads the theme. Automatically skipped for logged-in users, carts/checkouts, forms and personalised pages; cleared when you edit content, menus, widgets, themes or these settings. Separate mobile copies are kept only for pages that need them. "Purge ALL Cache" now empties it too.
-* New: admin bar "Purge ALL Cache" is a one-click button (with a confirmation) that returns you to the page you were on and shows the result on screen. The admin bar Object Cache purge button now also asks for confirmation on every screen.
-* Fix: the admin bar "Purge ALL Cache" link could open the wrong settings tab and hide the button.
-* Fix: Remove Unused CSS cache was not cleared when you saved a post or switched theme; deleted CSS/JS files no longer leave cached pages pointing at missing files.
-* Fix: administrators now see the original CSS/JS (like the other optimisers) while other logged-in users get the minified files. The "Enable Cache for Logged-In Users" option was removed because it never affected anything else.
-* Fix: .htaccess browser-cache rules no longer override an app's own Cache-Control, only mark versioned CSS/JS as immutable, and no longer cover feeds or robots.txt (re-save settings to refresh the rules).
-* Fix: Delay JS no longer breaks inline scripts; HTML/CSS/CDN transforms fall back to the untouched page instead of a blank page on very large pages; defer JS skips scripts with inline code that must run after them; page-builder editors, AMP and the Customizer preview are left alone.
-* Fix: Object Cache drop-in handles atomic add, increment/decrement, cached false values and a failed pipeline correctly, and uses fewer round trips (batched reads and writes).
-* Improvement: faster CSS/JS minify cache lookups, cached inline CSS and a lighter CDN WebP/AVIF check.
+* New: optional Page Cache (static HTML for logged-out visitors, auto-skipped for carts/forms/personalised pages) and a one-click admin-bar "Purge ALL Cache" button. Several fixes: Remove Unused CSS cache invalidation on save, admin/logged-in users always see original CSS/JS, safer .htaccess browser-cache rules, Delay JS no longer breaks inline scripts, faster Object Cache round-trips.
 
 = 1.1.13 =
-* Security: block web access to the object-cache drop-in backup folder (backups of another plugin's drop-in can contain cache passwords) and use unguessable backup names.
-* Security: stop a stylesheet/script symlink from exposing wp-config.php through the minified-file cache.
-* Security: never save an Object Cache config containing a password unless the file's access protection is confirmed; show a clear error otherwise.
-* Fix: replacing or restoring an object-cache drop-in now works on PHP-FPM hosts (a real PHP CLI is used for validation) and explains clearly when it cannot run.
-* Fix: clearing the Object Cache no longer wipes other sites or apps sharing the same Redis/Memcached server; only this site's entries are removed.
-* Fix: CSS minification no longer changes selectors such as ".a :hover" or text inside quoted strings.
-* Improvement: admin code reorganized into smaller files for easier maintenance (no change in behavior), plus broader automated tests and real WordPress + Redis checks.
+* Security: blocked web access to the object-cache drop-in backup folder (could contain cache passwords), unguessable backup names, drop-in restore now works on PHP-FPM hosts, Object Cache clear no longer wipes other sites/apps sharing the same Redis/Memcached server, CSS minification no longer mangles selectors like ".a :hover" or quoted strings.
 
 = 1.1.12 =
-* Display boolean values in the Recommended Settings preview as Active and Inactive instead of raw 1 and 0, without changing stored values or behavior.
-* Use one exact machine-readable identity across the shipped Object Cache drop-in, ownership checks, and health probes; reject foreign or mismatched drop-ins.
-* Harden object-cache replacement and restoration with path/symlink checks, non-executable verified backups, authenticated restore manifests, transaction locking, retention protection, metadata restoration, isolated health checks, and automatic rollback.
-* Write Object Cache configuration before installation and correct replacement/settings-tab interactions.
-
-* Merge Fonts, CDN, and Cache Exclusions into one Advanced tab without changing saved settings. Existing deep links continue to work; Cloudflare, Predictive Navigation, and Object Cache remain separate tabs.
-
-* Add administrator-only preflight, checksum-verified backup-and-replace, and rollback-capable restore for conflicting object-cache drop-ins.
-
-* Reorganize Dashboard Cache Actions into clearer optimization, generated-cache, and object-cache groups with disk metrics, availability status, compact actions, and responsive layout.
-
-* Move the shared, POST-only Object Cache purge control to the Dashboard and Admin Bar, removing the duplicate Object Cache tab action while retaining settings and health tools.
-
-* Add POST-only Purge ALL Cache with structured disk and Cloudflare results.
-* Add separately confirmed, fail-closed Object Cache purge controls. Object Cache remains excluded from Purge ALL.
-* Add an integration hook for third-party page-cache purges.
-
-* Harden Font Preload v2 origin deduplication with effective ports and render-time revalidation of filtered entries, and correct the related admin guidance.
-
-* Add fail-closed Font Preload v2 URL validation, diagnostics, registry/filter support, and conservative CDN handling.
-
-* Correct Lazy Load compatibility: configurable Core attribute policy starts on WordPress 6.4; WordPress 5.5–6.3 retains native Core behavior.
-* Add deterministic WordPress 6.3/6.4 compatibility coverage and automatic CI execution of every standalone test.
-
-* Replace regex image rewriting and its JavaScript fallback with WordPress Core-managed loading optimization, targeted exclusions, safe thresholds, request gates, and fail-open compatibility behavior.
-
-* Add local-only, site-aware Recommended Settings with exact preview, safe atomic apply/disable, and one-time restore.
-
-* Redesign Predictive Navigation settings with clearer status, accessible mode cards, exclusions, compatibility/privacy guidance, responsive styling, and unchanged saved settings and behavior.
-
-* Add Predictive Navigation for WordPress 6.8+ through Core Speculation Rules, with safe/balanced/fast modes, commerce and sensitive-path exclusions, sanitized custom paths, and no telemetry or external calls. Disabled by default.
-
-* Fix: an internal diagnostic log message related to the 1.0.10 buffer-order
-  fix could write to the PHP error log even when debug logging was not
-  enabled. It now only logs when the site owner has explicitly turned on
-  WordPress debug logging (WP_DEBUG_LOG). No visible behavior change for
-  normal site operation.
+* Reliability/security hardening of the Object Cache drop-in replace/restore flow (path/symlink checks, checksum-verified backups, transaction locking, automatic rollback); Dashboard Cache Actions reorganized; added WordPress 6.8+ Predictive Navigation (Core Speculation Rules, safe/balanced/fast modes, off by default) and local Recommended Settings with safe apply/restore; Lazy Load Core-attribute policy corrected for WP 5.5–6.4; an internal debug-log message now only appears when WP_DEBUG_LOG is explicitly on.
 
 = 1.0.10 =
-* Fix: Delay JS (Advanced mode) could silently do nothing when Remove
-  Unused CSS was also enabled. Both features open a nested PHP output
-  buffer; Remove Unused CSS's shutdown handler used a weak check that
-  could close Delay JS's still-open inner buffer first and discard its
-  rewritten output before the real page content was delivered — sites
-  received the original, un-delayed scripts even though the setting was
-  on. Both buffers now close in the correct order and Remove Unused CSS
-  verifies it is closing exactly its own buffer before doing so.
-* Fix: Delay JS (Simple mode) now preserves a script's original `type`
-  (e.g. `module`) plus `integrity`, `crossorigin`, `nonce`, and
-  `referrerpolicy` attributes when the script is restored after user
-  interaction. Previously these were dropped, which could break ES
-  module scripts and scripts protected by Subresource Integrity or a
-  nonce-based Content-Security-Policy.
+* Fix: Delay JS (Advanced) could silently do nothing when Remove Unused CSS was also enabled — a nested-output-buffer close-order bug discarded Delay JS's rewritten output. Fix: Delay JS (Simple) now preserves a script's `type`/`integrity`/`crossorigin`/`nonce`/`referrerpolicy` attributes on restore.
 
 = 1.0.9 =
-* New: "Cloudflare" settings tab — connect a Cloudflare zone with an API
-  Token (auto-detects the matching zone for this site's domain via "Test
-  Connection"), purge the Cloudflare edge cache with one click (optionally
-  in sync with the plugin's own Clear Cache button), and turn Cloudflare
-  Development Mode on/off/check status without leaving wp-admin. All calls
-  are admin-triggered only and rate-limited; nothing runs on a normal
-  front-end page load.
-* New: optional "Serve WebP/AVIF Images" toggle in the CDN tab. When
-  enabled, JPG/PNG image URLs are swapped for a same-named .avif or .webp
-  file when one already exists next to it and the visitor's browser
-  declares support for that format. Prefers AVIF over WebP when both are
-  supported and both files exist. This plugin does not generate or convert
-  any images itself — it only rewrites the URL when a matching file is
-  already present on disk (e.g. created by WordPress core, a theme build
-  step, or another optimization tool). Off by default.
-* Fixed: Object Cache (Redis) reported "connected" in the settings page
-  but was silently never actually being used — a scoping bug meant the
-  saved config never reached the connection code. Object Cache now
-  actually connects and caches.
-* Fixed: two crashes that could bring down wp-admin (white screen) on
-  sites using the Object Cache: caching the logged-in user (`users` group)
-  or the update-count indicator (`site-transient` group) through Redis
-  could corrupt on read-back. Both groups are now kept out of the
-  persistent Redis cache. **If you already had Object Cache enabled**,
-  clear/flush your Redis cache once after updating to remove any
-  already-corrupted entries.
-* Fixed: `install_dropin()` no longer installs the Object Cache drop-in
-  on a site with no valid saved configuration, which could previously
-  crash the entire site.
+* New: Cloudflare tab (API-token zone detection, one-click purge, Development Mode toggle) and an optional Serve WebP/AVIF Images toggle. Fixed: Object Cache (Redis) silently never actually connecting; two crashes that could white-screen wp-admin via the `users`/`site-transient` cache groups (flush Redis once after updating); `install_dropin()` no longer installs without a valid saved config.
 
 = 1.0.8 =
-* Maintenance: `Requires PHP` raised to 8.1 (7.4 reached end-of-life in
-  November 2022 and no longer receives security patches). No functional
-  changes.
+* Maintenance: `Requires PHP` raised to 8.1 (7.4 reached end-of-life). No functional changes.
 
 = 1.0.7 =
-* Security (hardening): the internal URL-to-path resolver used by CSS/JS
-  minification and Remove Unused CSS now canonicalizes candidate paths with
-  `realpath()` and verifies they stay inside `wp-content`/site root, and only
-  ever resolves genuine `.css`/`.js` asset URLs. Previously a crafted asset
-  URL containing `../` could point the resolver at files outside the intended
-  directory, or at a non-asset file inside the site root (e.g. `wp-config.php`)
-  that could then be read and cached. Defence-in-depth: asset URLs come from
-  registered themes/plugins, so exploitation required elevated access, but the
-  resolver is now strict regardless.
-* Reliability: the root `.htaccess` file is now backed up once
-  (`.htaccess.bepluspb-bak`) before this plugin first inserts its
-  browser-cache/compression rules, so the original can be restored if a write
-  is ever interrupted.
+* Security (hardening): the CSS/JS minify and Remove Unused CSS URL-to-path resolver now canonicalizes with `realpath()` and verifies the result stays inside the site root before reading a file. Reliability: root `.htaccess` is backed up once before this plugin's first write.
 
 = 1.0.6 =
-* Fixed: Remove Unused CSS cache was not invalidated when a page's content
-  changed (e.g. editing a post to add a shortcode/block whose CSS class was
-  previously stripped out of the cached stylesheet). The cache only checked
-  whether the *source* stylesheet file had changed, not whether the *page
-  content* had — so a stale, over-trimmed CSS file could keep being served
-  after a content edit until someone noticed broken styling and manually
-  clicked "Clear Cache". Now automatically purged on: saving/publishing a
-  post, a scheduled post going live, switching themes, and saving Customizer
-  changes.
+* Fixed: Remove Unused CSS cache wasn't invalidated when a page's own content changed (only the stylesheet file's mtime was checked) — now purged automatically on post save/publish, theme switch and Customizer save.
 
 = 1.0.5 =
-* Security: the Object Cache config file (`wp-content/.bepluspb_oc.json`), which
-  can contain a plaintext Redis/Memcached AUTH password, is now blocked from
-  direct HTTP access via an auto-generated `.htaccess` rule in `wp-content/`
-  (Apache/LiteSpeed). Previously this file was served directly if requested.
-  Sites on nginx should add an equivalent `location ~ /\.bepluspb_oc\.json { deny all; }`
-  rule manually, since nginx does not read `.htaccess` files.
-* Security: the Object Cache drop-in now unserializes cached values with
-  `allowed_classes => false`, preventing PHP Object Injection if a cache
-  value is ever read back in a tampered or unexpected state.
+* Security: the Object Cache config file (can hold a plaintext Redis/Memcached password) is now blocked from direct HTTP access via `.htaccess` (nginx sites need an equivalent rule manually); cached values are now unserialized with `allowed_classes => false` to prevent PHP Object Injection.
 
 = 1.0.4 =
-* Added Object Cache support: persistent caching via Redis or Memcached with a WP drop-in (wp-content/object-cache.php).
-* New "Object Cache" settings tab: driver selection (Redis/Memcached), host/port, Redis AUTH password, Redis DB index, persistent connection, global groups, non-persistent groups.
-* Connection test button with live AJAX result.
-* Install/Remove drop-in buttons directly from the settings page.
-* Config file (.bepluspb_oc.json) written to wp-content for zero-overhead bootstrap by the drop-in.
-* Uninstall script now removes the object-cache drop-in and config file.
-* Added "⚡ Enable All Recommended" button to the Dashboard tab — activates all recommended settings in one click (skips settings that require manual prerequisites, e.g. htaccess not writable).
-* Status tab now includes a "PHP Extensions" panel showing availability of Redis, Memcached, OPcache, cURL, GD/ImageMagick, mbstring, OpenSSL, zlib, and intl.
+* Added Object Cache support (Redis/Memcached drop-in) with its own settings tab, connection test, install/remove buttons, and a "⚡ Enable All Recommended" one-click button on the Dashboard.
 
 = 1.0.3 =
-* Added QUIC.cloud (or any pull-zone) CDN support: new "CDN" settings tab rewrites enqueued CSS/JS, media library images (incl. srcset), and matching content/widget URLs to a configured CDN domain.
-* New options: Enable CDN, CDN URL, File Types, Exclude from CDN.
+* Added QUIC.cloud (or any pull-zone) CDN support: rewrites enqueued CSS/JS, media library images (incl. srcset) and matching content/widget URLs to a configured CDN domain.
 
 = 1.0.2 =
-* Added Remove Unused CSS: per-URL cached stripping of unused CSS rules, with Unused CSS Selector Safelist and Unused CSS URL Excludes options.
+* Added Remove Unused CSS: per-URL cached stripping of unused CSS rules, with a selector safelist and URL excludes.
 
 = 1.0.1 =
-* Added Delay Mode option (Simple / Advanced) for JS delay.
-* Added JS Release Delay (ms): fallback timer that releases delayed scripts after above-fold images and fonts load; 0 = user interaction only.
-* JS delay now applies to all users including logged-in administrators.
-* Renamed "Image-Load Wait" setting to "JS Release Delay (ms)" for accuracy.
+* Added Delay Mode (Simple / Advanced) and JS Release Delay (ms) fallback timer for JS delay; now applies to logged-in administrators too.
 
 = 1.0.0 =
-* Initial release.
-* JavaScript delay (Simple / Advanced mode) and defer with per-script exclude list.
-* JS Release Delay: fallback timer that releases delayed scripts after above-fold images and fonts load; `0` = user interaction only.
-* CSS inline minification and non-render-blocking preload swap.
-* CSS file minification with content-hash disk cache.
-* JS file minification with safe comment stripper (respects string literals, ASI).
-* Native lazy loading for `<img>` and `<picture>` elements.
-* IntersectionObserver polyfill for lazy load in older browsers.
-* Skip first N images (LCP protection), exclude by class / ID / filename.
-* Remove emoji, wp-embed, Gutenberg block CSS, WooCommerce assets on non-shop pages.
-* HTML minification and comment/JS-comment/CSS-comment stripping.
-* Browser cache and gzip/brotli rules injected into .htaccess via insert_with_markers().
-* Admin bar "Beplus Performance Booster" menu with cache size/file count panel and one-click clear.
-* Per-page cache-disable meta box on all public post type edit screens.
-* Uninstall script cleans up all options, rules, cache files, and post meta.
+* Initial release: JS delay/defer, JS Release Delay fallback timer, CSS/JS minification with disk cache, native lazy loading with an IntersectionObserver polyfill, LCP image protection, asset cleanup (emoji/wp-embed/Gutenberg/WooCommerce on non-shop pages), HTML minification, browser-cache/gzip .htaccess rules, per-page cache-disable meta box, and a full uninstall script.
+
+(Full historical changelog: https://github.com/minhpham2015/beplus-performance-optimizer/blob/master/CHANGELOG.md)
 
 == Upgrade Notice ==
 
