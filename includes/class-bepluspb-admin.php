@@ -184,8 +184,9 @@ class BEPLUSPB_Admin {
 					/* translators: %d: number of settings. */
 					'importDone'     => __( 'Settings changed: %d. Look through the pages, then press "Save changes".', 'beplus-performance-booster' ),
 					'importNone'     => __( 'The file has the same settings as this site. Nothing to change.', 'beplus-performance-booster' ),
-					/* translators: %d: number of settings. */
-					'importSkipped'  => __( 'Left out, because this site cannot use them: %d.', 'beplus-performance-booster' ),
+					/* translators: %s: names of settings. */
+					'importSkipped'  => __( 'Left out, because this site cannot use them now: %s.', 'beplus-performance-booster' ),
+					'importOff'      => __( '"All optimizations" is off on this site: switch it on in Overview, or the settings do nothing.', 'beplus-performance-booster' ),
 					'importBad'      => __( 'This is not a settings file of Beplus Performance Booster.', 'beplus-performance-booster' ),
 					'importNewer'    => __( 'This file comes from a newer version of the plugin. Update the plugin on this site first.', 'beplus-performance-booster' ),
 					'safeNonce'      => wp_create_nonce( 'bepluspb_toggle_safe_mode' ),

@@ -137,7 +137,8 @@ $GLOBALS['st']['filter'] = null; BEPLUSPB_Compat::reset();
 // ---- Settings form -----------------------------------------------------------
 t_ok( "woocommerce\nelementor" === $C::sanitize_skipped( array( 'woocommerce' => '1', 'elementor' => '1', 'divi' => '', 'nope' => '1', '<b>' => '1' ) ), 'checked boxes of known rules are kept, the rest dropped' );
 t_ok( "woocommerce" === $C::sanitize_skipped( array( 'woocommerce', 'woocommerce', 'bogus' ) ), 'a plain list of ids works and is de-duplicated' );
-t_ok( '' === $C::sanitize_skipped( 'woocommerce' ) && '' === $C::sanitize_skipped( null ), 'non-array input: nothing skipped' );
+t_ok( '' === $C::sanitize_skipped( null ) && '' === $C::sanitize_skipped( '' ) && '' === $C::sanitize_skipped( '<b>' ), 'no usable input: nothing skipped' );
+t_ok( "woocommerce\nelementor" === $C::sanitize_skipped( "woocommerce\nelementor" ), 'the stored value survives being sanitized again (AJAX switches save the whole row)' );
 t_ok( array( 'a', 'b' ) === $C::skipped_ids( array( 'auto_exclude_off' => "a\n\nb\n" ) ), 'skipped ids parsed from the stored text' );
 
 // ---- The overview the settings screen prints -----------------------------------

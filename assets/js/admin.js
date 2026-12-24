@@ -620,8 +620,24 @@
 				if (result === true) { changed.push(el); }
 			});
 			follow(changed);
-			var left = Object.keys(file.settings).filter(function (name) { return !done[name]; }).length;
-			return (changed.length ? i18n.importDone.replace('%d', changed.length) : i18n.importNone) + (left ? ' ' + i18n.importSkipped.replace('%d', left) : '');
+			// Name what this site could not take (no .htaccess, no WooCommerce...); an empty value is no loss.
+			var left = [];
+			Object.keys(file.settings).forEach(function (name) {
+				var value = file.settings[name];
+				if (done[name] || !value || value === '0') { return; }
+				var el   = fields(form).filter(function (f) { return nameOf(f) === name; })[0];
+				if (el && isTick(el) && el.checked) { return; } // Locked, but already on.
+				var row  = el && el.type === 'radio' && el.closest('.bepluspb-form-row'); // A radio's own label names the choice.
+				var text = el ? Array.prototype.map.call((row && row.querySelectorAll('.bepluspb-form-row-label label')) || el.labels || [], function (l) { return l.textContent.trim(); }).filter(Boolean)[0] : '';
+				text = text || name.split('.')[0].slice(0, 40);
+				if (left.indexOf(text) < 0) { left.push(text); }
+			});
+			var master = document.getElementById('bepluspb-cache-enabled-toggle');
+			return [
+				changed.length ? i18n.importDone.replace('%d', changed.length) : i18n.importNone,
+				left.length ? i18n.importSkipped.replace('%s', function () { return left.slice(0, 8).join(', ') + (left.length > 8 ? '…' : ''); }) : '',
+				master && !master.checked ? i18n.importOff : ''
+			].filter(Boolean).join(' ');
 		}
 		importBox.addEventListener('change', function () {
 			var file = importBox.files && importBox.files[0];

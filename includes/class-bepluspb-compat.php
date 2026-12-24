@@ -163,11 +163,17 @@ class BEPLUSPB_Compat {
 	/**
 	 * Clean the "Skip" checkboxes of the settings form.
 	 *
-	 * @param mixed $posted Posted value: id => 1 (checkbox names) or a list of ids.
+	 * Also takes its own stored form: a switch that saves by itself (AJAX) sends the stored row through
+	 * sanitize_options() again, and dropping a string here emptied the administrator's list.
+	 *
+	 * @param mixed $posted Posted value: id => 1 (checkbox names), a list of ids, or the stored newline-separated ids.
 	 * @return string Newline-separated ids of known rules.
 	 */
 	public static function sanitize_skipped( $posted ) {
 		$ids = array();
+		if ( is_string( $posted ) ) {
+			$posted = preg_split( '/\R/', $posted );
+		}
 		if ( is_array( $posted ) ) {
 			foreach ( $posted as $key => $value ) {
 				$ids[] = is_string( $key ) && ! is_numeric( $key ) ? ( $value ? $key : '' ) : ( is_string( $value ) ? $value : '' );
