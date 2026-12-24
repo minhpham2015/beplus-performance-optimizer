@@ -34,7 +34,8 @@ checking whether it would break the SVN slug binding).
   sections, the informational "Beplus Pro" page). One menu entry = one panel `#bepluspb-tab-{id}`; panels of built-in
   settings share ONE form (`#bepluspb-settings-form`), so every option must have its field in it exactly once
   (`tests/test-admin-pages.php`). Old ids (`cache_files`, `advanced`) stay as aliases in `admin.js`. A switch that saves
-  by itself (AJAX) must also update the form through `storeInForm()`, or a later save reverts it. The header search indexes `.bepluspb-form-row` labels and `.bepluspb-card-header h2` in
+  by itself (AJAX) must also update the form through `storeInForm()`, or a later save reverts it. Export/import and "defaults" (2.0.0, `admin.js`) only read and fill in this form, never add an upload endpoint for them;
+  an option that holds a secret or belongs to one site must match `ONE_SITE` there (test: `tests/test-settings-transfer.php`). The header search indexes `.bepluspb-form-row` labels and `.bepluspb-card-header h2` in
   the browser: a new setting needs a row with a label, nothing else (a renamed one keeps its old name in `data-keywords`). Text under a
   setting: sentence case, "clear" (never "purge") a cache, the same option name everywhere; one or two short sentences, the details go in `self::more()` ("Learn more"). Styles:
   `assets/css/admin-settings.css` (settings page only, colours as `--bpb-*`); `assets/css/admin.css` is loaded on every

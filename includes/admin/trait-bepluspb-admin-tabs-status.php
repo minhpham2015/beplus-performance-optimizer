@@ -521,6 +521,38 @@ trait BEPLUSPB_Admin_Tabs_Status {
 	}
 
 	/**
+	 * Render the "Export and import settings" card.
+	 *
+	 * Both work in the browser (assets/js/admin.js): the file is made from the settings form, and an imported file only
+	 * fills that form in. Saving goes through sanitize_options() like any other change, so nothing here accepts a file.
+	 */
+	private static function render_card_transfer() {
+		?>
+		<div class="bepluspb-card" id="bepluspb-transfer">
+			<div class="bepluspb-card-header">
+				<h2><?php esc_html_e( 'Export and import settings', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Use the same settings on another site.', 'beplus-performance-booster' ); ?></p>
+			</div>
+			<div class="bepluspb-card-body">
+				<div class="bepluspb-transfer">
+					<div>
+						<button type="button" class="button" id="bepluspb-export"><?php esc_html_e( 'Export settings', 'beplus-performance-booster' ); ?></button>
+						<p class="description"><?php esc_html_e( 'Downloads the saved settings as a file.', 'beplus-performance-booster' ); ?></p>
+					</div>
+					<div>
+						<label for="bepluspb-import"><?php esc_html_e( 'Import settings', 'beplus-performance-booster' ); ?></label>
+						<input type="file" id="bepluspb-import" accept=".json,application/json">
+						<p class="description"><?php esc_html_e( 'Fills in the settings pages. Nothing changes on your site until you save.', 'beplus-performance-booster' ); ?></p>
+					</div>
+				</div>
+				<p id="bepluspb-transfer-status" role="status"></p>
+				<p class="description"><?php esc_html_e( 'What belongs to one site is never in the file: passwords and tokens, Object cache, Cloudflare, the CDN address, priority images, fonts to preload and saved Critical CSS. "All optimizations" and Safe testing stay as they are on each site.', 'beplus-performance-booster' ); ?></p>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
 	 * Render the Recommendations panel shown at the top of the Status tab.
 	 *
 	 * Builds a list of:

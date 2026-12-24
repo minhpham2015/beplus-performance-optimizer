@@ -136,12 +136,13 @@
 	display: flex;
 	flex: none;
 	flex-direction: column;
-	gap: 18px;
 	width: 232px;
 	padding: 20px 12px;
 	border-inline-end: 1px solid var( --bpb-line );
 	background: #fff;
 }
+.bepluspb-menu-list { display: flex; flex-direction: column; gap: 18px; }
+.bepluspb-menu-toggle { display: none; }
 .bepluspb-menu-title { display: block; padding: 0 12px 6px; color: var( --bpb-muted ); font-size: 12px; font-weight: 600; }
 .bepluspb-menu-group--end { padding-top: 12px; border-top: 1px solid var( --bpb-line ); }
 .bepluspb-tab-btn {
@@ -366,6 +367,16 @@
 .bepluspb-pro-row b.is-pro { color: var( --bpb-link ); }
 .bepluspb-list { padding-inline-start: 20px; list-style: disc; color: var( --bpb-muted ); }
 
+/* ---- Defaults, export and import ---- */
+.bepluspb-reset-page { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 4px; }
+.bepluspb-reset-page [role="status"],
+#bepluspb-transfer-status { color: var( --bpb-ink ); font-weight: 600; }
+.bepluspb-transfer { display: grid; grid-template-columns: repeat( auto-fit, minmax( 260px, 1fr ) ); gap: 20px; align-items: start; }
+.bepluspb-transfer label { display: block; margin-bottom: 6px; font-weight: 600; }
+.bepluspb-transfer input[type="file"] { max-width: 100%; }
+.bepluspb-transfer .description { margin: 6px 0 0; }
+#bepluspb-transfer-status:empty { display: none; }
+
 /* ---- System status ---- */
 .bepluspb-rec-count { display: inline-block; min-width: 22px; margin-inline-start: 6px; padding: 0 7px; border-radius: 11px; background: var( --bpb-tint-strong ); color: var( --bpb-link ); font-size: 12px; line-height: 22px; text-align: center; }
 .bepluspb-rec-item { display: flex; gap: 14px; padding: 16px 0; }
@@ -400,10 +411,13 @@
 
 @media ( max-width: 960px ) {
 	.bepluspb-shell { flex-direction: column; }
-	.bepluspb-tabs-nav { flex-direction: row; gap: 4px; width: 100%; padding: 8px 12px; overflow-x: auto; border-inline-end: 0; border-bottom: 1px solid var( --bpb-line ); }
-	.bepluspb-menu-group { display: contents; }
-	.bepluspb-menu-title { display: none; }
-	.bepluspb-tab-btn { flex: none; width: auto; min-height: 44px; }
+	.bepluspb-tabs-nav { box-sizing: border-box; width: 100%; padding: 8px 16px; border-inline-end: 0; border-bottom: 1px solid var( --bpb-line ); }
+	.bepluspb-menu-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var( --bpb-control ); border-radius: 6px; background: #fff; color: var( --bpb-ink ); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+	.bepluspb-menu-current { flex: 1; }
+	.bepluspb-tabs-nav.is-open .dashicons-arrow-down-alt2 { transform: rotate( 180deg ); }
+	.bepluspb-menu-list { display: none; padding: 14px 0 8px; }
+	.bepluspb-tabs-nav.is-open .bepluspb-menu-list { display: flex; }
+	.bepluspb-tab-btn { min-height: 44px; }
 	.bepluspb-main { max-width: none; width: 100%; padding: 20px 16px; }
 }
 

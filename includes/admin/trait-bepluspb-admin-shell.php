@@ -181,6 +181,14 @@ trait BEPLUSPB_Admin_Shell {
 		);
 		?>
 		<nav class="bepluspb-tabs-nav" aria-label="<?php esc_attr_e( 'Beplus Performance', 'beplus-performance-booster' ); ?>">
+			<?php // On small screens this button opens the menu and shows the open page; hidden on wide ones. ?>
+			<button type="button" class="bepluspb-menu-toggle" aria-expanded="false" aria-controls="bepluspb-menu-list">
+				<span class="dashicons dashicons-menu-alt3" aria-hidden="true"></span>
+				<span class="screen-reader-text"><?php esc_html_e( 'Choose a page. Open now:', 'beplus-performance-booster' ); ?></span>
+				<span class="bepluspb-menu-current"><?php echo esc_html( (string) reset( $tabs ) ); ?></span>
+				<span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>
+			</button>
+			<div class="bepluspb-menu-list" id="bepluspb-menu-list">
 			<?php foreach ( $groups as $group => $title ) : ?>
 				<?php
 				$items = array();
@@ -217,6 +225,7 @@ trait BEPLUSPB_Admin_Shell {
 				<?php endforeach; ?>
 			</div>
 			<?php endforeach; ?>
+			</div>
 		</nav>
 		<?php
 	}

@@ -16,6 +16,22 @@
 	var btns    = document.querySelectorAll('.bepluspb-tab-btn');
 	var panels  = document.querySelectorAll('.bepluspb-tab-panel');
 	var menu    = document.querySelector('.bepluspb-tabs-nav');
+	var menuToggle  = menu && menu.querySelector('.bepluspb-menu-toggle');
+	var menuCurrent = menu && menu.querySelector('.bepluspb-menu-current');
+
+	/** Small screens only: the menu is a list behind one button that names the open page. */
+	function openMenu(open) {
+		if (!menuToggle) { return; }
+		menu.classList.toggle('is-open', open);
+		menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+	}
+
+	if (menuToggle) {
+		menuToggle.addEventListener('click', function () { openMenu(!menu.classList.contains('is-open')); });
+		menu.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape' && menu.classList.contains('is-open')) { openMenu(false); menuToggle.focus(); }
+		});
+	}
 
 	// Links, bookmarks and stored values made for older versions: the "Cache Files" and "Advanced" tabs were split
 	// into one page per topic.
@@ -47,10 +63,7 @@
 			var active = b.dataset.tab === id;
 			b.classList.toggle('active', active);
 			if (active) { b.setAttribute('aria-current', 'page'); } else { b.removeAttribute('aria-current'); }
-			// On phones the menu is one scrolling row: keep the open page in view.
-			if (active && menu && menu.scrollWidth > menu.clientWidth) {
-				menu.scrollLeft += b.getBoundingClientRect().left - menu.getBoundingClientRect().left - (menu.clientWidth - b.offsetWidth) / 2;
-			}
+			if (active && menuCurrent) { menuCurrent.textContent = b.querySelector('.bepluspb-tab-name').textContent; }
 		});
 		panels.forEach(function (p) {
 			p.classList.toggle('active', p.id === 'bepluspb-tab-' + id || p.getAttribute('data-attach') === id);
@@ -67,6 +80,8 @@
 	btns.forEach(function (btn) {
 		btn.addEventListener('click', function () {
 			activate(btn.dataset.tab);
+			openMenu(false);
+			if (!btn.getClientRects().length && menuToggle) { menuToggle.focus({ preventScroll: true }); } // The list just closed.
 			window.scrollTo(0, 0);
 			// Keep the address in step, so reload and bookmarks open this page.
 			if (window.history && history.replaceState) { history.replaceState(null, '', '#bepluspb-tab-' + btn.dataset.tab); }
@@ -283,6 +298,7 @@
 			if (!el) {
 				window.scrollTo(0, 0);
 				var btn = document.getElementById('bepluspb-tab-btn-' + item.panel);
+				if (btn && !btn.getClientRects().length) { btn = menuToggle; }
 				if (btn) { btn.focus({ preventScroll: true }); }
 				return;
 			}
@@ -467,6 +483,163 @@
 		rdelayPreset.addEventListener('change', syncRdelayPreset);
 		rdelayInput.style.display = rdelayPreset.value === 'custom' ? '' : 'none';
 	}
+
+	// -------------------------------------------------------------------------
+	// Defaults per page, export and import. All of them only read or fill in the settings form: the administrator
+	// looks at the result and saves (or discards) it, and the server sanitizes it like any other change.
+	// -------------------------------------------------------------------------
+
+	(function () {
+		var i18n = window.bepluspbAdmin;
+		if (!form || !i18n || !i18n.defaults) { return; }
+		var MARK   = 'beplus-performance-booster';
+		var FORMAT = 1;
+		// Belongs to one site: secrets, servers and addresses. Neither exported nor imported.
+		var ONE_SITE = /^(safe_mode_admins_only|cloudflare_.*|object_cache_.*|cdn_enabled|cdn_url|priority_images|font_preload)$/;
+		// Never emptied by "defaults": the administrator would have to look the secret up again.
+		var SECRETS = /^(cloudflare_api_token|object_cache_password)$/;
+
+		// "bepluspb_settings[a][b]" => "a.b"
+		function nameOf(el) {
+			if (!el.name || el.type === 'hidden' || el.name.indexOf(optionKey + '[') !== 0) { return ''; }
+			return el.name.slice(optionKey.length + 1, -1).split('][').join('.');
+		}
+		function fields(root) {
+			return Array.prototype.filter.call(form.elements, function (el) { return nameOf(el) && root.contains(el); });
+		}
+		function isTick(el) { return el.type === 'checkbox'; }
+
+		/** Put a value into a field. Returns null when the field cannot take it, else whether something changed. */
+		function put(el, value) {
+			if (el.disabled || value === null || typeof value === 'object') { return null; }
+			value = value === true ? '1' : value === false ? '0' : String(value);
+			var old;
+			if (isTick(el)) {
+				if (value !== '1' && value !== '0' && value !== '') { return null; }
+				old = el.checked;
+				el.checked = value === '1';
+				return old !== el.checked;
+			}
+			if (el.type === 'radio') {
+				if (el.value !== value) { return false; }
+				old = el.checked;
+				el.checked = true;
+				return !old;
+			}
+			if (el.options && !Array.prototype.some.call(el.options, function (o) { return o.value === value; })) { return null; }
+			old = el.value;
+			el.value = value;
+			if (el.type === 'number' && (el.value === '' || !el.checkValidity())) { el.value = old; return null; }
+			return old !== el.value;
+		}
+
+		/** Let the rows that depend on a changed field follow, and the save bar count. */
+		function follow(changed) {
+			changed.forEach(function (el) { el.dispatchEvent(new Event('change', { bubbles: true })); });
+			if (rdelayPreset && rdelayInput) {
+				var known = Array.prototype.some.call(rdelayPreset.options, function (o) { return o.value === rdelayInput.value; });
+				rdelayPreset.value = known ? rdelayInput.value : 'custom';
+				rdelayInput.style.display = known ? 'none' : '';
+			}
+			refreshSaveBar();
+			markUsedSections();
+		}
+
+		// --- Defaults of one page ---
+		panels.forEach(function (panel) {
+			if (!form.contains(panel) || !fields(panel).length) { return; }
+			var row  = document.createElement('div');
+			var btn  = document.createElement('button');
+			var said = document.createElement('span');
+			row.className   = 'bepluspb-reset-page';
+			btn.type        = 'button';
+			btn.className   = 'bepluspb-link-button';
+			btn.textContent = i18n.resetPage;
+			said.setAttribute('role', 'status');
+			row.appendChild(btn);
+			row.appendChild(said);
+			panel.appendChild(row);
+			btn.addEventListener('click', function () {
+				var changed = fields(panel).filter(function (el) {
+					var name = nameOf(el);
+					var key  = name.split('.')[0];
+					if (SECRETS.test(key) || !Object.prototype.hasOwnProperty.call(i18n.defaults, key)) { return false; }
+					// Lists (rules per page type, skipped rules) are empty by default.
+					return put(el, name === key ? i18n.defaults[key] : isTick(el) ? '0' : '') === true;
+				});
+				follow(changed);
+				said.textContent = changed.length ? i18n.resetDone.replace('%d', changed.length) : i18n.resetNone;
+			});
+		});
+
+		// --- Export: the saved values, not what was typed and not saved yet ---
+		function savedValue(el) {
+			if (isTick(el)) { return el.defaultChecked ? 1 : 0; }
+			if (el.options) {
+				var stored = Array.prototype.filter.call(el.options, function (o) { return o.defaultSelected; }).pop() || el.options[0];
+				return stored ? stored.value : '';
+			}
+			return el.defaultValue;
+		}
+		var exportBtn = document.getElementById('bepluspb-export');
+		var importBox = document.getElementById('bepluspb-import');
+		var said      = document.getElementById('bepluspb-transfer-status');
+		if (!exportBtn || !importBox || !said) { return; }
+
+		exportBtn.addEventListener('click', function () {
+			var settings = {};
+			fields(form).forEach(function (el) {
+				var name = nameOf(el);
+				if (ONE_SITE.test(name.split('.')[0]) || el.type === 'password') { return; }
+				if (el.type === 'radio') { if (el.defaultChecked) { settings[name] = el.value; } return; }
+				settings[name] = savedValue(el);
+			});
+			var text = JSON.stringify({ plugin: MARK, format: FORMAT, version: i18n.version, settings: settings }, null, 2);
+			var link = document.createElement('a');
+			link.href     = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+			link.download = 'beplus-performance-settings.json';
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			window.setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+		});
+
+		// --- Import: fill the form in ---
+		function fill(text) {
+			var file = null;
+			try { file = JSON.parse(text); } catch (e) { file = null; }
+			if (!file || file.plugin !== MARK || !file.settings || typeof file.settings !== 'object' || Array.isArray(file.settings)) { return i18n.importBad; }
+			if (!(file.format <= FORMAT)) { return i18n.importNewer; }
+			var changed = [];
+			var done    = {};
+			fields(form).forEach(function (el) {
+				var name = nameOf(el);
+				if (ONE_SITE.test(name.split('.')[0]) || el.type === 'password' || !Object.prototype.hasOwnProperty.call(file.settings, name)) { return; }
+				var result = put(el, file.settings[name]);
+				if (el.type === 'radio' ? el.checked && el.value === String(file.settings[name]) : result !== null) { done[name] = 1; }
+				if (result === true) { changed.push(el); }
+			});
+			follow(changed);
+			var left = Object.keys(file.settings).filter(function (name) { return !done[name]; }).length;
+			return (changed.length ? i18n.importDone.replace('%d', changed.length) : i18n.importNone) + (left ? ' ' + i18n.importSkipped.replace('%d', left) : '');
+		}
+		importBox.addEventListener('change', function () {
+			var file = importBox.files && importBox.files[0];
+			if (!file) { return; }
+			if (file.size > 1048576) { said.textContent = i18n.importBad; importBox.value = ''; return; }
+			var reader = new FileReader();
+			reader.onload  = function () { said.textContent = fill(String(reader.result)); importBox.value = ''; };
+			reader.onerror = function () { said.textContent = i18n.importBad; importBox.value = ''; };
+			reader.readAsText(file);
+		});
+
+		if (discard) {
+			discard.addEventListener('click', function () {
+				document.querySelectorAll('.bepluspb-reset-page [role="status"]').forEach(function (el) { el.textContent = ''; });
+				said.textContent = '';
+			});
+		}
+	}());
 
 	// Confirm destructive purge forms and prevent accidental double submission.
 	document.querySelectorAll('form.bepluspb-purge-form').forEach(function (form) {

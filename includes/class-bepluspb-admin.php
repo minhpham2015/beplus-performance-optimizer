@@ -175,6 +175,19 @@ class BEPLUSPB_Admin {
 				array(
 					'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
 					'optionsKey'     => BEPLUSPB_OPTIONS_KEY,
+					'version'        => BEPLUSPB_VERSION,
+					'defaults'       => bepluspb_default_options(), // Shipped values only, never the stored ones.
+					'resetPage'      => __( 'Set this page back to the defaults', 'beplus-performance-booster' ),
+					/* translators: %d: number of settings. */
+					'resetDone'      => __( 'Set back: %d. Nothing is saved until you press "Save changes".', 'beplus-performance-booster' ),
+					'resetNone'      => __( 'This page already has the default settings.', 'beplus-performance-booster' ),
+					/* translators: %d: number of settings. */
+					'importDone'     => __( 'Settings changed: %d. Look through the pages, then press "Save changes".', 'beplus-performance-booster' ),
+					'importNone'     => __( 'The file has the same settings as this site. Nothing to change.', 'beplus-performance-booster' ),
+					/* translators: %d: number of settings. */
+					'importSkipped'  => __( 'Left out, because this site cannot use them: %d.', 'beplus-performance-booster' ),
+					'importBad'      => __( 'This is not a settings file of Beplus Performance Booster.', 'beplus-performance-booster' ),
+					'importNewer'    => __( 'This file comes from a newer version of the plugin. Update the plugin on this site first.', 'beplus-performance-booster' ),
 					'safeNonce'      => wp_create_nonce( 'bepluspb_toggle_safe_mode' ),
 					'oneChange'      => __( '1 change not saved', 'beplus-performance-booster' ),
 					/* translators: %d: number of changed settings. */
@@ -788,6 +801,7 @@ class BEPLUSPB_Admin {
 					<?php
 					self::render_page_title( __( 'System status', 'beplus-performance-booster' ), __( 'What this server offers and what could be better.', 'beplus-performance-booster' ) );
 					self::render_section_status();
+					self::render_card_transfer();
 					?>
 				</div>
 
