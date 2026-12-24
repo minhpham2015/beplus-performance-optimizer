@@ -14,11 +14,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Recommended Settings no longer asks for a plan or a level.** It shows one recommendation, detected from the site (shop, membership, large site, Elementor); the detection runs again on the server when it is applied. `BEPLUSPB_Recommendations` keeps its levels for add-ons. Delay JS that is already on is left on, with a warning (`keep_own_choices()`).
 - Settings descriptions are one or two short sentences; the details moved behind "Learn more" (`BEPLUSPB_Admin::more()`).
 - **Texts and order of the settings.** One spelling (sentence case, "Clear" instead of "Purge") and one name per option on every screen. Single-option sections were merged: "More options" (Page cache), "Exclusions" and "Advanced" (JavaScript), "Exclusions" (CSS, Images). Remove unused CSS moved up to the main CSS switches, the release timing of Delay JS shows only in Advanced mode, Heartbeat is collapsed. Page cache "Preload" is now "Rebuild the cache automatically", "Exclude Pages from Cache" is "Exclude pages from cache and minify", and says what still runs there. No option key changed.
+- **Preloading** went from five cards to two. **Images** hides the settings of the other lazy load method (values are kept) and gives Priority images their own card. **Cloudflare** starts with the API Token. **Exclusions** shows the rules for active plugins, the rest is collapsed.
 - System status is shorter: PHP and WordPress side by side, extensions in a grid, folders, server, plugin and active plugins in collapsed sections that say how many rows need a look.
 
 ### Added
 - **Settings search** in the header. `admin.js` builds it from the rows on the page (add-on pages included, field contents left out); choosing a result opens its page and collapsed section.
 - **Filter `bepluspb_admin_tab_meta` for add-ons:** menu group, icon, badge and introduction of an added page, or `attach` to show it below a built-in one. Pages of add-ons that do not use it are listed under "Insight".
+- System status: "Copy report" (plain text, made in the browser, nothing is sent).
 - Filter `bepluspb_show_recommendations`: an add-on that chooses the settings itself hides Recommended settings on the Overview.
 - Safe Testing is saved at once (`wp_ajax_bepluspb_toggle_safe_mode`, nonce, then `manage_options`).
 

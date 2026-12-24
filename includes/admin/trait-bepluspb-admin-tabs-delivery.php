@@ -131,7 +131,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_resource_hints_preconnect"><?php esc_html_e( 'Preconnect', 'beplus-performance-booster' ); ?></label>
-						<p class="bepluspb-row-desc"><?php esc_html_e( 'One origin per line, up to 4.', 'beplus-performance-booster' ); ?></p>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'One server address per line, up to 4.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<textarea id="bepluspb_resource_hints_preconnect"
@@ -154,7 +154,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_resource_hints_dns_prefetch"><?php esc_html_e( 'DNS-prefetch', 'beplus-performance-booster' ); ?></label>
-						<p class="bepluspb-row-desc"><?php esc_html_e( 'One origin per line, up to 10.', 'beplus-performance-booster' ); ?></p>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'One server address per line, up to 10.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<textarea id="bepluspb_resource_hints_dns_prefetch"
@@ -200,61 +200,6 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 			</div>
 			<div class="bepluspb-card-body">
 
-				<!-- Enable Cloudflare -->
-				<div class="bepluspb-form-row">
-					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_cloudflare_enabled"><?php esc_html_e( 'Enable Cloudflare', 'beplus-performance-booster' ); ?></label>
-					</div>
-					<div class="bepluspb-form-row-field">
-						<label class="bepluspb-check-label">
-							<input type="checkbox" id="bepluspb_cloudflare_enabled"
-								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cloudflare_enabled]" value="1"
-								<?php checked( $opts['cloudflare_enabled'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( '"Clear all cache" also clears the Cloudflare cache of this site.', 'beplus-performance-booster' ); ?></span>
-						</label>
-					</div>
-				</div>
-
-				<!-- Purge by URL on edit -->
-				<div class="bepluspb-form-row">
-					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_cloudflare_purge_on_edit" data-keywords="Purge Edited Pages"><?php esc_html_e( 'Clear edited pages', 'beplus-performance-booster' ); ?></label>
-					</div>
-					<div class="bepluspb-form-row-field">
-						<label class="bepluspb-check-label">
-							<input type="checkbox" id="bepluspb_cloudflare_purge_on_edit"
-								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cloudflare_purge_on_edit]" value="1"
-								<?php checked( $opts['cloudflare_purge_on_edit'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'When a post or page changes, clear only its addresses at Cloudflare.', 'beplus-performance-booster' ); ?></span>
-						</label>
-						<?php $bepluspb_cf_last = BEPLUSPB_Cloudflare::last_auto_purge(); ?>
-						<?php if ( $bepluspb_cf_last ) : ?>
-							<p class="description">
-								<?php
-								echo esc_html(
-									sprintf(
-										/* translators: 1: date and time, 2: "succeeded" or "failed", 3: number of addresses. */
-										__( 'Last automatic clearing: %1$s, %2$s (%3$d addresses).', 'beplus-performance-booster' ),
-										wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $bepluspb_cf_last['time'] ),
-										$bepluspb_cf_last['success'] ? __( 'succeeded', 'beplus-performance-booster' ) : __( 'failed', 'beplus-performance-booster' ),
-										(int) $bepluspb_cf_last['count']
-									)
-								);
-								?>
-								<?php echo ( ! $bepluspb_cf_last['success'] && '' !== $bepluspb_cf_last['message'] ) ? esc_html( $bepluspb_cf_last['message'] ) : ''; ?>
-								<?php echo 'all' === $bepluspb_cf_last['mode'] ? esc_html__( 'It was a bulk edit, so the whole zone was cleared.', 'beplus-performance-booster' ) : ''; ?>
-							</p>
-						<?php endif; ?>
-						<p class="description"><?php esc_html_e( 'Only useful if Cloudflare caches your HTML (a "Cache Everything" rule). Run Test connection first.', 'beplus-performance-booster' ); ?></p>
-						<?php
-						self::more(
-							__( 'Cleared when a post or page is published, updated, unpublished or trashed: the page, the home page, the posts page or post type archive, its category/tag archives, the author archive and the main feed.', 'beplus-performance-booster' ),
-							__( 'Runs when a post is saved in wp-admin, over REST, from WP-Cron or WP-CLI, never on a visitor\'s page load. More than 60 addresses at once (a bulk edit) clear the whole zone instead, at most once a minute. Page 2+ of archives and date archives are not cleared: they expire with Cloudflare\'s cache lifetime.', 'beplus-performance-booster' )
-						);
-						?>
-					</div>
-				</div>
-
 				<!-- API Token -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
@@ -299,6 +244,61 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 					</div>
 				</div>
 
+				<!-- Enable Cloudflare -->
+				<div class="bepluspb-form-row">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_cloudflare_enabled"><?php esc_html_e( 'Enable Cloudflare', 'beplus-performance-booster' ); ?></label>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<label class="bepluspb-check-label">
+							<input type="checkbox" id="bepluspb_cloudflare_enabled"
+								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cloudflare_enabled]" value="1"
+								<?php checked( $opts['cloudflare_enabled'], 1 ); ?>>
+							<span class="bepluspb-check-text"><?php esc_html_e( '"Clear all cache" also clears the Cloudflare cache of this site.', 'beplus-performance-booster' ); ?></span>
+						</label>
+					</div>
+				</div>
+
+				<!-- Purge by URL on edit -->
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_cloudflare_enabled" data-bpb-hint="<?php esc_attr_e( 'Has no effect until “Enable Cloudflare” is on.', 'beplus-performance-booster' ); ?>">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_cloudflare_purge_on_edit" data-keywords="Purge Edited Pages"><?php esc_html_e( 'Clear edited pages', 'beplus-performance-booster' ); ?></label>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<label class="bepluspb-check-label">
+							<input type="checkbox" id="bepluspb_cloudflare_purge_on_edit"
+								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cloudflare_purge_on_edit]" value="1"
+								<?php checked( $opts['cloudflare_purge_on_edit'], 1 ); ?>>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'When a post or page changes, clear only its addresses at Cloudflare.', 'beplus-performance-booster' ); ?></span>
+						</label>
+						<?php $bepluspb_cf_last = BEPLUSPB_Cloudflare::last_auto_purge(); ?>
+						<?php if ( $bepluspb_cf_last ) : ?>
+							<p class="description">
+								<?php
+								echo esc_html(
+									sprintf(
+										/* translators: 1: date and time, 2: "succeeded" or "failed", 3: number of addresses. */
+										__( 'Last automatic clearing: %1$s, %2$s (%3$d addresses).', 'beplus-performance-booster' ),
+										wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $bepluspb_cf_last['time'] ),
+										$bepluspb_cf_last['success'] ? __( 'succeeded', 'beplus-performance-booster' ) : __( 'failed', 'beplus-performance-booster' ),
+										(int) $bepluspb_cf_last['count']
+									)
+								);
+								?>
+								<?php echo ( ! $bepluspb_cf_last['success'] && '' !== $bepluspb_cf_last['message'] ) ? esc_html( $bepluspb_cf_last['message'] ) : ''; ?>
+								<?php echo 'all' === $bepluspb_cf_last['mode'] ? esc_html__( 'It was a bulk edit, so the whole zone was cleared.', 'beplus-performance-booster' ) : ''; ?>
+							</p>
+						<?php endif; ?>
+						<p class="description"><?php esc_html_e( 'Only useful if Cloudflare caches your HTML (a "Cache Everything" rule).', 'beplus-performance-booster' ); ?></p>
+						<?php
+						self::more(
+							__( 'Cleared when a post or page is published, updated, unpublished or trashed: the page, the home page, the posts page or post type archive, its category/tag archives, the author archive and the main feed.', 'beplus-performance-booster' ),
+							__( 'Runs when a post is saved in wp-admin, over REST, from WP-Cron or WP-CLI, never on a visitor\'s page load. More than 60 addresses at once (a bulk edit) clear the whole zone instead, at most once a minute. Page 2+ of archives and date archives are not cleared: they expire with Cloudflare\'s cache lifetime.', 'beplus-performance-booster' )
+						);
+						?>
+					</div>
+				</div>
+
 			</div>
 		</div>
 
@@ -320,7 +320,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Development Mode', 'beplus-performance-booster' ); ?></h2>
+				<h2><?php esc_html_e( 'Development mode', 'beplus-performance-booster' ); ?></h2>
 				<p>
 					<?php esc_html_e( 'Shows changes on your site at once. Cloudflare turns it off by itself after 3 hours.', 'beplus-performance-booster' ); ?>
 				</p>
@@ -329,13 +329,13 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-field">
 						<button type="button" id="bepluspb-cf-devmode-on-btn" class="button" <?php disabled( ! $has_zone ); ?>>
-							<?php esc_html_e( 'Turn ON', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Turn on', 'beplus-performance-booster' ); ?>
 						</button>
 						<button type="button" id="bepluspb-cf-devmode-off-btn" class="button" <?php disabled( ! $has_zone ); ?>>
-							<?php esc_html_e( 'Turn OFF', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Turn off', 'beplus-performance-booster' ); ?>
 						</button>
 						<button type="button" id="bepluspb-cf-devmode-status-btn" class="button button-secondary" <?php disabled( ! $has_zone ); ?>>
-							<?php esc_html_e( 'Check Status', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Check status', 'beplus-performance-booster' ); ?>
 						</button>
 						<p id="bepluspb-cf-devmode-result"></p>
 					</div>
@@ -627,7 +627,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 							<input type="checkbox" id="bepluspb_remove_embed"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[remove_embed]" value="1"
 								<?php checked( $opts['remove_embed'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Remove the wp-embed script and oEmbed discovery links. Disable only if you embed WordPress posts inside other sites.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Remove the wp-embed script and oEmbed discovery links. Leave it off if you embed posts of other WordPress sites, or they embed yours.', 'beplus-performance-booster' ); ?></span>
 						</label>
 					</div>
 				</div>

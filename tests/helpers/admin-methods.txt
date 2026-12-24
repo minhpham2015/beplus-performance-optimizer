@@ -49,6 +49,7 @@ pro_url
 redirect_after_purge
 register_meta_box
 register_settings
+render_auto_exclude_table
 render_card_auto_exclude
 render_card_browser_cache
 render_card_heartbeat

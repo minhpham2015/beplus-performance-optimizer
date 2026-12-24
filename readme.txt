@@ -2,7 +2,7 @@
 Contributors: bearsthemes, minhphamit
 Tags: performance, lazy load, cache, minify, optimization
 Requires at least: 5.0
-Tested up to: 7.1.1
+Tested up to: 7.2
 Stable tag: 2.0.0
 Requires PHP: 8.2
 License: GPLv2 or later
@@ -22,10 +22,10 @@ accidentally break the admin panel or your own editing experience.
 **Feature summary:**
 
 * JavaScript delay (Simple / Advanced mode) and defer with per-script exclude list
-* JS Release Delay: image-load fallback timer for releasing delayed scripts
+* Choose when delayed scripts are released: on the first interaction, or some time after the page has loaded
 * CSS file and inline minification with cache
-* Remove Unused CSS: per-URL cached stripping of unused CSS rules
-* Non-render-blocking stylesheet loading
+* Remove unused CSS: per-URL cached stripping of unused CSS rules
+* Non-blocking CSS: stylesheets that do not hold up the page
 * WordPress Core-managed image loading policy with targeted exclusions
 * Remove emoji, wp-embed, Gutenberg CSS, WooCommerce assets on non-shop pages
 * HTML minification and comment stripping
@@ -33,16 +33,16 @@ accidentally break the admin panel or your own editing experience.
 * Per-page option to disable the cache for specific posts/pages
 * Custom CDN (pull-zone) URL rewriting for static assets
 * Automatic WebP/AVIF image serving when a matching file already exists
-* Cloudflare integration: one-click cache purge, zone auto-detection via API
+* Cloudflare integration: one-click cache clearing, zone auto-detection via API
   Token, and Development Mode toggle from wp-admin
 * Critical CSS per page type, generated in your own browser, so stylesheets can load after the first paint without a flash of unstyled content
 * Priority Images (LCP): preload and top priority for the hero image, plus an "Analyze LCP" tool in the admin bar that finds it for you
 * Google Fonts: font-display and preconnect, or download the fonts once and serve them from your own site
 * Heartbeat control: slow the WordPress Heartbeat down or switch it off in the dashboard and on the front end
 * Resource hints: preconnect and dns-prefetch for the third-party servers your first screen uses
-* Safe Testing: try the optimizations as administrator while visitors see the untouched site, and compare any page with `?bepluspb_off=1`
+* Safe testing: try the optimizations as administrator while visitors see the untouched site, and compare any page with `?bepluspb_off=1`
 * Automatic exclusions for WooCommerce, Elementor, Divi, XStore, Slider Revolution, Gravity Forms and payment/CAPTCHA scripts
-* Cloudflare: purge only the pages you edit instead of the whole zone
+* Cloudflare: clear only the pages you edit instead of the whole zone
 
 Full settings reference (every option, default, and what it does): https://beplusthemes.com/products/beplus-performance-booster/
 
@@ -60,7 +60,7 @@ Credits: the Advanced "Delay JS" runtime (`assets/js/delay-advanced.js`) is deri
 No. Every optimisation hook is guarded by `is_admin()` and an additional check that
 skips users with the `manage_options` capability on the front-end.
 
-= I see a flash of unstyled content (FOUC) after enabling Non-Render-Blocking CSS. =
+= I see a flash of unstyled content (FOUC) after enabling Non-blocking CSS. =
 Your theme's own stylesheets (including those in sub-folders such as `assets/css/`) are kept render-blocking automatically, but plugin and page-builder stylesheets are deferred. To remove the flash without giving up the speed, turn on **Critical CSS** (CSS page → Critical CSS): it prints the CSS the first screen needs and defers the rest. Otherwise add a URL keyword for the stylesheet that causes the flash to the **Exclude CSS Files** textarea; that file will be loaded normally while the rest are deferred.
 
 = Does self-hosting Google Fonts make my server contact Google? =
@@ -128,6 +128,8 @@ The optional "Rebuild the cache automatically" (Page cache) only requests your o
 * New: Safe Testing and "Clear all cache" are at the top of every settings page.
 * Changed: Recommended Settings picks one plan for your site by itself; there is no site type or level to choose. If Delay JS is already on, applying the plan leaves it on.
 * Changed: settings are easier to find: exclusions of a page are together in one section, Remove unused CSS sits with the main CSS switches, and names are shorter and say the same thing everywhere ("Clear" instead of "Purge").
+* New: "Copy report" on System status copies it as text for a support request.
+* Changed: Preloading is one short section, Images shows only the settings of the chosen lazy load method, Cloudflare starts with the API Token, and Exclusions lists the rules for the plugins you use first.
 * Changed: System Status is shorter, with technical details in collapsed sections.
 * Fix: a switch used in Recommended Settings was put back by the next save on the same screen.
 * Fix: System Status said the plugin is not made for multisite; it is since 1.3.9.

@@ -891,7 +891,7 @@ else :
 						<p class="description"><?php esc_html_e( 'The biggest gain for PageSpeed. Test menus, sliders, forms and checkout after switching it on.', 'beplus-performance-booster' ); ?></p>
 						<?php
 						self::more(
-							__( 'Scripts start at the first mousemove, click, scroll, key press or touch, or after the JS Release Delay below. Can be combined with Defer and Minify JS. Start with Simple mode, and add any script that breaks to the exclude list.', 'beplus-performance-booster' )
+							__( 'Scripts start at the first mousemove, click, scroll, key press or touch, or after the time chosen below (Advanced mode). Can be combined with Defer and Minify JS. Start with Simple mode, and add any script that breaks to the exclude list.', 'beplus-performance-booster' )
 						);
 						?>
 					</div>
@@ -939,7 +939,7 @@ else :
 							<option value="5000" <?php selected( 5000 === $rdelay_now ); ?>><?php esc_html_e( '5 seconds after the page has loaded', 'beplus-performance-booster' ); ?></option>
 							<option value="custom" <?php selected( ! in_array( $rdelay_now, array( 0, 100, 2000, 5000 ), true ) ); ?>><?php esc_html_e( 'Custom (ms)', 'beplus-performance-booster' ); ?></option>
 						</select>
-						<input type="number" id="bepluspb_js_delay_rdelay"
+						<input type="number" id="bepluspb_js_delay_rdelay" aria-label="<?php esc_attr_e( 'Release delay in milliseconds', 'beplus-performance-booster' ); ?>"
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[js_delay_rdelay]"
 							value="<?php echo esc_attr( $rdelay_now ); ?>"
 							min="0" max="10000" step="100" class="small-text">
@@ -1343,7 +1343,7 @@ else :
 				</div>
 
 				<!-- HTML engine: keep the first images eager -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-lazy-engine="html" style="<?php echo 'html' === $opts['lazy_engine'] ? '' : 'display:none;'; ?>">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_lazy_html_skip_first"><?php esc_html_e( 'Skip the first images', 'beplus-performance-booster' ); ?></label>
 					</div>
@@ -1353,7 +1353,7 @@ else :
 							value="<?php echo esc_attr( $opts['lazy_html_skip_first'] ); ?>"
 							min="0" max="10" step="1" class="small-text">
 						<p class="description">
-							<?php esc_html_e( 'The first images (logo, banner) load at once. Default: 2. Only for "Rewrite the page HTML".', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'The first images (logo, banner) load at once. Default: 2.', 'beplus-performance-booster' ); ?>
 						</p>
 						<?php
 						self::more(
@@ -1364,7 +1364,7 @@ else :
 				</div>
 
 				<!-- HTML engine: iframes -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-lazy-engine="html" style="<?php echo 'html' === $opts['lazy_engine'] ? '' : 'display:none;'; ?>">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_lazy_html_iframes"><?php esc_html_e( 'Lazy load iframes', 'beplus-performance-booster' ); ?></label>
 					</div>
@@ -1375,9 +1375,6 @@ else :
 								<?php checked( $opts['lazy_html_iframes'], 1 ); ?>>
 							<span class="bepluspb-check-text"><?php esc_html_e( 'Also load embeds (YouTube, Google Maps, forms) only when they are needed.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description">
-							<?php esc_html_e( 'Only for "Rewrite the page HTML".', 'beplus-performance-booster' ); ?>
-						</p>
 						<?php
 						self::more(
 							__( 'Uses the browser\'s native loading="lazy". Iframes that already set loading, hidden or tracking frames, and iframes with the class skip-lazy / no-lazy are left alone.', 'beplus-performance-booster' )
@@ -1387,7 +1384,7 @@ else :
 				</div>
 
 				<!-- HTML engine: inline background images -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-lazy-engine="html" style="<?php echo 'html' === $opts['lazy_engine'] ? '' : 'display:none;'; ?>">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_lazy_html_bg"><?php esc_html_e( 'Lazy load background images', 'beplus-performance-booster' ); ?></label>
 					</div>
@@ -1399,7 +1396,7 @@ else :
 							<span class="bepluspb-check-text"><?php esc_html_e( 'Also load background images only when they come near the screen.', 'beplus-performance-booster' ); ?></span>
 						</label>
 						<p class="description">
-							<?php esc_html_e( 'Only for "Rewrite the page HTML". Check that a banner at the top does not appear late.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Check that a banner at the top does not appear late.', 'beplus-performance-booster' ); ?>
 						</p>
 						<?php
 						self::more(
@@ -1410,7 +1407,7 @@ else :
 				</div>
 
 				<!-- HTML engine: margin -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-lazy-engine="html" style="<?php echo 'html' === $opts['lazy_engine'] ? '' : 'display:none;'; ?>">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_lazy_html_threshold"><?php esc_html_e( 'Load images early (px)', 'beplus-performance-booster' ); ?></label>
 					</div>
@@ -1420,39 +1417,11 @@ else :
 							value="<?php echo esc_attr( $opts['lazy_html_threshold'] ); ?>"
 							min="0" max="2000" step="50" class="small-text">
 						<p class="description">
-							<?php esc_html_e( 'How far below the screen an image starts loading. Default: 300. Only for "Rewrite the page HTML".', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'How far below the screen an image starts loading. Default: 300.', 'beplus-performance-booster' ); ?>
 						</p>
 						<?php
 						self::more(
 							__( 'The distance is doubled on slow 2G/3G connections. Images inside a slider load when the slider comes into view.', 'beplus-performance-booster' )
-						);
-						?>
-					</div>
-				</div>
-
-				<!-- Priority Images (LCP) -->
-				<div class="bepluspb-form-row">
-					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_priority_images"><?php esc_html_e( 'Priority images (LCP)', 'beplus-performance-booster' ); ?></label>
-					</div>
-					<div class="bepluspb-form-row-field">
-						<textarea id="bepluspb_priority_images"
-							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[priority_images]"
-							rows="4" class="large-text code"
-							placeholder="<?php echo esc_attr( "/wp-content/uploads/hero.jpg | home\n/wp-content/uploads/hero-mobile.jpg | home | mobile\n/wp-content/uploads/hero-wide.jpg | home | desktop" ); ?>"><?php echo esc_textarea( $opts['priority_images'] ); ?></textarea>
-						<p class="description">
-							<?php esc_html_e( 'The main image at the top of a page (usually the banner), one per line: image URL | where | device. The browser downloads it first.', 'beplus-performance-booster' ); ?>
-						</p>
-						<p class="description">
-							<strong><?php esc_html_e( 'Easiest way:', 'beplus-performance-booster' ); ?></strong>
-							<?php esc_html_e( 'open the page as an administrator and choose Beplus Performance Booster → "Analyze LCP (this page)" in the admin bar.', 'beplus-performance-booster' ); ?>
-						</p>
-						<?php
-						self::more(
-							__( 'The analyzer finds the Largest Contentful Paint element for mobile and desktop, tells you what is wrong with it and adds the image to this list for you (with the srcset the browser used, so the preload matches on every screen density).', 'beplus-performance-booster' ),
-							__( 'Where: home, all, a page type (single, single-post, single-page, archive, blog, search), or a page path such as /about/ (end with * to include everything below it). A page type only makes sense when all those pages show the same image (a banner in the template). Device is optional: mobile, desktop or all.', 'beplus-performance-booster' ),
-							__( 'The image is preloaded with high priority and WordPress stops lazy-loading it. The list can be long (one line per page or page type), but a single page preloads at most its first 4 matching lines.', 'beplus-performance-booster' ),
-							__( 'Use the exact URL the browser downloads for that page (DevTools → Network → Img, or the PageSpeed Insights "LCP element" row): a different size or format is downloaded twice. Prefer a specific page over "all"; preloading an image a page does not show wastes bandwidth. Find the LCP element first (PageSpeed Insights → Diagnostics).', 'beplus-performance-booster' )
 						);
 						?>
 					</div>
@@ -1505,7 +1474,7 @@ else :
 				</div>
 
 				<!-- WordPress Core threshold -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-lazy-engine="core" style="<?php echo 'html' !== $opts['lazy_engine'] ? '' : 'display:none;'; ?>">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_lazy_core_threshold" data-keywords="Core Media Omission Threshold"><?php esc_html_e( 'First images WordPress loads normally', 'beplus-performance-booster' ); ?></label>
 					</div>
@@ -1515,7 +1484,7 @@ else :
 							value="<?php echo esc_attr( $opts['lazy_core_threshold'] ); ?>"
 							min="0" max="20" step="1" class="small-text">
 						<p class="description">
-							<?php esc_html_e( 'For the "WordPress Core" method. Default: 3. Needs WordPress 6.4 or newer.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Default: 3. Needs WordPress 6.4 or newer.', 'beplus-performance-booster' ); ?>
 						</p>
 						<?php
 						self::more(
@@ -1525,6 +1494,44 @@ else :
 					</div>
 				</div>
 				<?php self::fold_close(); ?>
+
+			</div>
+		</div>
+
+		<div class="bepluspb-card">
+			<div class="bepluspb-card-header">
+				<h2><?php esc_html_e( 'The main image', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'The opposite of lazy loading: the biggest image of the first screen is downloaded first.', 'beplus-performance-booster' ); ?></p>
+			</div>
+			<div class="bepluspb-card-body">
+
+				<!-- Priority Images (LCP) -->
+				<div class="bepluspb-form-row">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_priority_images"><?php esc_html_e( 'Priority images (LCP)', 'beplus-performance-booster' ); ?></label>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<textarea id="bepluspb_priority_images"
+							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[priority_images]"
+							rows="4" class="large-text code"
+							placeholder="<?php echo esc_attr( "/wp-content/uploads/hero.jpg | home\n/wp-content/uploads/hero-mobile.jpg | home | mobile\n/wp-content/uploads/hero-wide.jpg | home | desktop" ); ?>"><?php echo esc_textarea( $opts['priority_images'] ); ?></textarea>
+						<p class="description">
+							<?php esc_html_e( 'The main image at the top of a page (usually the banner), one per line: image URL | where | device. The browser downloads it first.', 'beplus-performance-booster' ); ?>
+						</p>
+						<p class="description">
+							<strong><?php esc_html_e( 'Easiest way:', 'beplus-performance-booster' ); ?></strong>
+							<?php esc_html_e( 'open the page as an administrator and choose Beplus Performance Booster → "Analyze LCP (this page)" in the admin bar.', 'beplus-performance-booster' ); ?>
+						</p>
+						<?php
+						self::more(
+							__( 'The analyzer finds the Largest Contentful Paint element for mobile and desktop, tells you what is wrong with it and adds the image to this list for you (with the srcset the browser used, so the preload matches on every screen density).', 'beplus-performance-booster' ),
+							__( 'Where: home, all, a page type (single, single-post, single-page, archive, blog, search), or a page path such as /about/ (end with * to include everything below it). A page type only makes sense when all those pages show the same image (a banner in the template). Device is optional: mobile, desktop or all.', 'beplus-performance-booster' ),
+							__( 'The image is preloaded with high priority and WordPress stops lazy-loading it. The list can be long (one line per page or page type), but a single page preloads at most its first 4 matching lines.', 'beplus-performance-booster' ),
+							__( 'Use the exact URL the browser downloads for that page (DevTools → Network → Img, or the PageSpeed Insights "LCP element" row): a different size or format is downloaded twice. Prefer a specific page over "all"; preloading an image a page does not show wastes bandwidth. Find the LCP element first (PageSpeed Insights → Diagnostics).', 'beplus-performance-booster' )
+						);
+						?>
+					</div>
+				</div>
 
 			</div>
 		</div>
@@ -1660,7 +1667,7 @@ else :
 								<option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></option>
 							<?php endforeach; ?>
 						</select>
-						<textarea id="bepluspb_ccss_css" rows="6" class="large-text code" style="margin-top:6px" placeholder="body{margin:0}.site-header{display:flex}"></textarea>
+						<textarea id="bepluspb_ccss_css" aria-label="<?php esc_attr_e( 'Critical CSS code', 'beplus-performance-booster' ); ?>" rows="6" class="large-text code" style="margin-top:6px" placeholder="body{margin:0}.site-header{display:flex}"></textarea>
 						<p>
 							<button type="button" class="button" id="bepluspb-ccss-save"><?php esc_html_e( 'Save Critical CSS', 'beplus-performance-booster' ); ?></button>
 							<span id="bepluspb-ccss-status" aria-live="polite" style="margin-inline-start:8px"></span>

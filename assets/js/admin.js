@@ -603,24 +603,71 @@
 	}
 
 	// -------------------------------------------------------------------------
-	// Predictive Navigation — progressive dependent state
+	// Images: only the settings of the chosen lazy load method
 	// -------------------------------------------------------------------------
 
-	var predictiveToggle   = document.getElementById('bepluspb-predictive-enabled');
-	var predictiveControls = document.querySelector('[data-predictive-controls]');
+	var lazyEngine = document.getElementById('bepluspb_lazy_engine');
 
-	function updatePredictiveUI() {
-		if (!predictiveToggle || !predictiveControls) { return; }
-		var enabled = predictiveToggle.checked && !predictiveToggle.disabled;
-		predictiveControls.setAttribute('aria-disabled', enabled ? 'false' : 'true');
-		// Keep values submittable while visually de-emphasising dependent fields.
-		// Native controls remain keyboard reachable so turning the feature off
-		// never silently clears a saved mode or exclusion list.
+	function toggleLazyRows() {
+		// Hidden, not disabled: the values of the other method are still submitted and kept.
+		document.querySelectorAll('[data-bpb-lazy-engine]').forEach(function (row) {
+			row.style.display = row.getAttribute('data-bpb-lazy-engine') === lazyEngine.value ? '' : 'none';
+		});
 	}
 
-	if (predictiveToggle) {
-		predictiveToggle.addEventListener('change', updatePredictiveUI);
-		updatePredictiveUI();
+	if (lazyEngine) { lazyEngine.addEventListener('change', toggleLazyRows); }
+
+	// -------------------------------------------------------------------------
+	// System status: copy the page as plain text (stays in the browser)
+	// -------------------------------------------------------------------------
+
+	var copyReport = document.getElementById('bepluspb-copy-report');
+
+	function reportText() {
+		var lines = [];
+		function text(el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
+		document.querySelectorAll('#bepluspb-tab-status .bepluspb-card').forEach(function (card) {
+			var title = text(card.querySelector('.bepluspb-card-header h2'));
+			card.querySelectorAll('.bepluspb-status-row, .bepluspb-ext-name, .bepluspb-plugin-row').forEach(function (row) {
+				var fold    = row.closest('.bepluspb-fold');
+				var heading = '== ' + (fold ? text(fold.querySelector('.bepluspb-fold-title')) : title) + ' ==';
+				if (lines.indexOf(heading) === -1) { lines.push('', heading); }
+				var label = row.querySelector('.bepluspb-status-label');
+				lines.push(label ? text(label) + ': ' + text(row.querySelector('.bepluspb-status-value')) : text(row));
+			});
+		});
+		return lines.join('\n').trim();
+	}
+
+	if (copyReport) {
+		copyReport.addEventListener('click', function () {
+			var say  = document.getElementById('bepluspb-copy-report-status');
+			var text = reportText();
+			var old  = document.getElementById('bepluspb-report-text');
+			if (old) { old.remove(); }
+			// navigator.clipboard only exists on HTTPS; without it the text is shown to copy by hand.
+			function byHand() {
+				var box = document.createElement('textarea');
+				box.id        = 'bepluspb-report-text';
+				box.className = 'large-text code';
+				box.rows      = 12;
+				box.readOnly  = true;
+				box.value     = text;
+				box.setAttribute('aria-label', copyReport.getAttribute('data-label'));
+				copyReport.parentNode.appendChild(box);
+				box.focus();
+				box.select();
+				var done = false;
+				try { done = document.execCommand('copy'); } catch (e) { done = false; }
+				if (done) { box.remove(); copyReport.focus(); }
+				say.textContent = copyReport.getAttribute(done ? 'data-done' : 'data-failed');
+			}
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				navigator.clipboard.writeText(text).then(function () { say.textContent = copyReport.getAttribute('data-done'); }, byHand);
+			} else {
+				byHand();
+			}
+		});
 	}
 
 	// -------------------------------------------------------------------------

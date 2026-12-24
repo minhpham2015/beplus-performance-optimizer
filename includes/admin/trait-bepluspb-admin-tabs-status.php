@@ -102,13 +102,14 @@ trait BEPLUSPB_Admin_Tabs_Status {
 		// =========================================================================
 
 		// ---- PHP ----
-		$php_ver    = phpversion();
-		$mem        = ini_get( 'memory_limit' );
-		$max_ex     = ini_get( 'max_execution_time' );
-		$post_max   = ini_get( 'post_max_size' );
-		$upload_max = ini_get( 'upload_max_filesize' );
-		$has_zlib   = extension_loaded( 'zlib' );
-		$has_mb     = extension_loaded( 'mbstring' );
+		$php_ver     = phpversion();
+		$mem         = ini_get( 'memory_limit' );
+		$max_ex      = ini_get( 'max_execution_time' );
+		$post_max    = ini_get( 'post_max_size' );
+		$upload_max  = ini_get( 'upload_max_filesize' );
+		$has_zlib    = extension_loaded( 'zlib' );
+		$has_mb      = extension_loaded( 'mbstring' );
+		$openssl_ver = defined( 'OPENSSL_VERSION_TEXT' ) ? OPENSSL_VERSION_TEXT : '';
 
 		// ---- PHP Extensions for Object Cache / performance ----
 		$ext_checks = array(
@@ -152,7 +153,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				'label'    => 'OpenSSL',
 				'loaded'   => extension_loaded( 'openssl' ),
 				'required' => false,
-				'note'     => __( 'Required for HTTPS / encrypted connections.', 'beplus-performance-booster' ),
+				'note'     => __( 'Required for HTTPS / encrypted connections.', 'beplus-performance-booster' ) . ' ' . $openssl_ver,
 			),
 			'zlib'      => array(
 				'label'    => 'zlib',
@@ -308,7 +309,6 @@ trait BEPLUSPB_Admin_Tabs_Status {
 		$server_os      = PHP_OS;
 		$max_input_vars = ini_get( 'max_input_vars' );
 		$has_curl       = function_exists( 'curl_version' );
-		$openssl_ver    = defined( 'OPENSSL_VERSION_TEXT' ) ? OPENSSL_VERSION_TEXT : 'N/A';
 
 		// ---- Plugin info ----
 		$opts      = bepluspb_get_options();
@@ -348,13 +348,12 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				</div>
 				<div class="bepluspb-card-body bepluspb-status-table">
 					<?php
-					$row( __( 'PHP Version', 'beplus-performance-booster' ), $php_ver, $php_ver_badge );
-					$row( __( 'Memory Limit', 'beplus-performance-booster' ), $mem, $mem_badge );
-					$row( __( 'Max Execution Time', 'beplus-performance-booster' ), $max_ex . 's', $max_ex_badge );
-					$row( __( 'Post Max Size', 'beplus-performance-booster' ), $post_max );
-					$row( __( 'Upload Max Filesize', 'beplus-performance-booster' ), $upload_max );
-					$row( __( 'Max Input Vars', 'beplus-performance-booster' ), (string) $max_input_vars );
-					$row( __( 'OpenSSL', 'beplus-performance-booster' ), $openssl_ver );
+					$row( __( 'PHP version', 'beplus-performance-booster' ), $php_ver, $php_ver_badge );
+					$row( __( 'Memory limit', 'beplus-performance-booster' ), $mem, $mem_badge );
+					$row( __( 'Max execution time', 'beplus-performance-booster' ), $max_ex . 's', $max_ex_badge );
+					$row( __( 'Post max size', 'beplus-performance-booster' ), $post_max );
+					$row( __( 'Upload max filesize', 'beplus-performance-booster' ), $upload_max );
+					$row( __( 'Max input vars', 'beplus-performance-booster' ), (string) $max_input_vars );
 					?>
 				</div>
 			</div>
@@ -365,17 +364,17 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				</div>
 				<div class="bepluspb-card-body bepluspb-status-table">
 					<?php
-					$row( __( 'WordPress Version', 'beplus-performance-booster' ), $wp_ver, $badge( 'info', $t_info ) );
-					$row( __( 'Active Theme', 'beplus-performance-booster' ), $theme_name );
+					$row( __( 'WordPress version', 'beplus-performance-booster' ), $wp_ver, $badge( 'info', $t_info ) );
+					$row( __( 'Active theme', 'beplus-performance-booster' ), $theme_name );
 					if ( $parent ) {
-						$row( __( 'Parent Theme', 'beplus-performance-booster' ), $parent->get( 'Name' ) . ' v' . $parent->get( 'Version' ) );
+						$row( __( 'Parent theme', 'beplus-performance-booster' ), $parent->get( 'Name' ) . ' v' . $parent->get( 'Version' ) );
 					}
 					$row( __( 'Multisite', 'beplus-performance-booster' ), $is_multi ? __( 'Yes', 'beplus-performance-booster' ) : $t_no, $badge( 'ok', $t_ok ) );
 					$row( __( 'WP_DEBUG', 'beplus-performance-booster' ), $wp_debug ? __( 'On (development)', 'beplus-performance-booster' ) : __( 'Off (production)', 'beplus-performance-booster' ), $badge( $wp_debug ? 'warn' : 'ok', $wp_debug ? $t_warning : $t_ok ) );
 					$row( __( 'SCRIPT_DEBUG', 'beplus-performance-booster' ), $sc_debug ? $t_on : $t_off, $badge( $sc_debug ? 'warn' : 'ok', $sc_debug ? $t_warning : $t_ok ) );
-					$row( __( 'WP Memory Limit', 'beplus-performance-booster' ), $wp_mem, $wp_mem_badge );
-					$row( __( 'WP Max Memory Limit', 'beplus-performance-booster' ), $wp_max_mem );
-					$row( __( 'WP Cron', 'beplus-performance-booster' ), $cron_dis ? __( 'Disabled (external cron)', 'beplus-performance-booster' ) : $t_enabled, $badge( 'info', $t_info ) );
+					$row( __( 'WP memory limit', 'beplus-performance-booster' ), $wp_mem, $wp_mem_badge );
+					$row( __( 'WP max memory limit', 'beplus-performance-booster' ), $wp_max_mem );
+					$row( __( 'WP cron', 'beplus-performance-booster' ), $cron_dis ? __( 'Disabled (external cron)', 'beplus-performance-booster' ) : $t_enabled, $badge( 'info', $t_info ) );
 					?>
 				</div>
 			</div>
@@ -408,18 +407,23 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				<p><?php esc_html_e( 'Useful when you ask for support.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body bepluspb-status-details">
+				<div class="bepluspb-copy-report">
+					<button type="button" class="button" id="bepluspb-copy-report" data-done="<?php esc_attr_e( 'Copied. Paste it into your message.', 'beplus-performance-booster' ); ?>" data-failed="<?php esc_attr_e( 'Your browser did not allow copying. Select the text below and copy it.', 'beplus-performance-booster' ); ?>" data-label="<?php esc_attr_e( 'System report', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Copy report', 'beplus-performance-booster' ); ?></button>
+					<span id="bepluspb-copy-report-status" role="status"></span>
+					<p class="description"><?php esc_html_e( 'Copies this page as text. It contains your site address, folder paths and plugin list, but no passwords or tokens. Nothing is sent.', 'beplus-performance-booster' ); ?></p>
+				</div>
 				<?php self::fold_open( __( 'Folders and permissions', 'beplus-performance-booster' ), $to_check( $folder_issues ) ); ?>
 				<div class="bepluspb-status-table">
 					<?php
-					$row( __( 'Cache Directory', 'beplus-performance-booster' ), $cache_dir );
-					$row( __( 'Directory Exists', 'beplus-performance-booster' ), $dir_exists ? $t_yes : __( 'No — will be created on first use', 'beplus-performance-booster' ), $badge( $dir_exists ? 'ok' : 'warn', $dir_exists ? $t_ok : $t_warning ) );
-					$row( __( 'Directory Writable', 'beplus-performance-booster' ), $dir_writable ? $t_yes : $t_no, $badge( $dir_writable ? 'ok' : 'error', $dir_writable ? $t_ok : $t_error ) );
-					$row( __( '.htaccess Path', 'beplus-performance-booster' ), $ht_path );
-					$row( __( '.htaccess Exists', 'beplus-performance-booster' ), $ht_exists ? $t_yes : $t_no, $badge( $ht_exists ? 'ok' : 'warn', $ht_exists ? $t_ok : $t_warning ) );
-					$row( __( '.htaccess Writable', 'beplus-performance-booster' ), $ht_writable ? $t_yes : $t_no, $badge( $ht_writable ? 'ok' : 'error', $ht_writable ? $t_ok : $t_error ) );
-					$row( __( 'wp-content Writable', 'beplus-performance-booster' ), $wc_writable ? $t_yes : $t_no, $badge( $wc_writable ? 'ok' : 'error', $wc_writable ? $t_ok : $t_error ) );
-					$row( __( 'Cached Files', 'beplus-performance-booster' ), (string) $cache_count );
-					$row( __( 'Cache Size', 'beplus-performance-booster' ), $cache_size );
+					$row( __( 'Cache directory', 'beplus-performance-booster' ), $cache_dir );
+					$row( __( 'Directory exists', 'beplus-performance-booster' ), $dir_exists ? $t_yes : __( 'No — will be created on first use', 'beplus-performance-booster' ), $badge( $dir_exists ? 'ok' : 'warn', $dir_exists ? $t_ok : $t_warning ) );
+					$row( __( 'Directory writable', 'beplus-performance-booster' ), $dir_writable ? $t_yes : $t_no, $badge( $dir_writable ? 'ok' : 'error', $dir_writable ? $t_ok : $t_error ) );
+					$row( __( '.htaccess path', 'beplus-performance-booster' ), $ht_path );
+					$row( __( '.htaccess exists', 'beplus-performance-booster' ), $ht_exists ? $t_yes : $t_no, $badge( $ht_exists ? 'ok' : 'warn', $ht_exists ? $t_ok : $t_warning ) );
+					$row( __( '.htaccess writable', 'beplus-performance-booster' ), $ht_writable ? $t_yes : $t_no, $badge( $ht_writable ? 'ok' : 'error', $ht_writable ? $t_ok : $t_error ) );
+					$row( __( 'wp-content writable', 'beplus-performance-booster' ), $wc_writable ? $t_yes : $t_no, $badge( $wc_writable ? 'ok' : 'error', $wc_writable ? $t_ok : $t_error ) );
+					$row( __( 'Cached files', 'beplus-performance-booster' ), (string) $cache_count );
+					$row( __( 'Cache size', 'beplus-performance-booster' ), $cache_size );
 					?>
 				</div>
 				<?php self::fold_close(); ?>
@@ -427,14 +431,14 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				<?php self::fold_open( __( 'Server', 'beplus-performance-booster' ), $to_check( is_ssl() ? 0 : 1 ) ); ?>
 				<div class="bepluspb-status-table">
 					<?php
-					$row( __( 'Server Software', 'beplus-performance-booster' ), $server_soft );
+					$row( __( 'Server software', 'beplus-performance-booster' ), $server_soft );
 					$row( __( 'Server OS', 'beplus-performance-booster' ), $server_os );
-					$row( __( 'Document Root', 'beplus-performance-booster' ), $doc_root );
+					$row( __( 'Document root', 'beplus-performance-booster' ), $doc_root );
 					$row( __( 'HTTPS', 'beplus-performance-booster' ), is_ssl() ? $t_yes : $t_no, $badge( is_ssl() ? 'ok' : 'warn', is_ssl() ? $t_ok : $t_warning ) );
 					$row( __( 'Home URL', 'beplus-performance-booster' ), home_url() );
 					$row( __( 'Site URL', 'beplus-performance-booster' ), site_url() );
-					$row( __( 'WordPress Root', 'beplus-performance-booster' ), ABSPATH );
-					$row( __( 'wp-content Directory', 'beplus-performance-booster' ), WP_CONTENT_DIR );
+					$row( __( 'WordPress root', 'beplus-performance-booster' ), ABSPATH );
+					$row( __( 'wp-content directory', 'beplus-performance-booster' ), WP_CONTENT_DIR );
 					?>
 				</div>
 				<?php self::fold_close(); ?>
@@ -442,10 +446,10 @@ trait BEPLUSPB_Admin_Tabs_Status {
 				<?php self::fold_open( __( 'This plugin', 'beplus-performance-booster' ), 'v' . BEPLUSPB_VERSION ); ?>
 				<div class="bepluspb-status-table">
 					<?php
-					$row( __( 'Plugin Version', 'beplus-performance-booster' ), BEPLUSPB_VERSION, $badge( 'info', $t_info ) );
-					$row( __( 'Plugin Directory', 'beplus-performance-booster' ), BEPLUSPB_PLUGIN_DIR );
+					$row( __( 'Plugin version', 'beplus-performance-booster' ), BEPLUSPB_VERSION, $badge( 'info', $t_info ) );
+					$row( __( 'Plugin directory', 'beplus-performance-booster' ), BEPLUSPB_PLUGIN_DIR );
 					$row( __( 'Cache URL', 'beplus-performance-booster' ), $cache_url );
-					$row( __( 'Options Key', 'beplus-performance-booster' ), BEPLUSPB_OPTIONS_KEY );
+					$row( __( 'Options key', 'beplus-performance-booster' ), BEPLUSPB_OPTIONS_KEY );
 					$row( BEPLUSPB_Recommendations::label( 'cache_enabled' ), '', $on_off( ! empty( $opts['cache_enabled'] ) ) );
 					$row( BEPLUSPB_Recommendations::label( 'minify_css_files' ), '', $on_off( ! empty( $opts['minify_css_files'] ) ) );
 					$row( BEPLUSPB_Recommendations::label( 'minify_js_files' ), '', $on_off( ! empty( $opts['minify_js_files'] ) ) );
@@ -462,7 +466,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 							? __( 'Only after the first interaction', 'beplus-performance-booster' )
 							/* translators: %d: millisecond delay value. */
 							: sprintf( __( '%d ms after the page has loaded', 'beplus-performance-booster' ), $rdelay );
-						$row( __( 'JS Release Delay', 'beplus-performance-booster' ), $rdelay_label );
+						$row( __( 'When to release the scripts', 'beplus-performance-booster' ), $rdelay_label );
 					}
 					?>
 				</div>

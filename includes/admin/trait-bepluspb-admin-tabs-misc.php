@@ -27,23 +27,21 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 		$modes     = array(
 			'safe'     => array(
 				'label'     => __( 'Safe', 'beplus-performance-booster' ),
-				'behavior'  => __( 'Prefetches only after a visitor shows clear intent to follow a link.', 'beplus-performance-booster' ),
-				'speed'     => __( 'Measured', 'beplus-performance-booster' ),
+				'behavior'  => __( 'Downloads a page when the visitor starts to click its link.', 'beplus-performance-booster' ),
 				'resources' => __( 'Low', 'beplus-performance-booster' ),
 			),
 			'balanced' => array(
 				'label'     => __( 'Balanced', 'beplus-performance-booster' ),
-				'behavior'  => __( 'Prefetches likely destinations earlier for a more responsive feel.', 'beplus-performance-booster' ),
-				'speed'     => __( 'Faster', 'beplus-performance-booster' ),
+				'behavior'  => __( 'Downloads a page earlier, when the visitor points at its link.', 'beplus-performance-booster' ),
 				'resources' => __( 'Moderate', 'beplus-performance-booster' ),
 			),
 			'fast'     => array(
 				'label'     => __( 'Fast', 'beplus-performance-booster' ),
-				'behavior'  => __( 'Prerenders likely destinations, including page execution before navigation.', 'beplus-performance-booster' ),
-				'speed'     => __( 'Fastest', 'beplus-performance-booster' ),
+				'behavior'  => __( 'Also builds that page in the background, scripts included.', 'beplus-performance-booster' ),
 				'resources' => __( 'High', 'beplus-performance-booster' ),
 			),
 		);
+		$needs     = __( 'Has no effect until “Enable predictive navigation” is on.', 'beplus-performance-booster' );
 		?>
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
@@ -58,60 +56,65 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb-predictive-enabled" name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[predictive_navigation_enabled]" value="1" aria-describedby="bepluspb-predictive-toggle-help" <?php checked( $enabled ); ?> <?php disabled( ! $supported ); ?>>
-							<span class="bepluspb-check-text" id="bepluspb-predictive-toggle-help"><?php esc_html_e( 'Pages open faster for visitors who are not logged in. Off by default.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text" id="bepluspb-predictive-toggle-help"><?php esc_html_e( 'Pages open faster for visitors who are not logged in.', 'beplus-performance-booster' ); ?></span>
 						</label>
+						<?php if ( ! $supported ) : ?>
+						<p class="bepluspb-warn"><?php esc_html_e( 'Needs WordPress 6.8 or newer. It stays off on this site.', 'beplus-performance-booster' ); ?></p>
+						<?php endif; ?>
+						<?php
+						self::more(
+							__( 'Uses the speculative loading built into WordPress 6.8 and newer. WordPress leaves it out for logged-in visitors and on sites without pretty permalinks.', 'beplus-performance-booster' ),
+							__( 'No visitor data leaves your site.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
-			</div>
-		</div>
 
-		<?php if ( ! $supported ) : ?>
-			<div class="notice notice-warning inline bepluspb-predictive-version-notice"><p><?php esc_html_e( 'Predictive navigation requires WordPress 6.8 or newer. It remains inactive on this site.', 'beplus-performance-booster' ); ?></p></div>
-		<?php endif; ?>
-
-		<div class="bepluspb-predictive-controls" data-predictive-controls aria-disabled="<?php echo $enabled ? 'false' : 'true'; ?>">
-			<div class="bepluspb-card">
-				<div class="bepluspb-card-header">
-					<h2><?php esc_html_e( 'Choose a navigation mode', 'beplus-performance-booster' ); ?></h2>
-					<p><?php esc_html_e( 'Start with Safe. Move up only after checking analytics, server load, and important visitor flows.', 'beplus-performance-booster' ); ?></p>
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb-predictive-enabled" data-bpb-hint="<?php echo esc_attr( $needs ); ?>">
+					<div class="bepluspb-form-row-label">
+						<label><?php esc_html_e( 'Navigation mode', 'beplus-performance-booster' ); ?></label>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'How early the next page is prepared. Earlier costs your server more.', 'beplus-performance-booster' ); ?></p>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<fieldset class="bepluspb-predictive-mode-fieldset">
+							<legend class="screen-reader-text"><?php esc_html_e( 'Navigation mode', 'beplus-performance-booster' ); ?></legend>
+							<div class="bepluspb-choices">
+								<?php foreach ( $modes as $value => $details ) : ?>
+								<label class="bepluspb-choice">
+									<input type="radio" name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[predictive_navigation_mode]" value="<?php echo esc_attr( $value ); ?>" <?php checked( $mode, $value ); ?>>
+									<span>
+										<strong><?php echo esc_html( $details['label'] ); ?>
+											<?php if ( 'safe' === $value ) : ?>
+												<span class="bepluspb-badge"><?php esc_html_e( 'Recommended', 'beplus-performance-booster' ); ?></span>
+											<?php endif; ?>
+										</strong>
+										<span><?php echo esc_html( $details['behavior'] ); ?></span>
+										<span><?php esc_html_e( 'Server load:', 'beplus-performance-booster' ); ?> <?php echo esc_html( $details['resources'] ); ?></span>
+									</span>
+								</label>
+								<?php endforeach; ?>
+							</div>
+						</fieldset>
+						<p class="description"><?php esc_html_e( 'Fast runs the scripts of a page before it is opened: test forms, checkout and analytics first.', 'beplus-performance-booster' ); ?></p>
+					</div>
 				</div>
-				<div class="bepluspb-card-body">
-					<fieldset class="bepluspb-predictive-mode-fieldset">
-						<legend><?php esc_html_e( 'Navigation mode', 'beplus-performance-booster' ); ?></legend>
-						<div class="bepluspb-choices">
-							<?php foreach ( $modes as $value => $details ) : ?>
-							<label class="bepluspb-choice">
-								<input class="bepluspb-predictive-mode-input" type="radio" name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[predictive_navigation_mode]" value="<?php echo esc_attr( $value ); ?>" <?php checked( $mode, $value ); ?>>
-								<span>
-									<strong><?php echo esc_html( $details['label'] ); ?>
-										<?php if ( 'safe' === $value ) : ?>
-											<span class="bepluspb-badge"><?php esc_html_e( 'Recommended', 'beplus-performance-booster' ); ?></span>
-										<?php endif; ?>
-									</strong>
-									<span class="bepluspb-predictive-mode-behavior"><?php echo esc_html( $details['behavior'] ); ?></span>
-									<span class="bepluspb-predictive-mode-meta"><span><b><?php esc_html_e( 'Speed', 'beplus-performance-booster' ); ?></b> <?php echo esc_html( $details['speed'] ); ?></span><span><b><?php esc_html_e( 'Resources', 'beplus-performance-booster' ); ?></b> <?php echo esc_html( $details['resources'] ); ?></span></span>
-								</span>
-							</label>
-							<?php endforeach; ?>
-						</div>
-					</fieldset>
-				</div>
-			</div>
 
-			<div class="bepluspb-card bepluspb-predictive-exclusions">
-				<div class="bepluspb-card-header"><h2><?php esc_html_e( 'Additional exclusions', 'beplus-performance-booster' ); ?></h2><p><?php esc_html_e( 'Keep private, personalized, or action-oriented destinations out of speculative loading.', 'beplus-performance-booster' ); ?></p></div>
-				<div class="bepluspb-card-body">
-					<label for="bepluspb-predictive-excludes" class="bepluspb-predictive-field-label"><?php esc_html_e( 'Excluded path patterns', 'beplus-performance-booster' ); ?></label>
-					<textarea id="bepluspb-predictive-excludes" name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[predictive_navigation_excludes]" rows="6" class="large-text code" aria-describedby="bepluspb-predictive-excludes-help" placeholder="/members/*"><?php echo esc_textarea( $opts['predictive_navigation_excludes'] ); ?></textarea>
-					<p id="bepluspb-predictive-excludes-help" class="description"><?php esc_html_e( 'Enter one same-origin path pattern per line. Wildcards are supported.', 'beplus-performance-booster' ); ?> <?php esc_html_e( 'Examples:', 'beplus-performance-booster' ); ?> <code>/members/*</code> <code>/downloads/private/*</code></p>
-					<p class="bepluspb-predictive-protected"><span class="dashicons dashicons-shield" aria-hidden="true"></span><?php esc_html_e( 'Always protected: cart, checkout, account, search, preview, action, login, admin, REST, and detected WooCommerce URLs.', 'beplus-performance-booster' ); ?></p>
+				<?php self::fold_open( __( 'Exclusions', 'beplus-performance-booster' ), __( 'pages never prepared early', 'beplus-performance-booster' ) ); ?>
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb-predictive-enabled" data-bpb-hint="<?php echo esc_attr( $needs ); ?>">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb-predictive-excludes" data-keywords="Excluded path patterns"><?php esc_html_e( 'Pages to leave out', 'beplus-performance-booster' ); ?></label>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'One path per line. * stands for anything.', 'beplus-performance-booster' ); ?></p>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<textarea id="bepluspb-predictive-excludes" name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[predictive_navigation_excludes]" rows="4" class="large-text code" aria-describedby="bepluspb-predictive-excludes-help" placeholder="/members/*"><?php echo esc_textarea( $opts['predictive_navigation_excludes'] ); ?></textarea>
+						<p id="bepluspb-predictive-excludes-help" class="description">
+							<?php esc_html_e( 'Add pages that are personal or that do something when opened. Cart, checkout, account, search, login and admin pages are always left out.', 'beplus-performance-booster' ); ?><br>
+							<?php esc_html_e( 'Examples:', 'beplus-performance-booster' ); ?> <code>/members/*</code> <code>/downloads/private/*</code>
+						</p>
+					</div>
 				</div>
+				<?php self::fold_close(); ?>
 			</div>
-		</div>
-
-		<div class="bepluspb-predictive-callouts">
-			<div class="bepluspb-predictive-callout"><span class="dashicons dashicons-wordpress" aria-hidden="true"></span><div><strong><?php esc_html_e( 'Core compatibility', 'beplus-performance-booster' ); ?></strong><p><?php esc_html_e( 'Uses the native WordPress 6.8+ API. Core skips logged-in visitors and sites without pretty permalinks.', 'beplus-performance-booster' ); ?></p></div></div>
-			<div class="bepluspb-predictive-callout"><span class="dashicons dashicons-lock" aria-hidden="true"></span><div><strong><?php esc_html_e( 'Privacy and safety', 'beplus-performance-booster' ); ?></strong><p><?php esc_html_e( 'No visitor data leaves your site. Fast mode can execute destination pages early, so test forms, checkout, and custom actions before using it.', 'beplus-performance-booster' ); ?></p></div></div>
 		</div>
 		<?php
 	}
@@ -141,7 +144,7 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cache_exclude_pages]"
 							rows="6" class="large-text code"><?php echo esc_textarea( $opts['cache_exclude_pages'] ); ?></textarea>
 						<p class="description">
-							<?php esc_html_e( 'Pages whose URL contains one of these strings are never stored and keep their original CSS and JavaScript files. Delay JS, lazy loading and the other optimizations still run there.', 'beplus-performance-booster' ); ?><br>
+							<?php esc_html_e( 'Pages whose URL contains one of these strings are never stored, and their CSS and JavaScript files are not minified. The other optimizations (Delay JS, Remove unused CSS, lazy loading) still run there.', 'beplus-performance-booster' ); ?><br>
 							<?php esc_html_e( 'Examples:', 'beplus-performance-booster' ); ?>
 							<code>/checkout/</code> &nbsp; <code>/my-account/</code> &nbsp; <code>/cart/</code>
 						</p>
@@ -259,6 +262,8 @@ gzip_min_length 1024;'
 	 */
 	private static function render_card_auto_exclude( $opts ) {
 		$overview = BEPLUSPB_Compat::overview( $opts );
+		$found    = array_filter( $overview, static fn( $row ) => ! empty( $row['detected'] ) );
+		$others   = array_diff_key( $overview, $found );
 		?>
 		<div class="bepluspb-card" id="bepluspb-auto-exclude-card">
 			<div class="bepluspb-card-header">
@@ -287,58 +292,83 @@ gzip_min_length 1024;'
 					</div>
 				</div>
 
-				<table class="widefat striped" aria-label="<?php esc_attr_e( 'Automatic exclusion rules', 'beplus-performance-booster' ); ?>">
-					<thead>
-						<tr>
-							<th><?php esc_html_e( 'Rule', 'beplus-performance-booster' ); ?></th>
-							<th><?php esc_html_e( 'On this site', 'beplus-performance-booster' ); ?></th>
-							<th><?php esc_html_e( 'Keeps out', 'beplus-performance-booster' ); ?></th>
-							<th><?php esc_html_e( 'Skip', 'beplus-performance-booster' ); ?></th>
-						</tr>
-					</thead>
-					<tbody>
-					<?php foreach ( $overview as $row ) : ?>
-						<?php
-						$parts = array();
-						if ( $row['counts']['js'] ) {
-							$parts[] = __( 'scripts (minify, defer, delay)', 'beplus-performance-booster' );
-						}
-						if ( $row['counts']['css'] ) {
-							$parts[] = __( 'stylesheets (minify, deferral)', 'beplus-performance-booster' );
-						}
-						if ( $row['counts']['pages'] ) {
-							$parts[] = __( 'pages (page cache)', 'beplus-performance-booster' );
-						}
-						if ( ! $row['detected'] ) {
-							$state = __( 'Not found', 'beplus-performance-booster' );
-						} elseif ( $row['skipped'] || empty( $opts['auto_exclude'] ) ) {
-							$state = __( 'Found, not applied', 'beplus-performance-booster' );
-						} else {
-							$state = __( 'Found, applied', 'beplus-performance-booster' );
-						}
-						?>
-						<tr>
-							<th scope="row">
-								<?php echo esc_html( $row['label'] ); ?>
-								<?php if ( '' !== $row['note'] ) : ?>
-									<br><span class="description"><?php echo esc_html( $row['note'] ); ?></span>
-								<?php endif; ?>
-							</th>
-							<td><?php echo esc_html( $state ); ?></td>
-							<td><?php echo esc_html( implode( ', ', $parts ) ); ?></td>
-							<td>
-								<input type="checkbox" id="bepluspb_auto_exclude_off_<?php echo esc_attr( $row['id'] ); ?>"
-									name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[auto_exclude_off][<?php echo esc_attr( $row['id'] ); ?>]" value="1"
-									<?php checked( $row['skipped'], true ); ?>>
-								<label class="screen-reader-text" for="bepluspb_auto_exclude_off_<?php echo esc_attr( $row['id'] ); ?>"><?php echo esc_html( sprintf( /* translators: %s: rule name. */ __( 'Skip the rule for %s', 'beplus-performance-booster' ), $row['label'] ) ); ?></label>
-							</td>
-						</tr>
-					<?php endforeach; ?>
-					</tbody>
-				</table>
+				<?php if ( $found ) : ?>
+					<?php self::render_auto_exclude_table( $found, $opts ); ?>
+				<?php else : ?>
+				<p class="description"><?php esc_html_e( 'None of the plugins and themes with a rule is active on this site.', 'beplus-performance-booster' ); ?></p>
+				<?php endif; ?>
+
+				<?php if ( $others ) : ?>
+					<?php
+					/* translators: %d: number of rules. */
+					self::fold_open( __( 'Rules for plugins you do not use', 'beplus-performance-booster' ), sprintf( _n( '%d rule', '%d rules', count( $others ), 'beplus-performance-booster' ), count( $others ) ) );
+					self::render_auto_exclude_table( $others, $opts );
+					self::fold_close();
+					?>
+				<?php endif; ?>
 
 			</div>
 		</div>
+		<?php
+	}
+
+	/**
+	 * Render a table of automatic exclusion rules.
+	 *
+	 * @param array $rows Rows of BEPLUSPB_Compat::overview().
+	 * @param array $opts Current option values.
+	 */
+	private static function render_auto_exclude_table( $rows, $opts ) {
+		?>
+		<table class="widefat striped" aria-label="<?php esc_attr_e( 'Automatic exclusion rules', 'beplus-performance-booster' ); ?>">
+			<thead>
+				<tr>
+					<th><?php esc_html_e( 'Rule', 'beplus-performance-booster' ); ?></th>
+					<th><?php esc_html_e( 'On this site', 'beplus-performance-booster' ); ?></th>
+					<th><?php esc_html_e( 'Keeps out', 'beplus-performance-booster' ); ?></th>
+					<th><?php esc_html_e( 'Skip', 'beplus-performance-booster' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+			<?php foreach ( $rows as $row ) : ?>
+				<?php
+				$parts = array();
+				if ( $row['counts']['js'] ) {
+					$parts[] = __( 'scripts (minify, defer, delay)', 'beplus-performance-booster' );
+				}
+				if ( $row['counts']['css'] ) {
+					$parts[] = __( 'stylesheets (minify, deferral)', 'beplus-performance-booster' );
+				}
+				if ( $row['counts']['pages'] ) {
+					$parts[] = __( 'pages (page cache)', 'beplus-performance-booster' );
+				}
+				if ( ! $row['detected'] ) {
+					$state = __( 'Not found', 'beplus-performance-booster' );
+				} elseif ( $row['skipped'] || empty( $opts['auto_exclude'] ) ) {
+					$state = __( 'Found, not applied', 'beplus-performance-booster' );
+				} else {
+					$state = __( 'Found, applied', 'beplus-performance-booster' );
+				}
+				?>
+				<tr>
+					<th scope="row">
+						<?php echo esc_html( $row['label'] ); ?>
+						<?php if ( '' !== $row['note'] ) : ?>
+							<br><span class="description"><?php echo esc_html( $row['note'] ); ?></span>
+						<?php endif; ?>
+					</th>
+					<td><?php echo esc_html( $state ); ?></td>
+					<td><?php echo esc_html( implode( ', ', $parts ) ); ?></td>
+					<td>
+						<input type="checkbox" id="bepluspb_auto_exclude_off_<?php echo esc_attr( $row['id'] ); ?>"
+							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[auto_exclude_off][<?php echo esc_attr( $row['id'] ); ?>]" value="1"
+							<?php checked( $row['skipped'], true ); ?>>
+						<label class="screen-reader-text" for="bepluspb_auto_exclude_off_<?php echo esc_attr( $row['id'] ); ?>"><?php echo esc_html( sprintf( /* translators: %s: rule name. */ __( 'Skip the rule for %s', 'beplus-performance-booster' ), $row['label'] ) ); ?></label>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
 		<?php
 	}
 }
