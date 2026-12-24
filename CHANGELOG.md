@@ -22,6 +22,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Filter `bepluspb_admin_tab_meta` for add-ons:** menu group, icon, badge and introduction of an added page, or `attach` to show it below a built-in one. Pages of add-ons that do not use it are listed under "Insight".
 - Fix: any switch that saves by itself (All optimizations, Safe testing, Recommended settings) emptied `auto_exclude_off`: `BEPLUSPB_Compat::sanitize_skipped()` did not accept its own stored form. In 1.3.10 and earlier too.
 - Export and import of settings (System status), and "Set this page back to the defaults" on every settings page. Both run in the browser and only fill in the form: no upload endpoint, saving uses `sanitize_options()`. Secrets and single-site values (Object cache, Cloudflare, CDN address, priority images, font preload) are neither exported nor imported.
+- Layout review: exclusion rules are stacked on phones ("Skip" was cut off), even space between buttons, select arrows no longer touch the text, "Serve WebP/AVIF images" says that it needs the CDN, "Remove stylesheets" is under Advanced like "Remove scripts", no "Apply recommended" button when there is nothing to apply. Search also finds "backup", "restore" and "reset".
 - Below 960 px the menu is a list behind a button that names the open page.
 - System status: "Copy report" (plain text, made in the browser, nothing is sent).
 - Filter `bepluspb_show_recommendations`: an add-on that chooses the settings itself hides Recommended settings on the Overview.

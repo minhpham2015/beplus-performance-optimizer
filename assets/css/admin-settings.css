@@ -211,7 +211,12 @@
 .bepluspb-form-row-field > .bepluspb-check-label:first-child { display: block; padding-inline-end: 70px; }
 .bepluspb-check-text { color: var( --bpb-muted ); }
 .bepluspb-settings-wrap :is( input[type="text"], input[type="url"], input[type="number"], input[type="password"], input[type="email"], textarea, select ) { border-color: var( --bpb-control ); border-radius: 6px; color: var( --bpb-ink ); }
-.bepluspb-settings-wrap :is( input[type="text"], input[type="url"], input[type="number"], input[type="password"], input[type="email"], select ) { min-height: 40px; }
+.bepluspb-settings-wrap :is( input[type="text"], input[type="url"], input[type="number"], input[type="password"], input[type="email"], select ) { min-height: 40px; margin-inline: 0; }
+.bepluspb-settings-wrap select { padding-inline-end: 32px; background-position: right 10px center; text-overflow: ellipsis; }
+.rtl .bepluspb-settings-wrap select { background-position: left 10px center; }
+/* Buttons side by side; the space is at the end, so one that wraps still starts at the edge. */
+.bepluspb-card :is( p, .bepluspb-form-row-field ) > .button:not( :last-child ),
+.bepluspb-form-row-field > input:has( + .button ) { margin-inline-end: 4px; }
 .bepluspb-settings-wrap textarea { width: 100%; padding: 8px 12px; }
 
 .bepluspb-settings-wrap .bepluspb-form-row-field > .notice { margin: 12px 0 0 !important; }
@@ -279,6 +284,8 @@
 .bepluspb-fold-used { margin-inline-start: 10px; padding: 1px 8px; border-radius: 4px; background: var( --bpb-on-tint ); color: var( --bpb-on ); font-size: 12px; font-weight: 600; }
 .bepluspb-fold > .bepluspb-form-row { padding-inline-start: 18px; }
 .bepluspb-fold > .bepluspb-form-row:nth-child( 2 ) { padding-top: 4px; border-top: 0; }
+.bepluspb-fold > .bepluspb-form-row:nth-child( 2 ) > .bepluspb-form-row-field > .bepluspb-check-label:first-child > input[type="checkbox"] { top: 2px; }
+.bepluspb-fold > table:last-child { margin-bottom: 18px; }
 
 /* ---- "Learn more" under a setting ---- */
 .bepluspb-more { margin: 6px 0 0; font-size: 13px; }
@@ -341,7 +348,7 @@
 .bepluspb-settings-wrap .button-primary { border-color: var( --bpb-accent ); background: var( --bpb-accent ); color: #fff; }
 .bepluspb-settings-wrap .button-primary:hover { border-color: var( --bpb-link ); background: var( --bpb-link ); color: #fff; }
 .bepluspb-settings-wrap .button:disabled { border-color: var( --bpb-line ) !important; background: var( --bpb-page ) !important; color: var( --bpb-muted ) !important; }
-.bepluspb-link-button { min-height: 40px; padding: 0 4px; border: 0; background: none; color: var( --bpb-link ); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.bepluspb-link-button { min-height: 40px; padding: 0; border: 0; background: none; color: var( --bpb-link ); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .bepluspb-tip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin: 0 0 20px; padding: 8px 20px; border: 1px solid var( --bpb-line ); border-radius: 8px; background: #fff; }
 .bepluspb-tip p { margin: 0; }
 
@@ -371,7 +378,7 @@
 .bepluspb-reset-page { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 4px; }
 .bepluspb-reset-page [role="status"],
 #bepluspb-transfer-status { color: var( --bpb-ink ); font-weight: 600; }
-.bepluspb-transfer { display: grid; grid-template-columns: repeat( auto-fit, minmax( 260px, 1fr ) ); gap: 20px; align-items: start; }
+.bepluspb-transfer { margin-bottom: 14px; display: grid; grid-template-columns: repeat( auto-fit, minmax( 260px, 1fr ) ); gap: 20px; align-items: start; }
 .bepluspb-transfer label { display: block; margin-bottom: 6px; font-weight: 600; }
 .bepluspb-transfer input[type="file"] { max-width: 100%; }
 .bepluspb-transfer .description { margin: 6px 0 0; }
@@ -390,6 +397,7 @@
 .bepluspb-ext-name { display: flex; align-items: center; gap: 8px; }
 .bepluspb-settings-wrap .bepluspb-ext-grid .description { font-size: 13px; }
 .bepluspb-copy-report { padding: 0 0 16px; }
+.bepluspb-copy-report .description { margin-top: 8px; }
 .bepluspb-copy-report [role="status"] { margin-inline-start: 10px; color: var( --bpb-on ); font-weight: 600; }
 .bepluspb-copy-report textarea { margin-top: 10px; }
 .bepluspb-status-details .bepluspb-fold + .bepluspb-fold { border-top: 1px solid var( --bpb-line ); }
@@ -440,7 +448,18 @@
 	.bepluspb-ext-grid,
 	.bepluspb-pro-row { grid-template-columns: minmax( 0, 1fr ); }
 
-	.bepluspb-settings-wrap table.widefat:not( .bepluspb-rec-table ) { display: block; overflow-x: auto; }
+	.bepluspb-form-row-field > input:has( + .button ) { margin-bottom: 8px; }
+	.bepluspb-table-scroll { overflow-x: auto; }
+
+	/* One rule under the other: name and explanation on top, the rest below. */
+	.bepluspb-rules-table,
+	.bepluspb-rules-table tbody { display: block; }
+	.bepluspb-rules-table thead { display: none; }
+	.bepluspb-rules-table tbody tr { display: grid; grid-template-columns: minmax( 0, 3fr ) minmax( 0, 5fr ) auto; }
+	.bepluspb-rules-table tbody tr + tr { border-top: 1px solid var( --bpb-line ); }
+	.bepluspb-settings-wrap .bepluspb-rules-table tbody th { grid-column: 1 / -1; padding-bottom: 4px; border: 0; }
+	.bepluspb-settings-wrap .bepluspb-rules-table tbody td { padding-top: 4px; border: 0; }
+	.bepluspb-rules-table td::before { content: attr( data-label ); display: block; margin-bottom: 3px; color: var( --bpb-muted ); font-size: 12px; }
 
 	/* Each recommended change is a small block instead of a squeezed table row. */
 	.bepluspb-rec-table,

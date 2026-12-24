@@ -22,7 +22,7 @@ $check = function ( $ok, $what ) use ( &$failed ) {
 
 preg_match( '/\$tabs = array\((.*?)\n\t\t\);/s', $admin, $tabs );
 $check( ! empty( $tabs[1] ) && ! preg_match( '/[^\x00-\x7F]/', $tabs[1] ), 'tab labels are plain text' );
-$check( 3 === preg_match_all( '/<td[^>]*data-label=/', $admin ), 'the three value cells of a recommendation carry their column name' );
+$check( 6 === preg_match_all( '/<td[^>]*data-label=/', $admin ), 'the three value cells of a recommendation and of an exclusion rule carry their column name (stacked on phones)' );
 $check( false !== strpos( $css, 'content: attr( data-label )' ), 'the column names are shown on phones' );
 $check( false !== strpos( $css, 'scroll-margin-top: 2000px' ), 'a tab link does not scroll the header away' );
 $check( false === strpos( $js, 'innerHTML' ), 'the script never writes HTML' );

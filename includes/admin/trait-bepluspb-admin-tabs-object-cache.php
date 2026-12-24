@@ -186,7 +186,7 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 					<div class="bepluspb-form-row-field">
 						<textarea id="bepluspb_object_cache_non_persistent_groups"
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[object_cache_non_persistent_groups]"
-							rows="4" class="large-text code"><?php echo esc_textarea( $opts['object_cache_non_persistent_groups'] ); ?></textarea>
+							rows="8" class="large-text code"><?php echo esc_textarea( $opts['object_cache_non_persistent_groups'] ); ?></textarea>
 						<p class="description"><?php esc_html_e( 'Data in these groups is kept for one request only and never sent to Redis or Memcached.', 'beplus-performance-booster' ); ?></p>
 					</div>
 				</div>

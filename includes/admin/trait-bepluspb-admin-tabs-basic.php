@@ -187,7 +187,7 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 						</div>
 					<div class="bepluspb-recommendation-preview"><h3><?php esc_html_e( 'What would change', 'beplus-performance-booster' ); ?></h3>
 					<?php if ( ! empty( $saved_row['js_delay'] ) && empty( $detected['plan']['js_delay'] ) ) : ?>
-					<p class="bepluspb-warn"><?php esc_html_e( 'Delay JS is on. It is not part of the recommendation because it can break forms, carts and sliders, but "Apply recommended" leaves it on. Check those pages, or switch it off on the JavaScript page.', 'beplus-performance-booster' ); ?></p>
+					<p class="bepluspb-warn"><?php esc_html_e( 'Delay JS is on. It is not part of the recommendation because it can break forms, carts and sliders. Check those pages, or switch it off on the JavaScript page.', 'beplus-performance-booster' ); ?></p>
 					<?php endif; ?>
 					<?php
 					if ( $diff ) :
@@ -228,7 +228,11 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 else :
 	?>
 	<p><?php esc_html_e( 'This site already uses the recommended settings.', 'beplus-performance-booster' ); ?></p><?php endif; ?></div>
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="bepluspb-recommendation-actions"><input type="hidden" name="action" value="bepluspb_recommendation_action"><?php wp_nonce_field( 'bepluspb_recommendation_action' ); ?><button class="button button-primary" name="operation" value="apply" data-recommendation-confirm="<?php esc_attr_e( 'Apply the changes in the table?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Apply recommended', 'beplus-performance-booster' ); ?></button><button class="button" name="operation" value="disable" data-recommendation-confirm="<?php esc_attr_e( 'Turn off the recommended features?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Turn recommended features off', 'beplus-performance-booster' ); ?></button>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="bepluspb-recommendation-actions"><input type="hidden" name="action" value="bepluspb_recommendation_action"><?php wp_nonce_field( 'bepluspb_recommendation_action' ); ?>
+					<?php
+					if ( $diff ) :
+						?>
+						<button class="button button-primary" name="operation" value="apply" data-recommendation-confirm="<?php esc_attr_e( 'Apply the changes in the table?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Apply recommended', 'beplus-performance-booster' ); ?></button><?php endif; ?><button class="button" name="operation" value="disable" data-recommendation-confirm="<?php esc_attr_e( 'Turn off the recommended features?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Turn recommended features off', 'beplus-performance-booster' ); ?></button>
 					<?php
 					if ( is_array( $snapshot ) && empty( $snapshot['used'] ) ) :
 						?>
@@ -1185,7 +1189,7 @@ else :
 					</div>
 				</div>
 
-				<?php self::fold_open( __( 'Exclusions', 'beplus-performance-booster' ), __( 'stylesheets, classes and pages to leave alone, stylesheets to remove', 'beplus-performance-booster' ) ); ?>
+				<?php self::fold_open( __( 'Exclusions', 'beplus-performance-booster' ), __( 'stylesheets, classes and pages to leave alone', 'beplus-performance-booster' ) ); ?>
 				<!-- Exclude CSS Files -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
@@ -1246,6 +1250,8 @@ else :
 					</div>
 				</div>
 
+				<?php self::fold_close(); ?>
+				<?php self::fold_open( __( 'Advanced', 'beplus-performance-booster' ), __( 'remove stylesheets', 'beplus-performance-booster' ) ); ?>
 				<!-- Remove CSS Handles -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
@@ -1622,6 +1628,7 @@ else :
 						<label><?php esc_html_e( 'Saved Critical CSS', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
+						<div class="bepluspb-table-scroll">
 						<table class="widefat striped" id="bepluspb-ccss-table" style="max-width:720px">
 							<thead><tr>
 								<th><?php esc_html_e( 'Page type', 'beplus-performance-booster' ); ?></th>
@@ -1645,6 +1652,7 @@ else :
 							<?php endif; ?>
 							</tbody>
 						</table>
+						</div>
 						<p class="description">
 							<strong><?php esc_html_e( 'Easiest way:', 'beplus-performance-booster' ); ?></strong>
 							<?php esc_html_e( 'open a page of that type as an administrator and choose Beplus Performance Booster → "Generate Critical CSS (this page type)" in the admin bar.', 'beplus-performance-booster' ); ?>

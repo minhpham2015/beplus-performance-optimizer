@@ -35,17 +35,16 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One font URL per line.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
-						<textarea id="bepluspb_font_preload" aria-describedby="bepluspb-font-help bepluspb-font-status"
+						<textarea id="bepluspb_font_preload" aria-describedby="bepluspb-font-help"
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[font_preload]"
 							rows="6" class="large-text code"><?php echo esc_textarea( $opts['font_preload'] ); ?></textarea>
-						<p id="bepluspb-font-status" aria-live="polite"><?php esc_html_e( 'Invalid rows remain saved but are skipped when preload tags are rendered.', 'beplus-performance-booster' ); ?></p>
 						<p id="bepluspb-font-help" class="description">
 							<?php esc_html_e( 'One or two fonts at most, each with the exact file address from the @font-face rule. Example:', 'beplus-performance-booster' ); ?><br>
 							<code>/wp-content/themes/my-theme/fonts/myfont.woff2</code>
 						</p>
 						<?php
 						self::more(
-							__( 'Each URL will be output as a <link rel="preload" as="font" crossorigin="anonymous"> tag near the top of <head>. Supports woff2, woff, ttf, otf, eot.', 'beplus-performance-booster' ),
+							__( 'Each URL will be output as a <link rel="preload" as="font" crossorigin="anonymous"> tag near the top of <head>. Supports woff2, woff, ttf, otf, eot. A line that is not a valid font address is kept here but skipped.', 'beplus-performance-booster' ),
 							__( 'Prefer WOFF2 and font-display; preload only one or two measured above-the-fold fonts. Check DevTools for unused preload warnings and configure anonymous CORS for CDN fonts. Google Fonts CSS is a stylesheet, not a font URL.', 'beplus-performance-booster' ),
 							__( 'This registry can deduplicate plugin entries, but cannot detect theme output or an HTTP Link header. Developers may use the bepluspb_font_preload_entries filter for per-request scope.', 'beplus-performance-booster' )
 						);
@@ -162,13 +161,10 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 							rows="4" class="large-text code" placeholder="https://www.google-analytics.com"><?php echo esc_textarea( $opts['resource_hints_dns_prefetch'] ); ?></textarea>
 						<p class="description">
 							<?php esc_html_e( 'Cheaper than preconnect. Good for servers used later in the page (analytics, ads, social widgets).', 'beplus-performance-booster' ); ?>
+							<br><?php esc_html_e( 'Only http(s) addresses are accepted. The plugin never contacts these servers itself.', 'beplus-performance-booster' ); ?>
 						</p>
 					</div>
 				</div>
-
-				<p class="description">
-					<?php esc_html_e( 'Only http(s) addresses are accepted. The plugin never contacts these servers itself.', 'beplus-performance-booster' ); ?>
-				</p>
 
 			</div>
 		</div>
@@ -305,6 +301,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
 				<h2><?php esc_html_e( 'Cloudflare cache', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Clears everything Cloudflare stores for this site. Needs a matched zone (above).', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 				<div class="bepluspb-form-row">
@@ -322,7 +319,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 			<div class="bepluspb-card-header">
 				<h2><?php esc_html_e( 'Development mode', 'beplus-performance-booster' ); ?></h2>
 				<p>
-					<?php esc_html_e( 'Shows changes on your site at once. Cloudflare turns it off by itself after 3 hours.', 'beplus-performance-booster' ); ?>
+					<?php esc_html_e( 'Shows changes on your site at once. Cloudflare turns it off by itself after 3 hours. Needs a matched zone (above).', 'beplus-performance-booster' ); ?>
 				</p>
 			</div>
 			<div class="bepluspb-card-body">
@@ -555,7 +552,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 				<?php self::fold_close(); ?>
 
 				<!-- Serve WebP/AVIF -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_cdn_enabled" data-bpb-hint="Has no effect until “Enable CDN” is on.">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_cdn_webp_avif"><?php esc_html_e( 'Serve WebP/AVIF images', 'beplus-performance-booster' ); ?></label>
 					</div>

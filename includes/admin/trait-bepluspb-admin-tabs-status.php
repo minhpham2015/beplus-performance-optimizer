@@ -530,7 +530,7 @@ trait BEPLUSPB_Admin_Tabs_Status {
 		?>
 		<div class="bepluspb-card" id="bepluspb-transfer">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Export and import settings', 'beplus-performance-booster' ); ?></h2>
+				<h2 data-keywords="backup restore copy move transfer"><?php esc_html_e( 'Export and import settings', 'beplus-performance-booster' ); ?></h2>
 				<p><?php esc_html_e( 'Use the same settings on another site.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">

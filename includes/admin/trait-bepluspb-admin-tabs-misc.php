@@ -320,7 +320,7 @@ gzip_min_length 1024;'
 	 */
 	private static function render_auto_exclude_table( $rows, $opts ) {
 		?>
-		<table class="widefat striped" aria-label="<?php esc_attr_e( 'Automatic exclusion rules', 'beplus-performance-booster' ); ?>">
+		<table class="widefat striped bepluspb-rules-table" aria-label="<?php esc_attr_e( 'Automatic exclusion rules', 'beplus-performance-booster' ); ?>">
 			<thead>
 				<tr>
 					<th><?php esc_html_e( 'Rule', 'beplus-performance-booster' ); ?></th>
@@ -357,9 +357,9 @@ gzip_min_length 1024;'
 							<br><span class="description"><?php echo esc_html( $row['note'] ); ?></span>
 						<?php endif; ?>
 					</th>
-					<td><?php echo esc_html( $state ); ?></td>
-					<td><?php echo esc_html( implode( ', ', $parts ) ); ?></td>
-					<td>
+					<td data-label="<?php esc_attr_e( 'On this site', 'beplus-performance-booster' ); ?>"><?php echo esc_html( $state ); ?></td>
+					<td data-label="<?php esc_attr_e( 'Keeps out', 'beplus-performance-booster' ); ?>"><?php echo esc_html( implode( ', ', $parts ) ); ?></td>
+					<td data-label="<?php esc_attr_e( 'Skip', 'beplus-performance-booster' ); ?>">
 						<input type="checkbox" id="bepluspb_auto_exclude_off_<?php echo esc_attr( $row['id'] ); ?>"
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[auto_exclude_off][<?php echo esc_attr( $row['id'] ); ?>]" value="1"
 							<?php checked( $row['skipped'], true ); ?>>

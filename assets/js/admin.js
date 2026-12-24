@@ -178,7 +178,7 @@
 		// Text of an element without what the administrator typed into it.
 		function textOf(el) {
 			var copy = el.cloneNode(true);
-			copy.querySelectorAll('textarea, script, style, .bepluspb-badge, .bepluspb-fold-used, .bepluspb-dep-hint').forEach(function (n) { n.remove(); });
+			copy.querySelectorAll('textarea, script, style, .bepluspb-badge, .bepluspb-rec-count, .bepluspb-fold-used, .bepluspb-dep-hint').forEach(function (n) { n.remove(); });
 			return copy.textContent.replace(/\s+/g, ' ').trim();
 		}
 
@@ -198,6 +198,7 @@
 				var parts = [''];
 				// A page of tables only (Database, System status) has no rows to find, so its whole text counts.
 				parts.body = panel.querySelector('.bepluspb-form-row') ? (intro ? textOf(intro) : '') : textOf(panel);
+				if (panel.querySelector('.bepluspb-reset-page')) { parts.body += ' reset'; }
 				add(null, id, pages[id], parts, panel.querySelector('.bepluspb-form-row') ? 0 : 5);
 			});
 			panels.forEach(function (panel) {
@@ -206,7 +207,7 @@
 				if (!page) { return; }
 				panel.querySelectorAll('.bepluspb-card-header h2').forEach(function (h) {
 					var parts = [page];
-					parts.body = textOf(h.closest('.bepluspb-card-header'));
+					parts.body = textOf(h.closest('.bepluspb-card-header')) + ' ' + (h.getAttribute('data-keywords') || '');
 					add(h.closest('.bepluspb-card') || h, id, textOf(h), parts, 2);
 				});
 				panel.querySelectorAll('.bepluspb-form-row').forEach(function (row) {
