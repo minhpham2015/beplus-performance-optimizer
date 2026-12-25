@@ -262,7 +262,9 @@ t_ok( '.hdr' === substr( $E::header_file( $c['file'] ), -4 ), 'sidecar uses .hdr
 t_ok( $E::count_files()['files'] === $pages_before + 1, 'sidecar is not counted as a page' );
 // The CLI SAPI does not track headers, so replay is checked over real HTTP with the built-in server.
 file_put_contents( $tmp . '/router.php', '<?php define("ABSPATH",' . var_export( $tmp . '/', true ) . '); define("WP_CONTENT_DIR",' . var_export( WP_CONTENT_DIR, true ) . '); require ' . var_export( $stub_engine, true ) . '; BEPLUSPB_Page_Cache_Engine::serve(); echo "MISS";' );
-$port = 18300 + random_int( 0, 400 );
+// A port the system says is free: a random one can belong to a second run of this test, which then answers for us.
+$free_port = static function () { $s = stream_socket_server( 'tcp://127.0.0.1:0' ); $p = (int) substr( strrchr( stream_socket_get_name( $s, false ), ':' ), 1 ); fclose( $s ); return $p; };
+$port = $free_port();
 $srv  = proc_open( escapeshellarg( PHP_BINARY ) . ' -n -S 127.0.0.1:' . $port . ' ' . escapeshellarg( $tmp . '/router.php' ), array( 0 => array( 'file', '/dev/null', 'r' ), 1 => array( 'file', '/dev/null', 'w' ), 2 => array( 'file', '/dev/null', 'w' ) ), $pipes );
 register_shutdown_function( static function () use ( $srv ) { if ( is_resource( $srv ) ) { proc_terminate( $srv ); } } ); // Never leave a server behind when an assertion fails.
 for ( $i = 0; $i < 40; $i++ ) { if ( @fsockopen( '127.0.0.1', $port ) ) { break; } usleep( 100000 ); }
@@ -278,7 +280,7 @@ t_ok( false !== stripos( $out, 'X-Beplus-Page-Cache: HIT' ) && false === stripos
 t_ok( false === stripos( $out, 'Content-Length: 0' ), 'body present' );
 // Fallback mode runs after other plugins: the replayed header must REPLACE theirs, never duplicate it.
 file_put_contents( $tmp . '/router2.php', '<?php define("ABSPATH",' . var_export( $tmp . '/', true ) . '); define("WP_CONTENT_DIR",' . var_export( WP_CONTENT_DIR, true ) . '); require ' . var_export( $stub_engine, true ) . '; header("X-Frame-Options: DENY"); header("Link: <https://old.test/>; rel=old"); BEPLUSPB_Page_Cache_Engine::serve(); echo "MISS";' );
-$port2 = $port + 500;
+$port2 = $free_port();
 $srv2  = proc_open( escapeshellarg( PHP_BINARY ) . ' -n -S 127.0.0.1:' . $port2 . ' ' . escapeshellarg( $tmp . '/router2.php' ), array( 0 => array( 'file', '/dev/null', 'r' ), 1 => array( 'file', '/dev/null', 'w' ), 2 => array( 'file', '/dev/null', 'w' ) ), $pipes2 );
 for ( $i = 0; $i < 40; $i++ ) { if ( @fsockopen( '127.0.0.1', $port2 ) ) { break; } usleep( 100000 ); }
 $out2 = (string) shell_exec( 'curl -si -m 10 -H ' . escapeshellarg( 'Host: example.com' ) . ' ' . escapeshellarg( 'http://127.0.0.1:' . $port2 . '/hdr/' ) . ' 2>&1' );

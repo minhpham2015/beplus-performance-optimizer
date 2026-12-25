@@ -31,8 +31,8 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 			?>
 			<div class="bepluspb-card">
 				<div class="bepluspb-card-header">
-					<h2><?php esc_html_e( 'Object Cache', 'beplus-performance-booster' ); ?></h2>
-					<p><?php esc_html_e( 'All sites of this network share one Object Cache. A network administrator manages it in the settings of the main site.', 'beplus-performance-booster' ); ?></p>
+					<h2><?php esc_html_e( 'Object cache', 'beplus-performance-booster' ); ?></h2>
+					<p><?php esc_html_e( 'All sites of this network share one object cache. A network administrator manages it in the settings of the main site.', 'beplus-performance-booster' ); ?></p>
 				</div>
 			</div>
 			<?php
@@ -50,31 +50,31 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 		<!-- Settings card -->
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Object Cache', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Persist WordPress object cache to Redis or Memcached to reduce database queries and speed up dynamic pages.', 'beplus-performance-booster' ); ?></p>
+				<h2><?php esc_html_e( 'Connection', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'WordPress asks the database less often, so pages that cannot be cached and wp-admin get faster.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
 				<!-- Enable Object Cache -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_object_cache_enabled"><?php esc_html_e( 'Enable Object Cache', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_object_cache_enabled"><?php esc_html_e( 'Enable object cache', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_object_cache_enabled"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[object_cache_enabled]" value="1"
 								<?php checked( $opts['object_cache_enabled'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Enable persistent object cache via Redis or Memcached.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Keep database results in Redis or Memcached between visits.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'The drop-in must be installed (see below) for this to take effect.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Save, then press "Install drop-in" below. It does nothing until then.', 'beplus-performance-booster' ); ?></p>
 					</div>
 				</div>
 
 				<!-- Driver -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_object_cache_driver"><?php esc_html_e( 'Driver', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_object_cache_driver" data-keywords="Driver"><?php esc_html_e( 'Server type', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<select id="bepluspb_object_cache_driver"
@@ -82,7 +82,7 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 							<option value="redis" <?php selected( $driver, 'redis' ); ?>><?php esc_html_e( 'Redis', 'beplus-performance-booster' ); ?></option>
 							<option value="memcached" <?php selected( $driver, 'memcached' ); ?>><?php esc_html_e( 'Memcached', 'beplus-performance-booster' ); ?></option>
 						</select>
-						<p class="description"><?php esc_html_e( 'Requires the corresponding PHP extension (Redis or Memcached).', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Needs the PHP extension of the same name. Ask your host which one you have.', 'beplus-performance-booster' ); ?></p>
 					</div>
 				</div>
 
@@ -119,7 +119,7 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 				<div class="bepluspb-form-row" id="bepluspb-oc-password-row"<?php echo ( 'memcached' === $driver ) ? ' style="display:none;"' : ''; ?>>
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_object_cache_password"><?php esc_html_e( 'Password', 'beplus-performance-booster' ); ?></label>
-						<p class="bepluspb-row-desc"><?php esc_html_e( 'Redis AUTH only.', 'beplus-performance-booster' ); ?></p>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'Redis only.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<input type="password" id="bepluspb_object_cache_password"
@@ -127,14 +127,14 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 							value="<?php echo esc_attr( $opts['object_cache_password'] ); ?>"
 							class="regular-text"
 							autocomplete="new-password">
-						<p class="description"><?php esc_html_e( 'Leave blank if your Redis server does not require authentication.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Leave empty if your Redis server has none.', 'beplus-performance-booster' ); ?></p>
 					</div>
 				</div>
 
 				<!-- DB Index — Redis only -->
 				<div class="bepluspb-form-row" id="bepluspb-oc-db-row"<?php echo ( 'memcached' === $driver ) ? ' style="display:none;"' : ''; ?>>
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_object_cache_db"><?php esc_html_e( 'DB Index', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_object_cache_db" data-keywords="DB Index"><?php esc_html_e( 'Database number', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'Redis only.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
@@ -143,21 +143,22 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 							value="<?php echo esc_attr( $opts['object_cache_db'] ); ?>"
 							class="small-text"
 							min="0" max="15">
-						<p class="description"><?php esc_html_e( 'Redis database index (0–15). Default: 0.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( '0 to 15. Default: 0. Give each site on the same server its own number.', 'beplus-performance-booster' ); ?></p>
 					</div>
 				</div>
 
+				<?php self::fold_open( __( 'Connection and groups', 'beplus-performance-booster' ), __( 'rarely needs a change', 'beplus-performance-booster' ), 'bepluspb-oc-advanced' ); ?>
 				<!-- Persistent Connection -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_object_cache_persistent"><?php esc_html_e( 'Persistent Connection', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_object_cache_persistent"><?php esc_html_e( 'Persistent connection', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_object_cache_persistent"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[object_cache_persistent]" value="1"
 								<?php checked( $opts['object_cache_persistent'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Use a persistent connection (pconnect for Redis). Reuses the connection across PHP-FPM requests.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Keep the connection open between requests, which saves a little time on each.', 'beplus-performance-booster' ); ?></span>
 						</label>
 					</div>
 				</div>
@@ -165,30 +166,31 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 				<!-- Global Groups -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_object_cache_global_groups"><?php esc_html_e( 'Global Groups', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_object_cache_global_groups" data-keywords="Global Groups"><?php esc_html_e( 'Shared groups', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One group per line.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<textarea id="bepluspb_object_cache_global_groups"
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[object_cache_global_groups]"
 							rows="5" class="large-text code"><?php echo esc_textarea( $opts['object_cache_global_groups'] ); ?></textarea>
-						<p class="description"><?php esc_html_e( 'Groups shared across all blogs on a Multisite install — cached without a blog-ID prefix.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Only matters on multisite: data in these groups is shared by all sites.', 'beplus-performance-booster' ); ?></p>
 					</div>
 				</div>
 
 				<!-- Non-Persistent Groups -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_object_cache_non_persistent_groups"><?php esc_html_e( 'Non-Persistent Groups', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_object_cache_non_persistent_groups" data-keywords="Non-Persistent Groups"><?php esc_html_e( 'Groups not stored', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One group per line.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<textarea id="bepluspb_object_cache_non_persistent_groups"
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[object_cache_non_persistent_groups]"
-							rows="4" class="large-text code"><?php echo esc_textarea( $opts['object_cache_non_persistent_groups'] ); ?></textarea>
-						<p class="description"><?php esc_html_e( 'Groups cached only in memory for the current request and never written to Redis/Memcached.', 'beplus-performance-booster' ); ?></p>
+							rows="8" class="large-text code"><?php echo esc_textarea( $opts['object_cache_non_persistent_groups'] ); ?></textarea>
+						<p class="description"><?php esc_html_e( 'Data in these groups is kept for one request only and never sent to Redis or Memcached.', 'beplus-performance-booster' ); ?></p>
 					</div>
 				</div>
+				<?php self::fold_close(); ?>
 
 			</div>
 		</div>
@@ -196,14 +198,14 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 		<!-- Connection Status & Drop-in card -->
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Connection Status &amp; Drop-in', 'beplus-performance-booster' ); ?></h2>
+				<h2><?php esc_html_e( 'Drop-in', 'beplus-performance-booster' ); ?></h2>
 			</div>
 			<div class="bepluspb-card-body">
 
 				<!-- Drop-in status row -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<?php esc_html_e( 'Drop-in', 'beplus-performance-booster' ); ?>
+						<?php esc_html_e( 'Status', 'beplus-performance-booster' ); ?>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<?php if ( $dropin_active ) : ?>
@@ -220,7 +222,7 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 				<!-- PHP extension status row -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<?php esc_html_e( 'PHP Extension', 'beplus-performance-booster' ); ?>
+						<?php esc_html_e( 'PHP extension', 'beplus-performance-booster' ); ?>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<?php if ( $status['extension_available'] ) : ?>
@@ -250,21 +252,21 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 				<!-- Test Connection row -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<?php esc_html_e( 'Connection Test', 'beplus-performance-booster' ); ?>
+						<?php esc_html_e( 'Try the connection', 'beplus-performance-booster' ); ?>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<button type="button" class="button button-secondary" id="bepluspb-oc-test-btn">
-							<?php esc_html_e( 'Test Connection', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Test connection', 'beplus-performance-booster' ); ?>
 						</button>
 						<div id="bepluspb-oc-test-result" style="margin-top:6px;display:none;"></div>
-						<p class="description"><?php esc_html_e( 'Tests the current Host / Port / Password / DB values without saving.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Uses the values above, saved or not.', 'beplus-performance-booster' ); ?></p>
 					</div>
 				</div>
 
 				<!-- Drop-in Install / Remove row -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<?php esc_html_e( 'Drop-in Actions', 'beplus-performance-booster' ); ?>
+						<?php esc_html_e( 'Install or remove', 'beplus-performance-booster' ); ?>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<?php if ( $alien_dropin ) : ?>
@@ -277,22 +279,22 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 						<?php else : ?>
 							<?php if ( ! empty( $status['dropin_outdated'] ) ) : ?>
 							<div class="notice notice-warning bepluspb-notice-warning inline" style="margin:0 0 10px;">
-								<p><?php esc_html_e( 'The installed object-cache.php is an older Beplus build. It stops the whole site if its configuration is ever disabled or missing. Click "Install Drop-in" to update it; your settings are kept.', 'beplus-performance-booster' ); ?></p>
+								<p><?php esc_html_e( 'The installed object-cache.php is an older Beplus build. It stops the whole site if its configuration is ever disabled or missing. Click "Install drop-in" to update it; your settings are kept.', 'beplus-performance-booster' ); ?></p>
 							</div>
 							<?php endif; ?>
 							<button type="button" class="button button-primary" id="bepluspb-oc-install-btn">
-								<?php esc_html_e( 'Install Drop-in', 'beplus-performance-booster' ); ?>
+								<?php esc_html_e( 'Install drop-in', 'beplus-performance-booster' ); ?>
 							</button>
 							&nbsp;
 							<button type="button" class="button" id="bepluspb-oc-remove-btn">
-								<?php esc_html_e( 'Remove Drop-in', 'beplus-performance-booster' ); ?>
+								<?php esc_html_e( 'Remove drop-in', 'beplus-performance-booster' ); ?>
 							</button>
 							<span id="bepluspb-oc-dropin-result" style="margin-left:10px;"></span>
 							<p class="description" style="margin-top:6px;">
 								<?php
 								printf(
 									/* translators: %s: target file path */
-									esc_html__( 'Install copies the bundled drop-in to %s.', 'beplus-performance-booster' ),
+									esc_html__( 'The drop-in is one file that WordPress loads first: %s', 'beplus-performance-booster' ),
 									esc_html( WP_CONTENT_DIR . '/object-cache.php' )
 								);
 								?>
@@ -386,6 +388,8 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 
 			if ( installBtn && dropinResult ) {
 				installBtn.addEventListener('click', function(){
+					// The drop-in is written with the saved settings, not with what is typed here.
+					if ( window.bepluspbUnsaved && window.bepluspbUnsaved() ) { dropinResult.textContent = '<?php echo esc_js( __( 'Save your changes first, then try again.', 'beplus-performance-booster' ) ); ?>'; return; }
 					dropinAction('bepluspb_install_oc_dropin', installNonce, 'Installing…', dropinResult);
 				});
 			}

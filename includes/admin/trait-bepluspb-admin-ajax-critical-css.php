@@ -170,7 +170,7 @@ trait BEPLUSPB_Admin_Ajax_Critical_Css {
 			'tooBig'             => __( 'This is over the size limit and cannot be saved.', 'beplus-performance-booster' ),
 			'optimizedNote'      => __( 'Generated from the original stylesheets (the plugin\'s optimisations are off for administrators).', 'beplus-performance-booster' ),
 			'needEnable'         => __( 'The "Critical CSS" switch is off in Settings: nothing is printed until you turn it on.', 'beplus-performance-booster' ),
-			'inlineAll'          => __( 'Critical CSS is not used while "Inline All CSS" is on.', 'beplus-performance-booster' ),
+			'inlineAll'          => __( 'Critical CSS is not used while "Inline all CSS" is on.', 'beplus-performance-booster' ),
 			'save'               => __( 'Save Critical CSS', 'beplus-performance-booster' ),
 			'saving'             => __( 'Saving…', 'beplus-performance-booster' ),
 			'saved'              => __( 'Saved. Reload the page (logged out, or with "bepluspb_optimize_for_admins") to see it work.', 'beplus-performance-booster' ),

@@ -16,156 +16,164 @@ if ( ! defined( 'ABSPATH' ) ) {
 trait BEPLUSPB_Admin_Tabs_Basic {
 
 	/**
-	 * Render the Dashboard tab: cache overview + recommended settings.
+	 * Render the Overview: state of the site, stored files, open points and the recommended settings.
 	 *
-	 * @param array $opts               Current option values.
-	 * @param bool  $cache_dir_writable Whether the cache directory is writable.
+	 * @param array $opts      Current option values.
+	 * @param array $pc_status Result of BEPLUSPB_Page_Cache::get_status().
 	 */
-	private static function render_section_dashboard( $opts, $cache_dir_writable = true ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- kept for call-site symmetry with render_section_cache_files() and to match the tab-rendering pattern; not currently read here.
-		$stats             = BEPLUSPB_Minify::get_cache_stats();
-		$settings_url      = admin_url( 'options-general.php?page=beplus-performance-booster' );
-		$htaccess_writable = BEPLUSPB_Htaccess::is_writable();
+	private static function render_section_dashboard( $opts, $pc_status = array() ) {
+		$stats     = BEPLUSPB_Minify::get_cache_stats();
+		$on        = ! empty( $opts['cache_enabled'] );
+		$pages_on  = ! empty( $pc_status['enabled'] );
+		$object_on = (bool) wp_using_ext_object_cache();
+		$assets_on = $on && ( ! empty( $opts['minify_css_files'] ) || ! empty( $opts['minify_js_files'] ) || ! empty( $opts['js_defer'] ) || ! empty( $opts['js_delay'] ) || ! empty( $opts['html_minify'] ) );
+		$images_on = $on && ! empty( $opts['lazy_load'] );
+		$cdn_on    = $on && ! empty( $opts['cdn_enabled'] ) && ! empty( $opts['cdn_url'] );
 
-		// Recommended features for the quick-enable table.
-		$recommended = array(
-			'lazy_load'        => __( 'Lazy Load Images', 'beplus-performance-booster' ),
-			'minify_css_files' => __( 'Minify CSS Files', 'beplus-performance-booster' ),
-			'minify_js_files'  => __( 'Minify JS Files', 'beplus-performance-booster' ),
-			'js_defer'         => __( 'Defer Non-Critical JS', 'beplus-performance-booster' ),
-			'remove_emoji'     => __( 'Remove Emoji Scripts', 'beplus-performance-booster' ),
-			'cache_headers'    => __( 'Browser Cache (.htaccess)', 'beplus-performance-booster' ),
+		// The way of a request from the server to the visitor: page id, name, on, text when on, text when off.
+		$steps    = array(
+			array( 'object_cache', __( 'Object cache', 'beplus-performance-booster' ), $object_on, __( 'Database answers are kept in memory', 'beplus-performance-booster' ), __( 'Redis or Memcached is not connected', 'beplus-performance-booster' ) ),
+			array( 'page_cache', __( 'Page cache', 'beplus-performance-booster' ), $pages_on, __( 'Serves a stored copy of each page', 'beplus-performance-booster' ), __( 'Every page is built for every visit', 'beplus-performance-booster' ) ),
+			array( 'javascript', __( 'HTML, CSS, JavaScript', 'beplus-performance-booster' ), $assets_on, __( 'Smaller files, scripts wait their turn', 'beplus-performance-booster' ), __( 'Files are sent as they are', 'beplus-performance-booster' ) ),
+			array( 'images', __( 'Images', 'beplus-performance-booster' ), $images_on, __( 'Load when they come into view', 'beplus-performance-booster' ), __( 'All load at once', 'beplus-performance-booster' ) ),
+			array( 'cdn', __( 'CDN', 'beplus-performance-booster' ), $cdn_on, __( 'Files come from the CDN', 'beplus-performance-booster' ), __( 'Files come from your own server', 'beplus-performance-booster' ) ),
 		);
+		$steps_on = count( array_filter( array_column( $steps, 2 ) ) );
+
+		$attention = array();
+		if ( ! $stats['writable'] ) {
+			$attention[] = array( __( 'The cache folder is not writable, so files cannot be minified:', 'beplus-performance-booster' ), $stats['dir'], 'status' );
+		}
+		if ( $pages_on && 'foreign' === $pc_status['dropin'] ) {
+			$attention[] = array( __( 'Another plugin owns this file, so Page cache is served a little slower:', 'beplus-performance-booster' ), 'wp-content/advanced-cache.php', 'page_cache' );
+		} elseif ( $pages_on && ! $pc_status['wp_cache'] ) {
+			$attention[] = array( __( 'Page cache works, but would be faster with one line in:', 'beplus-performance-booster' ), 'wp-config.php', 'page_cache' );
+		}
+		if ( $pages_on && $pc_status['errors'] ) {
+			$attention[] = array( implode( ' ', $pc_status['errors'] ), '', 'page_cache' );
+		}
+		if ( BEPLUSPB_Object_Cache::is_managed_here() && BEPLUSPB_Object_Cache::is_outdated_dropin_installed() ) {
+			$attention[] = array( __( 'An older object cache file is installed. Install it again to update it:', 'beplus-performance-booster' ), 'wp-content/object-cache.php', 'object_cache' );
+		}
 		?>
 
-		<!-- ── Row 1: Stat cards ──────────────────────────────────────────── -->
-		<div class="bepluspb-stat-grid">
-
-			<div class="bepluspb-stat-card bepluspb-stat-card--blue">
-				<span class="bepluspb-stat-icon dashicons dashicons-media-default"></span>
-				<div class="bepluspb-stat-body">
-					<span class="bepluspb-stat-value"><?php echo esc_html( $stats['count'] ); ?></span>
-					<span class="bepluspb-stat-label"><?php esc_html_e( 'Cached Files', 'beplus-performance-booster' ); ?></span>
-				</div>
+		<div class="bepluspb-card bepluspb-hero">
+			<div>
+				<h2 id="bepluspb-hero-title" data-on="<?php esc_attr_e( 'Your site is being optimized', 'beplus-performance-booster' ); ?>" data-off="<?php esc_attr_e( 'Optimizations are off', 'beplus-performance-booster' ); ?>"><?php $on ? esc_html_e( 'Your site is being optimized', 'beplus-performance-booster' ) : esc_html_e( 'Optimizations are off', 'beplus-performance-booster' ); ?></h2>
+				<p id="bepluspb-hero-steps"<?php echo $on ? '' : ' hidden'; ?>>
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: 1: number of steps that are on, 2: number of steps. */
+							__( '%1$d of %2$d steps are on.', 'beplus-performance-booster' ),
+							$steps_on,
+							count( $steps )
+						)
+					);
+					?>
+					<?php esc_html_e( 'Administrators see the original pages.', 'beplus-performance-booster' ); ?>
+				</p>
 			</div>
-
-			<div class="bepluspb-stat-card bepluspb-stat-card--green">
-				<span class="bepluspb-stat-icon dashicons dashicons-database"></span>
-				<div class="bepluspb-stat-body">
-					<span class="bepluspb-stat-value">
-						<?php echo $stats['size'] > 0 ? esc_html( BEPLUSPB_Minify::human_filesize( $stats['size'] ) ) : '—'; ?>
-					</span>
-					<span class="bepluspb-stat-label"><?php esc_html_e( 'Total Size', 'beplus-performance-booster' ); ?></span>
-				</div>
+			<div class="bepluspb-hero-switch">
+				<label for="bepluspb-cache-enabled-toggle"><?php esc_html_e( 'All optimizations', 'beplus-performance-booster' ); ?></label>
+				<input type="checkbox" role="switch" class="bepluspb-switch" id="bepluspb-cache-enabled-toggle" <?php checked( $on ); ?>>
 			</div>
-
-			<div class="bepluspb-stat-card bepluspb-stat-card--grey">
-				<span class="bepluspb-stat-icon dashicons dashicons-clock"></span>
-				<div class="bepluspb-stat-body">
-					<span class="bepluspb-stat-value bepluspb-stat-value--sm">
-						<?php echo $stats['newest'] ? esc_html( date_i18n( get_option( 'date_format' ), $stats['newest'] ) ) : '—'; ?>
-					</span>
-					<span class="bepluspb-stat-label"><?php esc_html_e( 'Last Cached', 'beplus-performance-booster' ); ?></span>
-				</div>
-			</div>
-
-			<div class="bepluspb-stat-card <?php echo esc_attr( $stats['writable'] ? 'bepluspb-stat-card--teal' : 'bepluspb-stat-card--orange' ); ?>">
-				<span class="bepluspb-stat-icon dashicons <?php echo esc_attr( $stats['writable'] ? 'dashicons-yes-alt' : 'dashicons-warning' ); ?>"></span>
-				<div class="bepluspb-stat-body">
-					<span class="bepluspb-stat-value bepluspb-stat-value--sm">
-						<?php echo $stats['writable'] ? esc_html__( 'Writable', 'beplus-performance-booster' ) : esc_html__( 'Not writable', 'beplus-performance-booster' ); ?>
-					</span>
-					<span class="bepluspb-stat-label"><?php esc_html_e( 'Cache Directory', 'beplus-performance-booster' ); ?></span>
-				</div>
-			</div>
-
+			<p class="bepluspb-warn bepluspb-cache-disabled-notice" id="bepluspb-cache-disabled-notice" role="status"<?php echo $on ? ' hidden' : ''; ?>><?php esc_html_e( 'All performance optimizations are currently disabled. Your site is running without any caching, minification, lazy loading, or cleanup features.', 'beplus-performance-booster' ); ?></p>
 		</div>
 
-		<?php if ( ! $stats['writable'] ) : ?>
-		<div class="notice notice-warning bepluspb-notice-warning inline" style="margin-top:12px;">
-			<p>
-				<?php esc_html_e( 'Cache directory is not writable:', 'beplus-performance-booster' ); ?>
-				<code><?php echo esc_html( $stats['dir'] ); ?></code><br>
-				<?php esc_html_e( 'Please check directory permissions (755 recommended).', 'beplus-performance-booster' ); ?>
-			</p>
+		<div class="bepluspb-card">
+			<div class="bepluspb-card-header">
+				<h2><?php esc_html_e( 'How a visitor gets your page', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Each step is one place to save time. Choose a step to change it.', 'beplus-performance-booster' ); ?></p>
+			</div>
+			<ol class="bepluspb-steps">
+				<?php foreach ( $steps as $step ) : ?>
+				<li><a class="bepluspb-rec-link bepluspb-step<?php echo $step[2] ? ' is-on' : ''; ?>" href="#bepluspb-tab-<?php echo esc_attr( $step[0] ); ?>">
+					<span class="bepluspb-step-state"><?php $step[2] ? esc_html_e( 'On', 'beplus-performance-booster' ) : esc_html_e( 'Off', 'beplus-performance-booster' ); ?></span>
+					<strong><?php echo esc_html( $step[1] ); ?></strong>
+					<span><?php echo esc_html( $step[2] ? $step[3] : $step[4] ); ?></span>
+				</a></li>
+				<?php endforeach; ?>
+			</ol>
 		</div>
-		<?php endif; ?>
 
-		<!-- ── Row 2: Actions | Recommended ──────────────────────────────── -->
-		<div class="bepluspb-two-col">
+		<div class="bepluspb-two-col<?php echo $attention ? '' : ' is-single'; ?>">
 
-			<!-- Cache Actions card -->
-			<div class="bepluspb-card bepluspb-actions-card" id="bepluspb-cache-actions">
+			<div class="bepluspb-card" id="bepluspb-cache-actions">
 				<div class="bepluspb-card-header">
-					<h2><?php esc_html_e( 'Cache Actions', 'beplus-performance-booster' ); ?></h2>
+					<h2><?php esc_html_e( 'Stored on this server', 'beplus-performance-booster' ); ?></h2>
 				</div>
 				<div class="bepluspb-card-body">
-
-					<?php $cache_on = ! empty( $opts['cache_enabled'] ); ?>
-					<section class="bepluspb-cache-action-section" aria-labelledby="bepluspb-cache-optimizations-title">
-						<div class="bepluspb-cache-action-row">
-							<div>
-								<h3 id="bepluspb-cache-optimizations-title"><?php esc_html_e( 'Cache Optimizations', 'beplus-performance-booster' ); ?></h3>
-								<p class="description"><?php esc_html_e( 'Enable or disable CSS/JS minification and caching globally.', 'beplus-performance-booster' ); ?></p>
-							</div>
-							<label class="bepluspb-toggle" for="bepluspb-cache-enabled-toggle" aria-label="<?php esc_attr_e( 'Cache Optimizations', 'beplus-performance-booster' ); ?>">
-								<input type="checkbox" id="bepluspb-cache-enabled-toggle" <?php checked( $cache_on ); ?>>
-								<span class="bepluspb-toggle-slider"></span>
-							</label>
-						</div>
-						<?php if ( ! $cache_on ) : ?>
-						<div class="notice notice-warning inline bepluspb-cache-disabled-notice" id="bepluspb-cache-disabled-notice"><p>&#9888; <?php esc_html_e( 'All performance optimizations are currently disabled. Your site is running without any caching, minification, lazy loading, or cleanup features.', 'beplus-performance-booster' ); ?></p></div>
-						<?php else : ?>
-						<div class="notice notice-warning inline bepluspb-cache-disabled-notice" id="bepluspb-cache-disabled-notice" style="display:none;"></div>
-						<?php endif; ?>
+					<section class="bepluspb-cache-action-section" aria-label="<?php esc_attr_e( 'Generated cache statistics', 'beplus-performance-booster' ); ?>">
+						<dl class="bepluspb-cache-metrics">
+							<?php if ( $pages_on ) : ?>
+							<div class="bepluspb-cache-metric"><dt><?php esc_html_e( 'Cached pages', 'beplus-performance-booster' ); ?></dt><dd><?php echo esc_html( number_format_i18n( $pc_status['stats']['files'] ) . ( $pc_status['stats']['truncated'] ? '+' : '' ) . ' (' . BEPLUSPB_Minify::human_filesize( $pc_status['stats']['bytes'] ) . ')' ); ?></dd></div>
+							<?php endif; ?>
+							<div class="bepluspb-cache-metric"><dt><?php esc_html_e( 'CSS and JavaScript files', 'beplus-performance-booster' ); ?></dt><dd><?php echo esc_html( number_format_i18n( $stats['count'] ) . ' (' . ( $stats['size'] > 0 ? BEPLUSPB_Minify::human_filesize( $stats['size'] ) : '0 B' ) . ')' ); ?></dd></div>
+							<?php if ( $stats['newest'] ) : ?>
+							<div class="bepluspb-cache-metric"><dt><?php esc_html_e( 'Last cached', 'beplus-performance-booster' ); ?></dt><dd><?php echo esc_html( date_i18n( get_option( 'date_format' ), $stats['newest'] ) ); ?></dd></div>
+							<?php endif; ?>
+						</dl>
+						<p class="description"><?php esc_html_e( '"Clear all cache" removes these and, when connected, the Cloudflare cache.', 'beplus-performance-booster' ); ?></p>
+						<?php
+						self::more(
+							__( 'It does not touch the object cache, WordPress transients or caches of your host.', 'beplus-performance-booster' )
+						);
+						?>
 					</section>
-
-					<section class="bepluspb-cache-action-section" aria-labelledby="bepluspb-generated-cache-title">
-						<h3 id="bepluspb-generated-cache-title"><?php esc_html_e( 'Generated Cache / Disk Cache', 'beplus-performance-booster' ); ?></h3>
-						<div class="bepluspb-cache-stats-row">
-							<dl class="bepluspb-cache-metrics" aria-label="<?php esc_attr_e( 'Generated cache statistics', 'beplus-performance-booster' ); ?>">
-								<div class="bepluspb-cache-metric"><dt><?php esc_html_e( 'Files', 'beplus-performance-booster' ); ?></dt><dd><?php echo esc_html( $stats['count'] ); ?></dd></div>
-								<div class="bepluspb-cache-metric"><dt><?php esc_html_e( 'Size', 'beplus-performance-booster' ); ?></dt><dd><?php echo esc_html( $stats['size'] > 0 ? BEPLUSPB_Minify::human_filesize( $stats['size'] ) : '0 B' ); ?></dd></div>
-							</dl>
-							<a href="<?php echo esc_url( $settings_url ); ?>" class="bepluspb-refresh-link"><span class="dashicons dashicons-update" aria-hidden="true"></span><?php esc_html_e( 'Refresh Stats', 'beplus-performance-booster' ); ?></a>
-						</div>
-						<?php if ( 0 === (int) $stats['count'] ) : ?>
-							<p class="bepluspb-cache-empty" role="status"><?php esc_html_e( 'Cache is empty', 'beplus-performance-booster' ); ?></p>
-						<?php endif; ?>
-						<div class="bepluspb-cache-action-row">
-							<p class="description"><?php esc_html_e( 'Includes plugin-managed CSS/JS/UCSS disk artifacts and Cloudflare when enabled. Does not purge persistent Object Cache, WordPress transients, or third-party/server page caches.', 'beplus-performance-booster' ); ?></p>
-							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="bepluspb-purge-form bepluspb-cache-actions-row"><input type="hidden" name="action" value="bepluspb_purge_all_cache"><?php wp_nonce_field( 'bepluspb_purge_all_cache', 'bepluspb_purge_nonce' ); ?><button type="submit" id="bepluspb-clear-cache-btn" class="button button-secondary bepluspb-clear-btn"><?php esc_html_e( 'Purge ALL Cache', 'beplus-performance-booster' ); ?></button></form>
-						</div>
-					</section>
-
 					<section class="bepluspb-cache-action-section" aria-labelledby="bepluspb-object-cache-title">
-						<h3 id="bepluspb-object-cache-title"><?php esc_html_e( 'Object Cache', 'beplus-performance-booster' ); ?></h3>
-						<?php echo self::render_object_cache_purge_control( 'dashboard' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- helper escapes all dynamic output. ?>
+						<h3 id="bepluspb-object-cache-title"><?php esc_html_e( 'Object cache', 'beplus-performance-booster' ); ?></h3>
+						<?php if ( $object_on || ! empty( $opts['object_cache_enabled'] ) ) : ?>
+							<?php echo self::render_object_cache_purge_control( 'dashboard' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- helper escapes all dynamic output. ?>
+						<?php else : ?>
+						<p class="description"><?php esc_html_e( 'Not in use.', 'beplus-performance-booster' ); ?> <a class="bepluspb-rec-link" href="#bepluspb-tab-object_cache"><?php esc_html_e( 'Connect Redis or Memcached', 'beplus-performance-booster' ); ?></a></p>
+						<?php endif; ?>
 					</section>
 				</div>
 			</div>
 
-			<!-- Recommended Settings v2 -->
-			<?php
-			$detected          = BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() );
-			$requested_profile = isset( $_GET['bepluspb_profile'] ) ? sanitize_key( wp_unslash( $_GET['bepluspb_profile'] ) ) : $detected['profile']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display override.
-			$profile           = BEPLUSPB_Recommendations::sanitize_profile( $requested_profile );
-			$level             = BEPLUSPB_Recommendations::sanitize_level( isset( $_GET['bepluspb_level'] ) ? sanitize_key( wp_unslash( $_GET['bepluspb_level'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display override.
-			$level_labels      = BEPLUSPB_Recommendations::level_labels();
-			$plan              = BEPLUSPB_Recommendations::plan_for( $profile, get_bloginfo( 'version' ), $detected['builders'], $level );
-			$diff              = BEPLUSPB_Recommendations::diff( (array) get_option( BEPLUSPB_OPTIONS_KEY, array() ), $plan );
-			$profile_labels    = array(
-				'blog_business'  => __( 'Blog / Business', 'beplus-performance-booster' ),
-				'woocommerce'    => __( 'WooCommerce', 'beplus-performance-booster' ),
-				'membership_lms' => __( 'Membership / LMS', 'beplus-performance-booster' ),
-				'high_traffic'   => __( 'High-traffic / Advanced', 'beplus-performance-booster' ),
-			);
-			$snapshot          = get_option( BEPLUSPB_Recommendations::SNAPSHOT_OPTION, array() );
-			?>
-			<section class="bepluspb-card bepluspb-recommendations" aria-labelledby="bepluspb-rec-title">
-				<div class="bepluspb-card-header"><h2 id="bepluspb-rec-title"><?php esc_html_e( 'Recommended Settings', 'beplus-performance-booster' ); ?></h2><p><?php esc_html_e( 'A local-only plan based on this site. No telemetry or external AI is used.', 'beplus-performance-booster' ); ?></p></div>
+			<?php if ( $attention ) : ?>
+			<div class="bepluspb-card">
+				<div class="bepluspb-card-header"><h2><?php esc_html_e( 'Needs attention', 'beplus-performance-booster' ); ?></h2></div>
 				<div class="bepluspb-card-body">
-					<div class="bepluspb-recommendation-grid">
-						<div class="bepluspb-recommendation-summary"><span class="bepluspb-status-badge active"><?php echo esc_html( $profile_labels[ $detected['profile'] ] ); ?></span><h3><?php esc_html_e( 'Detected signals', 'beplus-performance-booster' ); ?></h3><p><strong><?php esc_html_e( 'Confidence:', 'beplus-performance-booster' ); ?></strong> <?php echo esc_html( ucfirst( $detected['confidence'] ) ); ?></p><ul>
+					<?php foreach ( $attention as $item ) : ?>
+					<p class="bepluspb-attention"><?php echo esc_html( $item[0] ); ?>
+						<?php if ( '' !== $item[1] ) : ?>
+						<code><?php echo esc_html( $item[1] ); ?></code>
+						<?php endif; ?>
+						<a class="bepluspb-rec-link" href="#bepluspb-tab-<?php echo esc_attr( $item[2] ); ?>"><?php esc_html_e( 'Show me', 'beplus-performance-booster' ); ?></a></p>
+					<?php endforeach; ?>
+				</div>
+			</div>
+			<?php endif; ?>
+		</div>
+
+			<!-- Recommended settings -->
+			<?php
+			/**
+			 * Whether the Overview shows Recommended settings. An add-on that chooses the settings itself hides them, so
+			 * the screen never gives two different answers.
+			 *
+			 * @since 2.0.0
+			 * @param bool $show Default true.
+			 */
+			if ( apply_filters( 'bepluspb_show_recommendations', true ) ) :
+				// The plan is always the one that fits this site; there is nothing to choose.
+				$detected       = BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() );
+				$saved_row      = (array) get_option( BEPLUSPB_OPTIONS_KEY, array() );
+				$diff           = BEPLUSPB_Recommendations::diff( $saved_row, BEPLUSPB_Recommendations::keep_own_choices( $saved_row, $detected['plan'] ) );
+				$profile_labels = array(
+					'blog_business'  => __( 'Blog / Business', 'beplus-performance-booster' ),
+					'woocommerce'    => __( 'WooCommerce', 'beplus-performance-booster' ),
+					'membership_lms' => __( 'Membership / LMS', 'beplus-performance-booster' ),
+					'high_traffic'   => __( 'High-traffic / Advanced', 'beplus-performance-booster' ),
+				);
+				$snapshot       = get_option( BEPLUSPB_Recommendations::SNAPSHOT_OPTION, array() );
+				?>
+			<section class="bepluspb-card bepluspb-recommendations" aria-labelledby="bepluspb-rec-title">
+				<div class="bepluspb-card-header"><h2 id="bepluspb-rec-title"><?php esc_html_e( 'Recommended settings', 'beplus-performance-booster' ); ?></h2><p><?php esc_html_e( 'Chosen for this site from what is installed on it. Nothing is sent anywhere.', 'beplus-performance-booster' ); ?></p></div>
+				<div class="bepluspb-card-body">
+						<div class="bepluspb-recommendation-summary"><span class="bepluspb-status-badge active"><?php echo esc_html( $profile_labels[ $detected['profile'] ] ); ?></span><h3><?php esc_html_e( 'What was found', 'beplus-performance-booster' ); ?></h3><p><strong><?php esc_html_e( 'Confidence:', 'beplus-performance-booster' ); ?></strong> <?php echo esc_html( ucfirst( $detected['confidence'] ) ); ?></p><ul>
 						<?php
 						foreach ( $detected['reasons'] as $reason ) :
 							?>
@@ -177,24 +185,17 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 							<p class="description"><strong><?php echo esc_html( $builder_overlays[ $builder ]['label'] ); ?>:</strong> <?php echo esc_html( $builder_overlays[ $builder ]['reason'] ); ?></p>
 						<?php endforeach; ?>
 						</div>
-						<form method="get" class="bepluspb-profile-form"><input type="hidden" name="page" value="beplus-performance-booster"><label for="bepluspb-recommendation-profile"><strong><?php esc_html_e( 'Plan override', 'beplus-performance-booster' ); ?></strong></label><select id="bepluspb-recommendation-profile" name="bepluspb_profile">
-						<?php
-						foreach ( $profile_labels as $value => $label ) :
-							?>
-							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $profile, $value ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select><label for="bepluspb-recommendation-level"><strong><?php esc_html_e( 'Level', 'beplus-performance-booster' ); ?></strong></label><select id="bepluspb-recommendation-level" name="bepluspb_level">
-						<?php
-						foreach ( $level_labels as $value => $info ) :
-							?>
-							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $level, $value ); ?>><?php echo esc_html( $info['label'] ); ?></option><?php endforeach; ?></select><button class="button" type="submit"><?php esc_html_e( 'Preview plan', 'beplus-performance-booster' ); ?></button><p class="description"><?php echo esc_html( $level_labels[ $level ]['desc'] ); ?></p></form>
-					</div>
-					<div class="bepluspb-recommendation-preview"><h3><?php esc_html_e( 'Exact changes before save', 'beplus-performance-booster' ); ?></h3>
+					<div class="bepluspb-recommendation-preview"><h3><?php esc_html_e( 'What would change', 'beplus-performance-booster' ); ?></h3>
+					<?php if ( ! empty( $saved_row['js_delay'] ) && empty( $detected['plan']['js_delay'] ) ) : ?>
+					<p class="bepluspb-warn"><?php esc_html_e( 'Delay JS is on. It is not part of the recommendation because it can break forms, carts and sliders. Check those pages, or switch it off on the JavaScript page.', 'beplus-performance-booster' ); ?></p>
+					<?php endif; ?>
 					<?php
 					if ( $diff ) :
 						?>
 						<?php if ( empty( $opts['cache_enabled'] ) ) : ?>
-						<p class="bepluspb-warn"><?php esc_html_e( 'The master Cache switch is off, so none of these changes has an effect yet.', 'beplus-performance-booster' ); ?></p>
+						<p class="bepluspb-warn"><?php esc_html_e( 'The "All optimizations" switch is off, so none of these changes has an effect yet.', 'beplus-performance-booster' ); ?></p>
 						<?php endif; ?>
-						<p class="description"><?php esc_html_e( 'Use the switch on a row to apply just that change at once, or "Apply Recommended" to apply them all. Only the settings this plan and level want changed are listed.', 'beplus-performance-booster' ); ?> <span class="bepluspb-rec-js-note"><?php esc_html_e( 'The switches stay greyed out until the page script has loaded; if they never become usable, hard-reload the page (Ctrl+F5) or clear your cache plugin/CDN.', 'beplus-performance-booster' ); ?></span></p>
+						<p class="description"><?php esc_html_e( 'Use a switch to apply one change, or "Apply recommended" for all of them.', 'beplus-performance-booster' ); ?> <span class="bepluspb-rec-js-note"><?php esc_html_e( 'The switches stay greyed out until the page script has loaded; if they never become usable, hard-reload the page (Ctrl+F5) or clear your cache plugin/CDN.', 'beplus-performance-booster' ); ?></span></p>
 						<table class="widefat striped bepluspb-rec-table"><thead><tr><th><?php esc_html_e( 'Setting', 'beplus-performance-booster' ); ?></th><th><?php esc_html_e( 'Current', 'beplus-performance-booster' ); ?></th><th><?php esc_html_e( 'Recommended', 'beplus-performance-booster' ); ?></th><th><?php esc_html_e( 'Switch', 'beplus-performance-booster' ); ?></th></tr></thead><tbody>
 						<?php
 						$toggle_keys  = BEPLUSPB_Recommendations::toggleable();
@@ -214,14 +215,11 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 							<td data-label="<?php esc_attr_e( 'Recommended', 'beplus-performance-booster' ); ?>"><?php echo esc_html( BEPLUSPB_Recommendations::value_label( $key, $change['to'] ) ?? self::format_recommendation_value( $change['to'] ) ); ?></td>
 							<td class="bepluspb-rec-switch-cell" data-label="<?php esc_attr_e( 'Switch', 'beplus-performance-booster' ); ?>">
 								<?php if ( $has_switch ) : ?>
-									<label class="bepluspb-toggle" for="bepluspb-rec-toggle-<?php echo esc_attr( $key ); ?>">
-										<input type="checkbox" role="switch" id="bepluspb-rec-toggle-<?php echo esc_attr( $key ); ?>" class="bepluspb-rec-switch"
-											data-option="<?php echo esc_attr( $key ); ?>" aria-label="<?php echo esc_attr( BEPLUSPB_Recommendations::label( $key ) ); ?>" <?php checked( $is_on ); ?> disabled>
-										<span class="bepluspb-toggle-slider"></span>
-									</label>
+									<input type="checkbox" role="switch" id="bepluspb-rec-toggle-<?php echo esc_attr( $key ); ?>" class="bepluspb-rec-switch bepluspb-switch"
+										data-option="<?php echo esc_attr( $key ); ?>" aria-label="<?php echo esc_attr( BEPLUSPB_Recommendations::label( $key ) ); ?>" <?php checked( $is_on ); ?> disabled>
 									<span class="bepluspb-rec-toggle-msg description" data-msg-for="<?php echo esc_attr( $key ); ?>" role="status"></span>
 								<?php else : ?>
-									<span class="description"><?php esc_html_e( 'Applied with "Apply Recommended"', 'beplus-performance-booster' ); ?></span>
+									<span class="description"><?php esc_html_e( 'Applied with "Apply recommended"', 'beplus-performance-booster' ); ?></span>
 								<?php endif; ?>
 							</td>
 						</tr>
@@ -229,18 +227,21 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 						<?php
 else :
 	?>
-	<p><?php esc_html_e( 'This plan is already applied.', 'beplus-performance-booster' ); ?></p><?php endif; ?></div>
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="bepluspb-recommendation-actions"><input type="hidden" name="action" value="bepluspb_recommendation_action"><input type="hidden" name="profile" value="<?php echo esc_attr( $profile ); ?>"><input type="hidden" name="level" value="<?php echo esc_attr( $level ); ?>"><?php wp_nonce_field( 'bepluspb_recommendation_action' ); ?><button class="button button-primary" name="operation" value="apply" data-recommendation-confirm="<?php esc_attr_e( 'Apply exactly the previewed changes?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Apply Recommended', 'beplus-performance-booster' ); ?></button><button class="button" name="operation" value="disable" data-recommendation-confirm="<?php esc_attr_e( 'Turn off only features managed by this plan?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Disable Recommended', 'beplus-performance-booster' ); ?></button>
+	<p><?php esc_html_e( 'This site already uses the recommended settings.', 'beplus-performance-booster' ); ?></p><?php endif; ?></div>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="bepluspb-recommendation-actions"><input type="hidden" name="action" value="bepluspb_recommendation_action"><?php wp_nonce_field( 'bepluspb_recommendation_action' ); ?>
+					<?php
+					if ( $diff ) :
+						?>
+						<button class="button button-primary" name="operation" value="apply" data-recommendation-confirm="<?php esc_attr_e( 'Apply the changes in the table?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Apply recommended', 'beplus-performance-booster' ); ?></button><?php endif; ?><button class="button" name="operation" value="disable" data-recommendation-confirm="<?php esc_attr_e( 'Turn off the recommended features?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Turn recommended features off', 'beplus-performance-booster' ); ?></button>
 					<?php
 					if ( is_array( $snapshot ) && empty( $snapshot['used'] ) ) :
 						?>
-						<button class="button" name="operation" value="restore" data-recommendation-confirm="<?php esc_attr_e( 'Restore the previous managed settings?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Restore Previous Settings', 'beplus-performance-booster' ); ?></button><?php endif; ?><p class="description"><?php esc_html_e( 'Disable Recommended does not deactivate the plugin. It only turns off boolean features managed by the selected plan; credentials, endpoints, exclusions and manual fields stay unchanged.', 'beplus-performance-booster' ); ?></p></form>
+						<button class="button" name="operation" value="restore" data-recommendation-confirm="<?php esc_attr_e( 'Put back the settings from before the last change made here?', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Restore previous settings', 'beplus-performance-booster' ); ?></button><?php endif; ?><p class="description"><?php esc_html_e( 'Turning them off does not deactivate the plugin, and Delay JS stays as you set it.', 'beplus-performance-booster' ); ?></p></form>
 				</div>
 			</section>
+			<?php endif; ?>
 
-		</div>
-
-		<!-- ── Row 3: Plugin Info strip ───────────────────────────────────── -->
+		<!-- ── Plugin Info strip ───────────────────────────────────── -->
 		<div class="bepluspb-info-strip">
 			<div class="bepluspb-info-strip-left">
 				<strong><?php esc_html_e( 'Beplus Performance Booster', 'beplus-performance-booster' ); ?></strong>
@@ -278,10 +279,10 @@ else :
 		$presets = BEPLUSPB_Delay_Rules::presets();
 		$rules   = isset( $opts['js_delay_rules'] ) && is_array( $opts['js_delay_rules'] ) ? $opts['js_delay_rules'] : array();
 		?>
-				<!-- Exclude from Delay JS only -->
+		<!-- Exclude from Delay JS only -->
 				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_js_delay" data-bpb-hint="Has no effect until “Delay JS” is on.">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_js_delay_exclude"><?php esc_html_e( 'Exclude from Delay JS only', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_js_delay_exclude"><?php esc_html_e( 'Exclude from the delay only', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One keyword per line. Does not affect Defer or Minify.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
@@ -292,15 +293,20 @@ else :
 						<p class="description">
 							<?php esc_html_e( 'A script whose URL, handle or code contains a keyword runs at once (its libraries and inline data too). Start a line with re: for a regular expression (case-insensitive, no slashes needed).', 'beplus-performance-booster' ); ?><br>
 							<?php esc_html_e( 'Example: ppom-', 'beplus-performance-booster' ); ?> &middot; <code>re:swiper(-bundle)?\.min\.js</code><br>
-							<?php esc_html_e( 'Invalid or too long regular expressions are not saved. Every script you let run at once can raise INP on mobile: use the page rules below to limit it to the pages that need it, and measure again.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Every script you let run at once can slow phones down, so limit it to the pages that need it.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Invalid or too long regular expressions are not saved. Use the page rules below to limit a script to some pages, and measure again.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- Delay JS rules per page type -->
 				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_js_delay" data-bpb-hint="Has no effect until “Delay JS” is on.">
 					<div class="bepluspb-form-row-label">
-						<label><?php esc_html_e( 'Delay JS rules by page type', 'beplus-performance-booster' ); ?></label>
+						<label><?php esc_html_e( 'Exclude from the delay by page type', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'All off by default.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
@@ -447,8 +453,13 @@ else :
 						</details>
 						<?php endforeach; ?>
 						<p class="description">
-							<?php esc_html_e( 'Groups are matched on the script handle as well as the URL, so they still work after Minify JS has renamed the file. How many scripts a group really frees on a given page is shown by the Delay JS debug report ("Kept by preset ...").', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Groups keep working after Minify JS has renamed a file.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'They are matched on the script handle as well as the URL. How many scripts a group really frees on a given page is shown by the Delay JS debug report ("Kept by preset ...").', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
@@ -464,6 +475,17 @@ else :
 				})();
 				</script>
 
+		<?php
+	}
+
+	/**
+	 * The switch of the Delay JS debug report.
+	 *
+	 * @param array $opts Options.
+	 */
+	private static function render_delay_debug_row( $opts ) {
+		$name = BEPLUSPB_OPTIONS_KEY;
+		?>
 				<!-- Delay JS debug -->
 				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_js_delay" data-bpb-hint="Has no effect until “Delay JS” is on.">
 					<div class="bepluspb-form-row-label">
@@ -480,75 +502,41 @@ else :
 							<?php
 							printf(
 								/* translators: %s: URL parameter. */
-								esc_html__( 'While logged in as an administrator, add %s to a page address and view the page source: an HTML comment before the closing body tag lists every script as DELAYED or KEPT, with the rule that kept it. That request is optimised like a visitor\'s page; nobody else sees the comment, and the page cache never stores it.', 'beplus-performance-booster' ),
+								esc_html__( 'Add %s to a page address and view the page source: a comment at the end lists every script as DELAYED or KEPT, and why.', 'beplus-performance-booster' ),
 								'<code>?' . esc_html( BEPLUSPB_Delay_Rules::DEBUG_PARAM ) . '=1</code>'
 							);
 							?>
 						</p>
+						<?php
+						self::more(
+							__( 'Only administrators see the comment. That request is optimised like a visitor\'s page, and the page cache never stores it.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 		<?php
 	}
 
 	/**
-	 * Render the "Safe Testing" card: try the optimisations as administrator before visitors get them.
+	 * Render the Page Cache card (Page cache page).
 	 *
-	 * @param array $opts Current option values.
+	 * @param array      $opts   Current option values.
+	 * @param array|null $status BEPLUSPB_Page_Cache::get_status(), when the caller already has it.
 	 */
-	private static function render_card_safe_mode( $opts ) {
-		?>
-		<div class="bepluspb-card" id="bepluspb-safe-mode-card">
-			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Safe Testing', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Try the optimizations on the live site without your visitors seeing them, and compare any page with and without them.', 'beplus-performance-booster' ); ?></p>
-			</div>
-			<div class="bepluspb-card-body">
-				<div class="bepluspb-form-row">
-					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_safe_mode_admins_only"><?php esc_html_e( 'Administrators only', 'beplus-performance-booster' ); ?></label>
-					</div>
-					<div class="bepluspb-form-row-field">
-						<label class="bepluspb-check-label">
-							<input type="checkbox" id="bepluspb_safe_mode_admins_only"
-								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[safe_mode_admins_only]" value="1"
-								<?php checked( $opts['safe_mode_admins_only'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Only logged-in administrators get the front-end optimizations. Visitors and other users see the site as if the plugin did nothing. The Page Cache is paused (and emptied) meanwhile.', 'beplus-performance-booster' ); ?></span>
-						</label>
-						<?php if ( ! empty( $opts['safe_mode_admins_only'] ) ) : ?>
-							<p class="bepluspb-warn"><?php esc_html_e( 'Safe Testing is ON: visitors are not getting any optimization right now. Untick this box and save when you are happy with what you see as administrator.', 'beplus-performance-booster' ); ?></p>
-						<?php endif; ?>
-						<p class="description">
-							<?php esc_html_e( 'Covers minify, CSS/JS handling, Delay/Defer, lazy load, fonts, resource hints, CDN rewriting, HTML minify, asset cleanup and the Page Cache. It does not cover browser-cache rules in .htaccess, the Object Cache, Cloudflare, Predictive Navigation or Heartbeat control. Normally administrators see the untouched page; while this is on, they see the optimized one.', 'beplus-performance-booster' ); ?>
-						</p>
-						<p class="description">
-							<?php esc_html_e( 'On any single page: add ?bepluspb_off=1 to the address (or use "View without optimizations" in the admin bar) to load that one request without the optimizations. Nothing is saved and the page is never cached.', 'beplus-performance-booster' ); ?>
-						</p>
-					</div>
-				</div>
-			</div>
-		</div>
-		<?php
-	}
-
-	/**
-	 * Render the Page Cache card (top of the Cache Files tab).
-	 *
-	 * @param array $opts Current option values.
-	 */
-	private static function render_section_page_cache( $opts ) {
-		$status = BEPLUSPB_Page_Cache::get_status( BEPLUSPB_Page_Cache::is_enabled( $opts ) ); // The page count walks the cache directory: only when it is in use.
+	private static function render_section_page_cache( $opts, $status = null ) {
+		$status = null !== $status ? $status : BEPLUSPB_Page_Cache::get_status( BEPLUSPB_Page_Cache::is_enabled( $opts ) ); // The page count walks the cache directory: only when it is in use.
 		$name   = esc_attr( BEPLUSPB_OPTIONS_KEY );
 		?>
 		<div class="bepluspb-card" id="bepluspb-page-cache-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Page Cache', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Save each public page as a static HTML file and serve it to anonymous visitors without loading the theme or querying the database.', 'beplus-performance-booster' ); ?></p>
+				<h2><?php esc_html_e( 'Stored pages', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Serve public pages as ready HTML files, without loading the theme or the database.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_page_cache_enabled"><?php esc_html_e( 'Enable Page Cache', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_page_cache_enabled"><?php esc_html_e( 'Enable page cache', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
@@ -558,8 +546,14 @@ else :
 							<span class="bepluspb-check-text"><?php esc_html_e( 'Cache pages for visitors who are not logged in.', 'beplus-performance-booster' ); ?></span>
 						</label>
 						<p class="description">
-							<?php esc_html_e( 'Never cached: logged-in users, carts and checkouts, password-protected posts, commenters, search, 404s, feeds, previews, and any URL with a query string (tracking parameters such as utm_* are ignored). Also requires the master Cache toggle on the Dashboard.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Skips logged-in users, carts, checkouts and other personal pages.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Never cached: logged-in users, carts and checkouts, password-protected posts, commenters, search, 404s, feeds, previews, and any URL with a query string (tracking parameters such as utm_* are ignored).', 'beplus-performance-booster' ),
+							__( 'Also requires the "All optimizations" switch on the Overview.', 'beplus-performance-booster' )
+						);
+						?>
 						<?php
 						$mode_labels = array(
 							'dropin' => __( 'Active — served by the advanced-cache.php drop-in (fastest).', 'beplus-performance-booster' ),
@@ -609,7 +603,7 @@ else :
 						<p class="description">
 								<strong><?php esc_html_e( 'Not run for pages served from the cache:', 'beplus-performance-booster' ); ?></strong>
 								<?php echo esc_html( implode( '; ', $status['bypassed'] ) ); ?>.
-								<?php esc_html_e( 'Their code only runs when WordPress builds a page. Exclude the affected URLs under Advanced → Page Exclusions, or use their JavaScript/REST mode where they have one. Maintenance and redirect plugins: purge the cache after changing them.', 'beplus-performance-booster' ); ?>
+								<?php esc_html_e( 'Their code only runs when WordPress builds a page. Exclude the affected URLs on the Exclusions page, or use their JavaScript/REST mode where they have one. Maintenance and redirect plugins: purge the cache after changing them.', 'beplus-performance-booster' ); ?>
 						</p>
 							<?php endif; ?>
 							<?php foreach ( $status['errors'] as $error ) : ?>
@@ -622,64 +616,61 @@ else :
 						<p class="bepluspb-warn"><?php esc_html_e( 'The page cache configuration is missing or unreadable. Save these settings again to rebuild it.', 'beplus-performance-booster' ); ?></p>
 							<?php endif; ?>
 						<?php elseif ( ! empty( $opts['page_cache_enabled'] ) && ! empty( $opts['safe_mode_admins_only'] ) ) : ?>
-						<p class="bepluspb-warn"><?php esc_html_e( 'Page Cache is paused while Safe Testing is on (see the card above): only administrators get the optimisations, so no page is stored or served.', 'beplus-performance-booster' ); ?></p>
+						<p class="bepluspb-warn"><?php esc_html_e( 'Page cache is paused while Safe testing is on (the switch at the top of this page): only administrators get the optimisations, so no page is stored or served.', 'beplus-performance-booster' ); ?></p>
 						<?php elseif ( ! empty( $opts['page_cache_enabled'] ) && empty( $opts['cache_enabled'] ) ) : ?>
-						<p class="bepluspb-warn"><?php esc_html_e( 'Page Cache is switched on, but the master Cache toggle on the Dashboard is off, so nothing is cached yet.', 'beplus-performance-booster' ); ?></p>
+						<p class="bepluspb-warn"><?php esc_html_e( 'Page cache is switched on, but the "All optimizations" switch on the Overview is off, so nothing is cached yet.', 'beplus-performance-booster' ); ?></p>
 						<?php endif; ?>
 					</div>
 				</div>
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_page_cache_ttl"><?php esc_html_e( 'Cache Lifespan (hours)', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_page_cache_ttl"><?php esc_html_e( 'Cache lifespan (hours)', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<input type="number" id="bepluspb_page_cache_ttl" min="1" max="24" step="1" class="small-text"
 							name="<?php echo $name; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>[page_cache_ttl]"
 							value="<?php echo esc_attr( (string) BEPLUSPB_Page_Cache::sanitize_ttl_hours( $opts['page_cache_ttl'] ) ); ?>">
 						<p class="description">
-							<?php esc_html_e( 'Pages are also removed automatically when you edit content, change menus, widgets or the theme, or save these settings. Maximum 24 hours, and 12 or less is safest: forms on cached pages must not outlive their WordPress security tokens.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Edited pages are refreshed by themselves. 12 hours or less is safest.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Pages are also removed when you change menus, widgets or the theme, or save these settings.', 'beplus-performance-booster' ),
+							__( 'The maximum is 24 hours: forms on cached pages must not outlive their WordPress security tokens.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_page_cache_max_mb"><?php esc_html_e( 'Size Limit (MB)', 'beplus-performance-booster' ); ?></label>
-					</div>
-					<div class="bepluspb-form-row-field">
-						<input type="number" id="bepluspb_page_cache_max_mb" min="0" max="10240" step="1" class="small-text"
-							name="<?php echo $name; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>[page_cache_max_mb]"
-							value="<?php echo esc_attr( (string) BEPLUSPB_Page_Cache::sanitize_max_mb( $opts['page_cache_max_mb'] ?? 0 ) ); ?>">
-						<p class="description">
-							<?php esc_html_e( '0 means no limit. When the stored pages are larger than this, the daily cleanup removes the oldest ones until the cache is at 90% of the limit. It is checked once a day, not on every page, so the folder can briefly exceed it.', 'beplus-performance-booster' ); ?>
-						</p>
-					</div>
-				</div>
-
-				<div class="bepluspb-form-row">
-					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_page_cache_preload"><?php esc_html_e( 'Preload', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_page_cache_preload" data-keywords="Page Cache Preload"><?php esc_html_e( 'Rebuild the cache automatically', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_page_cache_preload"
 								name="<?php echo $name; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>[page_cache_preload]" value="1"
 								<?php checked( ! empty( $opts['page_cache_preload'] ), true ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Rebuild the cache in the background after it is cleared.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'After the cache is cleared, make the copies again in the background.', 'beplus-performance-booster' ); ?></span>
 						</label>
 						<p class="description">
-							<?php esc_html_e( 'Uses WP-Cron to visit your home page and up to 500 most recently updated public pages, a few at a time, as an anonymous visitor. Only your own site is contacted. Mobile copies (when kept separately) are still created by real mobile visits.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Visits your home page and up to 500 recently updated pages, a few at a time.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'It runs through WP-Cron as an anonymous visitor, and only contacts your own site. Mobile copies (when kept separately) are still created by real mobile visits.', 'beplus-performance-booster' )
+						);
+						?>
 						<?php if ( ! empty( $status['preload'] ) ) : ?>
 							<?php
 							$preload_labels = array(
 								/* translators: 1: number of pages warmed so far, 2: number of pages in the queue. */
-								'running' => __( 'Preload running: %1$s of %2$s pages warmed.', 'beplus-performance-booster' ),
+								'running' => __( 'Rebuild running: %1$s of %2$s pages done.', 'beplus-performance-booster' ),
 								/* translators: 1: number of pages warmed so far, 2: number of pages in the queue. */
-								'done'    => __( 'Preload finished: %1$s of %2$s pages warmed.', 'beplus-performance-booster' ),
+								'done'    => __( 'Rebuild finished: %1$s of %2$s pages done.', 'beplus-performance-booster' ),
 								/* translators: 1: number of pages warmed so far, 2: number of pages in the queue. */
-								'failed'  => __( 'Preload stopped after repeated failed requests (the server may block requests to itself): %1$s of %2$s pages warmed.', 'beplus-performance-booster' ),
+								'failed'  => __( 'Rebuild stopped after repeated failed requests (the server may block requests to itself): %1$s of %2$s pages done.', 'beplus-performance-booster' ),
 							);
 							$preload_state  = isset( $preload_labels[ $status['preload']['state'] ] ) ? $status['preload']['state'] : 'done';
 							?>
@@ -690,23 +681,10 @@ else :
 					</div>
 				</div>
 
+				<?php self::fold_open( __( 'More options', 'beplus-performance-booster' ), __( 'phones, languages, cookies, edits, size', 'beplus-performance-booster' ) ); ?>
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_page_cache_exclude_cookies"><?php esc_html_e( 'Bypass Cookies', 'beplus-performance-booster' ); ?></label>
-						<p class="bepluspb-row-desc"><?php esc_html_e( 'One cookie name (or prefix) per line.', 'beplus-performance-booster' ); ?></p>
-					</div>
-					<div class="bepluspb-form-row-field">
-						<textarea id="bepluspb_page_cache_exclude_cookies" rows="3" class="large-text code"
-							name="<?php echo $name; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>[page_cache_exclude_cookies]"><?php echo esc_textarea( $opts['page_cache_exclude_cookies'] ); ?></textarea>
-						<p class="description">
-							<?php esc_html_e( 'Visitors carrying any of these cookies are never served a cached page. WordPress login, WooCommerce cart/session and comment-author cookies are always bypassed. Pages to exclude by URL are set under Advanced → Page Exclusions.', 'beplus-performance-booster' ); ?>
-						</p>
-					</div>
-				</div>
-
-				<div class="bepluspb-form-row">
-					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_page_cache_mobile"><?php esc_html_e( 'Mobile Devices', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_page_cache_mobile" data-keywords="Mobile Devices"><?php esc_html_e( 'Phones and tablets', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<?php $mobile_mode = BEPLUSPB_Page_Cache::sanitize_choice( $opts['page_cache_mobile'], BEPLUSPB_Page_Cache::MOBILE_MODES, 'auto' ); ?>
@@ -718,21 +696,27 @@ else :
 							<option value="bypass" <?php selected( $mobile_mode, 'bypass' ); ?>><?php esc_html_e( 'Do not cache mobile devices', 'beplus-performance-booster' ); ?></option>
 						</select>
 						<p class="description">
-							<?php esc_html_e( 'Automatic shares one copy between phones and desktops, and keeps separate copies only for pages that ask WordPress whether the visitor is on mobile (wp_is_mobile()). Only those pages send "Vary: User-Agent", so server caches in front of WordPress keep working for everything else. If your theme or a plugin detects phones with its own code, choose "Always keep a separate mobile copy" (this sends Vary: User-Agent on every page, which lowers the hit rate of Varnish / nginx page caches).', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Automatic suits most sites. Choose "Always keep a separate mobile copy" if your theme or a plugin detects phones with its own code.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Automatic shares one copy between phones and desktops, and keeps separate copies only for pages that ask WordPress whether the visitor is on mobile (wp_is_mobile()). Only those pages send "Vary: User-Agent", so server caches in front of WordPress keep working for everything else.', 'beplus-performance-booster' ),
+							__( '"Always keep a separate mobile copy" sends Vary: User-Agent on every page, which lowers the hit rate of Varnish / nginx page caches.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_page_cache_vary_cookies"><?php esc_html_e( 'Language / Currency Cookies', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_page_cache_vary_cookies"><?php esc_html_e( 'Language and currency cookies', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One cookie name per line.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<textarea id="bepluspb_page_cache_vary_cookies" rows="3" class="large-text code"
 							name="<?php echo $name; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>[page_cache_vary_cookies]"><?php echo esc_textarea( $opts['page_cache_vary_cookies'] ); ?></textarea>
 						<p class="description">
-							<?php esc_html_e( 'Each different value of these cookies gets its own cached copy, so visitors keep the right language or currency while the page stays cached.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Each value of these cookies gets its own stored copy, so visitors keep the right language or currency.', 'beplus-performance-booster' ); ?>
 							<?php
 							$detected = BEPLUSPB_Page_Cache::detected_vary_cookies();
 							if ( $detected ) :
@@ -745,7 +729,26 @@ else :
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_page_cache_purge_scope"><?php esc_html_e( 'When a Post Is Edited', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_page_cache_exclude_cookies" data-keywords="Bypass Cookies"><?php esc_html_e( 'Cookies that skip the cache', 'beplus-performance-booster' ); ?></label>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'One cookie name (or prefix) per line.', 'beplus-performance-booster' ); ?></p>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<textarea id="bepluspb_page_cache_exclude_cookies" rows="3" class="large-text code"
+							name="<?php echo $name; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>[page_cache_exclude_cookies]"><?php echo esc_textarea( $opts['page_cache_exclude_cookies'] ); ?></textarea>
+						<p class="description">
+							<?php esc_html_e( 'Visitors with one of these cookies always get a fresh page.', 'beplus-performance-booster' ); ?>
+						</p>
+						<?php
+						self::more(
+							__( 'WordPress login, WooCommerce cart/session and comment-author cookies are always bypassed. Pages to exclude by URL are set on the Exclusions page.', 'beplus-performance-booster' )
+						);
+						?>
+					</div>
+				</div>
+
+				<div class="bepluspb-form-row">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_page_cache_purge_scope"><?php esc_html_e( 'When a post is edited', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<?php $purge_scope = BEPLUSPB_Page_Cache::sanitize_choice( $opts['page_cache_purge_scope'], array( 'auto', 'related', 'all' ), 'auto' ); ?>
@@ -756,27 +759,60 @@ else :
 							<option value="all" <?php selected( $purge_scope, 'all' ); ?>><?php esc_html_e( 'Every cached page', 'beplus-performance-booster' ); ?></option>
 						</select>
 						<p class="description">
-							<?php esc_html_e( 'Related pages: the post, home, posts page, its archives, author and date pages. Automatic also clears every page that showed other posts or comments when it was built (recent or related posts, recent comments — from any theme or plugin that uses WordPress queries), and everything when Archives, Calendar, Tag Cloud, Categories or a Query Loop is used in a widget or template part. Plugins that read posts with raw SQL are not seen: choose "Every cached page" for those.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Automatic also clears the pages that list the edited post.', 'beplus-performance-booster' ); ?>
 							<?php if ( 'auto' === $purge_scope ) : ?>
 								<br><strong><?php echo esc_html( BEPLUSPB_Page_Cache::purges_everything_on_post_change( $opts ) ? __( 'Currently detected: site-wide post lists — an edit clears every page.', 'beplus-performance-booster' ) : __( 'Currently detected: no site-wide post lists — an edit clears related pages only.', 'beplus-performance-booster' ) ); ?></strong>
 							<?php endif; ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Related pages: the post, home, posts page, its archives, author and date pages.', 'beplus-performance-booster' ),
+							__( 'Automatic also clears every page that showed other posts or comments when it was built (recent or related posts, recent comments — from any theme or plugin that uses WordPress queries), and everything when Archives, Calendar, Tag Cloud, Categories or a Query Loop is used in a widget or template part.', 'beplus-performance-booster' ),
+							__( 'Plugins that read posts with raw SQL are not seen: choose "Every cached page" for those.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_page_cache_purge_options"><?php esc_html_e( 'Extra Settings That Clear the Cache', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_page_cache_purge_options"><?php esc_html_e( 'Extra settings that clear the cache', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One option name per line. A trailing * means "starts with".', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<textarea id="bepluspb_page_cache_purge_options" rows="3" class="large-text code" placeholder="my_theme_options&#10;options_*"
 							name="<?php echo $name; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>[page_cache_purge_options]"><?php echo esc_textarea( $opts['page_cache_purge_options'] ); ?></textarea>
 						<p class="description">
-							<?php esc_html_e( 'Core settings (site title, logo and icon, menus, widgets, reading and comment settings), WooCommerce display settings and WP Maintenance Mode already clear the cache when they change. Add the option names used by your theme framework, ACF options pages or page builder if they print something on every page (for example ACF options pages use options_*).', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Add option names of your theme or page builder if they print something on every page.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Core settings (site title, logo and icon, menus, widgets, reading and comment settings), WooCommerce display settings and WP Maintenance Mode already clear the cache when they change.', 'beplus-performance-booster' ),
+							__( 'ACF options pages use options_*.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
+
+				<div class="bepluspb-form-row">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_page_cache_max_mb"><?php esc_html_e( 'Size limit (MB)', 'beplus-performance-booster' ); ?></label>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<input type="number" id="bepluspb_page_cache_max_mb" min="0" max="10240" step="1" class="small-text"
+							name="<?php echo $name; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>[page_cache_max_mb]"
+							value="<?php echo esc_attr( (string) BEPLUSPB_Page_Cache::sanitize_max_mb( $opts['page_cache_max_mb'] ?? 0 ) ); ?>">
+						<p class="description">
+							<?php esc_html_e( '0 means no limit. Above the limit, the oldest pages are removed once a day.', 'beplus-performance-booster' ); ?>
+						</p>
+						<?php
+						self::more(
+							__( 'The daily cleanup removes the oldest pages until the cache is at 90% of the limit. It does not run on every page, so the folder can briefly exceed the limit.', 'beplus-performance-booster' )
+						);
+						?>
+					</div>
+				</div>
+				<?php self::fold_close(); ?>
 
 			</div>
 		</div>
@@ -784,26 +820,26 @@ else :
 	}
 
 	/**
-	 * Render the "Cache Files" tab — JavaScript, CSS, and Media merged.
+	 * Render the JavaScript page.
 	 *
 	 * @param array $opts               Current option values.
 	 * @param bool  $cache_dir_writable Whether the cache directory is writable.
 	 */
-	private static function render_section_cache_files( $opts, $cache_dir_writable = true ) {
+	private static function render_section_javascript( $opts, $cache_dir_writable = true ) {
 
 		// ---- JavaScript card ------------------------------------------------
 		?>
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'JavaScript', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Control how JavaScript files are loaded and processed to reduce render-blocking and improve page speed.', 'beplus-performance-booster' ); ?></p>
+				<h2><?php esc_html_e( 'Size and order of scripts', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Fewer bytes to download, and no script holds up the page.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
 				<!-- Minify JS Files -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_minify_js_files"><?php esc_html_e( 'Minify JS Files', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_minify_js_files"><?php esc_html_e( 'Minify JS files', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
@@ -811,8 +847,13 @@ else :
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[minify_js_files]" value="1"
 								<?php checked( $opts['minify_js_files'], 1 ); ?>
 								<?php disabled( ! $cache_dir_writable, true ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Minify all enqueued JS files (strip comments, trim whitespace) and serve cached versions. Already-minified *.min.js and external CDN scripts are skipped automatically.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Make JavaScript files smaller by removing comments and spaces.', 'beplus-performance-booster' ); ?></span>
 						</label>
+						<?php
+						self::more(
+							__( 'Already-minified *.min.js files and scripts on other servers are skipped.', 'beplus-performance-booster' )
+						);
+						?>
 						<?php if ( ! $cache_dir_writable ) : ?>
 						<p class="bepluspb-warn"><?php esc_html_e( 'Cache directory is not writable — minification disabled.', 'beplus-performance-booster' ); ?></p>
 						<?php endif; ?>
@@ -822,76 +863,76 @@ else :
 				<!-- Defer Non-Critical JS -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_js_defer"><?php esc_html_e( 'Defer Non-Critical JS', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_js_defer" data-keywords="Defer Non-Critical JS"><?php esc_html_e( 'Defer JS', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_js_defer"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[js_defer]" value="1"
 								<?php checked( $opts['js_defer'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Add the defer attribute to non-excluded script tags so they are fetched in parallel and executed after HTML parsing. jQuery and jquery-migrate are always protected.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Download scripts while the page is read, and run them afterwards. jQuery is always protected.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'Safe to use together with Delay JS Execution. Scripts that are delayed ignore defer (they wait for the first interaction instead), so Defer only affects scripts that Delay does not handle, such as excluded scripts.', 'beplus-performance-booster' ); ?></p>
+						<?php
+						self::more(
+							__( 'Safe to use together with Delay JS. Scripts that are delayed ignore defer (they wait for the first interaction instead), so Defer only affects scripts that Delay does not handle, such as excluded scripts.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- Delay JS Execution -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_js_delay"><?php esc_html_e( 'Delay JS Execution', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_js_delay" data-keywords="Delay JS Execution"><?php esc_html_e( 'Delay JS', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_js_delay"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[js_delay]" value="1"
 								<?php checked( $opts['js_delay'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Delay all non-excluded scripts until the first user interaction (mousemove, click, scroll, keydown, touch) or JS Release Delay (ms)', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Hold scripts back until the visitor first moves, scrolls, taps or types.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'Gives the biggest gain for PageSpeed/TBT. Can be combined with Defer and Minify JS. Start with Simple mode, then test menus, sliders, forms and checkout, and add any script that breaks to the exclude list.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'The biggest gain for PageSpeed. Test menus, sliders, forms and checkout after switching it on.', 'beplus-performance-booster' ); ?></p>
+						<?php
+						self::more(
+							__( 'Scripts start at the first mousemove, click, scroll, key press or touch, or after the time chosen below (Advanced mode). Can be combined with Defer and Minify JS. Start with Simple mode, and add any script that breaks to the exclude list.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- Delay Mode -->
 				<div class="bepluspb-form-row" id="bepluspb-delay-mode-row" style="<?php echo $opts['js_delay'] ? '' : 'display:none;'; ?>">
 					<div class="bepluspb-form-row-label">
-						<label><?php esc_html_e( 'Delay Mode', 'beplus-performance-booster' ); ?></label>
-						<p class="bepluspb-row-desc"><?php esc_html_e( 'Only applies when Delay JS is enabled.', 'beplus-performance-booster' ); ?></p>
+						<label><?php esc_html_e( 'Delay mode', 'beplus-performance-booster' ); ?></label>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'How much is delayed.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
-						<?php $delay_mode = isset( $opts['js_delay_mode'] ) ? $opts['js_delay_mode'] : 'simple'; ?>
-
-						<label class="bepluspb-check-label" style="margin-bottom:6px;">
-							<input type="radio"
-								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[js_delay_mode]"
-								value="simple"
-								<?php checked( $delay_mode, 'simple' ); ?>>
-							<strong><?php esc_html_e( 'Simple', 'beplus-performance-booster' ); ?></strong>
-						</label>
-						<p class="description" style="margin:0 0 10px 20px;">
-							<?php esc_html_e( 'Converts WordPress-enqueued external scripts to text/plain placeholders. Replays them on first user interaction via a lightweight loader. Low risk, no event-queue replay.', 'beplus-performance-booster' ); ?>
-						</p>
-
-						<label class="bepluspb-check-label" style="margin-bottom:6px;">
-							<input type="radio"
-								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[js_delay_mode]"
-								value="advanced"
-								<?php checked( $delay_mode, 'advanced' ); ?>>
-							<strong><?php esc_html_e( 'Advanced', 'beplus-performance-booster' ); ?></strong>
-						</label>
-						<p class="description" style="margin:0 0 10px 20px;">
-							<?php esc_html_e( 'Output-buffer approach: intercepts ALL scripts (including hardcoded theme scripts and dynamically injected ones) via MutationObserver. Replays DOMContentLoaded and window.load event queues in correct order. Spoofs document.readyState, intercepts document.createElement, and adds preconnect hints for external domains.', 'beplus-performance-booster' ); ?>
-						</p>
+						<?php
+						$delay_mode  = isset( $opts['js_delay_mode'] ) ? $opts['js_delay_mode'] : 'simple';
+						$delay_modes = array(
+							'simple'   => array( __( 'Simple', 'beplus-performance-booster' ), __( 'Lowest risk. Delays the scripts that WordPress loads itself.', 'beplus-performance-booster' ), __( 'Converts WordPress-enqueued external scripts to text/plain placeholders. Replays them on first user interaction via a lightweight loader. Low risk, no event-queue replay.', 'beplus-performance-booster' ) ),
+							'advanced' => array( __( 'Advanced', 'beplus-performance-booster' ), __( 'Delays every script on the page, including those written into the theme.', 'beplus-performance-booster' ), __( 'Output-buffer approach: intercepts ALL scripts (including hardcoded theme scripts and dynamically injected ones) via MutationObserver. Replays DOMContentLoaded and window.load event queues in correct order. Spoofs document.readyState, intercepts document.createElement, and adds preconnect hints for external domains.', 'beplus-performance-booster' ) ),
+						);
+						?>
+						<div class="bepluspb-choices">
+							<?php foreach ( $delay_modes as $value => $texts ) : ?>
+							<label class="bepluspb-choice">
+								<input type="radio" name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[js_delay_mode]" value="<?php echo esc_attr( $value ); ?>" <?php checked( $delay_mode, $value ); ?>>
+								<span><strong><?php echo esc_html( $texts[0] ); ?></strong><span title="<?php echo esc_attr( $texts[2] ); ?>"><?php echo esc_html( $texts[1] ); ?></span></span>
+							</label>
+							<?php endforeach; ?>
+						</div>
 						<div class="notice notice-warning bepluspb-notice-warning inline" style="margin:4px 0 0 20px;">
-							<p><?php esc_html_e( 'Advanced mode rewrites every <script> tag on the page. Test thoroughly — especially carousels, forms, and checkout flows — before enabling on production.', 'beplus-performance-booster' ); ?></p>
+							<p><?php esc_html_e( 'Advanced mode rewrites every script tag on the page. Test carousels, forms and checkout before using it on a live site.', 'beplus-performance-booster' ); ?></p>
 						</div>
 					</div>
 				</div>
 
 				<!-- JS Release Delay (rdelay) — Advanced mode only -->
-				<div class="bepluspb-form-row" id="bepluspb-rdelay-row" style="<?php echo $opts['js_delay'] ? '' : 'display:none;'; ?>">
+				<div class="bepluspb-form-row" id="bepluspb-rdelay-row" style="<?php echo $opts['js_delay'] && 'advanced' === $delay_mode ? '' : 'display:none;'; ?>">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_js_delay_rdelay_preset"><?php esc_html_e( 'JS Release Delay', 'beplus-performance-booster' ); ?></label>
-						<p class="bepluspb-row-desc"><?php esc_html_e( 'Advanced mode only.', 'beplus-performance-booster' ); ?></p>
+						<label for="bepluspb_js_delay_rdelay_preset" data-keywords="JS Release Delay"><?php esc_html_e( 'When to release the scripts', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<?php $rdelay_now = isset( $opts['js_delay_rdelay'] ) ? (int) $opts['js_delay_rdelay'] : 0; ?>
@@ -902,20 +943,26 @@ else :
 							<option value="5000" <?php selected( 5000 === $rdelay_now ); ?>><?php esc_html_e( '5 seconds after the page has loaded', 'beplus-performance-booster' ); ?></option>
 							<option value="custom" <?php selected( ! in_array( $rdelay_now, array( 0, 100, 2000, 5000 ), true ) ); ?>><?php esc_html_e( 'Custom (ms)', 'beplus-performance-booster' ); ?></option>
 						</select>
-						<input type="number" id="bepluspb_js_delay_rdelay"
+						<input type="number" id="bepluspb_js_delay_rdelay" aria-label="<?php esc_attr_e( 'Release delay in milliseconds', 'beplus-performance-booster' ); ?>"
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[js_delay_rdelay]"
 							value="<?php echo esc_attr( $rdelay_now ); ?>"
 							min="0" max="10000" step="100" class="small-text">
 						<p class="description">
-							<?php esc_html_e( 'When delayed scripts are released without waiting for the visitor: this long after above-fold images and fonts have finished loading. "Only after the first interaction" gives the best Lighthouse score, but anything that must run for a visitor who only reads (analytics, tag manager, chat widgets, ads, consent tools you did not exclude) then starts at the first scroll, click or key press, so those are missed for visitors who leave without touching the page. Pick a timed release if you rely on them.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( '"Only after the first interaction" scores best, but analytics, chat and ads miss visitors who never touch the page.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'A timed release starts the scripts this long after the images at the top of the page and the fonts have finished loading. Pick one if you rely on something that must run for a visitor who only reads: analytics, tag manager, chat widgets, ads, consent tools you did not exclude.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
+				<?php self::fold_open( __( 'Exclusions', 'beplus-performance-booster' ), __( 'scripts to leave alone, everywhere or by page type', 'beplus-performance-booster' ) ); ?>
 				<!-- Exclude JS Files -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_js_exclude"><?php esc_html_e( 'Exclude JS Files', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_js_exclude" data-keywords="Exclude JS Files"><?php esc_html_e( 'Exclude scripts', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One URL keyword per line.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
@@ -925,10 +972,17 @@ else :
 						<p class="description">
 							<?php esc_html_e( 'Scripts whose src contains any of these strings are excluded from delay, defer, and minify.', 'beplus-performance-booster' ); ?><br>
 							<?php esc_html_e( 'Example: jquery, woocommerce, my-critical-script', 'beplus-performance-booster' ); ?><br>
-							<?php esc_html_e( 'Never delayed, whatever you list here: cookie/consent banners, Elementor\'s lazy-background script, scripts that switch the "no-js" class, other lazy-load scripts, and any script marked data-no-optimize, data-no-defer, data-no-delay or data-cfasync="false".', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Cookie banners and other scripts that must run at once are never delayed.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Never delayed, whatever you list here: cookie/consent banners, Elementor\'s lazy-background script, scripts that switch the "no-js" class, other lazy-load scripts, and any script marked data-no-optimize, data-no-defer, data-no-delay or data-cfasync="false".', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
+
+				<?php self::render_delay_rules_rows( $opts ); ?>
 
 				<!-- Ignore opt-out attributes -->
 				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_js_delay" data-bpb-hint="Has no effect until “Delay JS” is on.">
@@ -941,19 +995,26 @@ else :
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[js_ignore_optout]"
 							rows="3" class="large-text code"><?php echo esc_textarea( $opts['js_ignore_optout'] ); ?></textarea>
 						<p class="description">
-							<?php esc_html_e( 'Some plugins (Google Tag Manager for WordPress, PixelYourSite…) mark their scripts data-cfasync="false" or data-no-optimize, which makes Delay JS leave them alone. A script whose tag or code contains one of these keywords is delayed anyway.', 'beplus-performance-booster' ); ?><br>
+							<?php esc_html_e( 'Scripts with one of these keywords are delayed even when their plugin marks them as "do not optimize".', 'beplus-performance-booster' ); ?><br>
 							<?php esc_html_e( 'Example: gtm.start, dataLayer, pysOptions', 'beplus-performance-booster' ); ?><br>
-							<?php esc_html_e( 'Warning: delaying tracking scripts delays or loses analytics and ad-pixel hits from short visits. The built-in never-delay list (consent banners…) and "Exclude JS Files" still win.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Warning: delaying tracking scripts loses visits that end quickly.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Some plugins (Google Tag Manager for WordPress, PixelYourSite…) mark their scripts data-cfasync="false" or data-no-optimize, which makes Delay JS leave them alone. A script whose tag or code contains one of these keywords is delayed anyway.', 'beplus-performance-booster' ),
+							__( 'Analytics and ad-pixel hits from short visits are delayed or lost.', 'beplus-performance-booster' ),
+							__( 'The built-in never-delay list (consent banners…) and "Exclude scripts" still win.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
+				<?php self::fold_close(); ?>
 
-				<?php self::render_delay_rules_rows( $opts ); ?>
-
+				<?php self::fold_open( __( 'Advanced', 'beplus-performance-booster' ), __( 'remove scripts, debug', 'beplus-performance-booster' ) ); ?>
 				<!-- Remove JS Handles -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_remove_js_handles"><?php esc_html_e( 'Remove JS Handles', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_remove_js_handles" data-keywords="Remove JS Handles"><?php esc_html_e( 'Remove scripts', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One WordPress script handle per line.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
@@ -962,29 +1023,39 @@ else :
 							rows="5" class="large-text code"
 							placeholder="jquery-migrate"><?php echo esc_textarea( $opts['remove_js_handles'] ); ?></textarea>
 						<p class="description">
-							<?php esc_html_e( 'Completely dequeue specific JavaScript files by handle. Use this to remove scripts that are loaded by WordPress or plugins but are not needed on your site.', 'beplus-performance-booster' ); ?><br>
+							<?php esc_html_e( 'Stop loading these scripts everywhere. Use it for scripts your site does not need.', 'beplus-performance-booster' ); ?><br>
 							<?php esc_html_e( 'Example: jquery-migrate, wp-embed, my-plugin-script', 'beplus-performance-booster' ); ?>
 						</p>
 					</div>
 				</div>
 
+				<?php self::render_delay_debug_row( $opts ); ?>
+				<?php self::fold_close(); ?>
+
 			</div>
 		</div>
-
 		<?php
-		// ---- CSS card -------------------------------------------------------
+	}
+
+	/**
+	 * Render the CSS page.
+	 *
+	 * @param array $opts               Current option values.
+	 * @param bool  $cache_dir_writable Whether the cache directory is writable.
+	 */
+	private static function render_section_css( $opts, $cache_dir_writable = true ) {
 		?>
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'CSS', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Minify and optimize your stylesheets to reduce file size, eliminate render-blocking requests, and improve load times.', 'beplus-performance-booster' ); ?></p>
+				<h2><?php esc_html_e( 'Size and loading of stylesheets', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Fewer bytes to download, and no stylesheet holds up the page.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
 				<!-- Minify CSS Files -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_minify_css_files"><?php esc_html_e( 'Minify CSS Files', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_minify_css_files"><?php esc_html_e( 'Minify CSS files', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
@@ -992,8 +1063,13 @@ else :
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[minify_css_files]" value="1"
 								<?php checked( $opts['minify_css_files'], 1 ); ?>
 								<?php disabled( ! $cache_dir_writable, true ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Minify all enqueued CSS files (strip comments, collapse whitespace) and serve cached versions. Already-minified *.min.css and external CDN stylesheets are skipped.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Make stylesheets smaller by removing comments and spaces.', 'beplus-performance-booster' ); ?></span>
 						</label>
+						<?php
+						self::more(
+							__( 'Already-minified *.min.css files and stylesheets on other servers are skipped.', 'beplus-performance-booster' )
+						);
+						?>
 						<?php if ( ! $cache_dir_writable ) : ?>
 						<p class="bepluspb-warn"><?php esc_html_e( 'Cache directory is not writable — minification disabled.', 'beplus-performance-booster' ); ?></p>
 						<?php endif; ?>
@@ -1003,52 +1079,97 @@ else :
 				<!-- Minify Inline CSS -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_css_minify"><?php esc_html_e( 'Minify Inline CSS', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_css_minify"><?php esc_html_e( 'Minify inline CSS', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_css_minify"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_minify]" value="1"
 								<?php checked( $opts['css_minify'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Strip whitespace and comments from inline &lt;style&gt; blocks in &lt;head&gt;. License comments (/*! … */) are preserved. Your saved Critical CSS is never changed by this.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Make the styles written inside the page smaller.', 'beplus-performance-booster' ); ?></span>
 						</label>
+						<?php
+						self::more(
+							__( 'Works on inline <style> blocks in the <head>. License comments (/*! … */) are preserved. Your saved Critical CSS is never changed by this.', 'beplus-performance-booster' )
+						);
+						?>
+					</div>
+				</div>
+
+				<!-- Remove Unused CSS -->
+				<div class="bepluspb-form-row">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_css_remove_unused"><?php esc_html_e( 'Remove unused CSS', 'beplus-performance-booster' ); ?></label>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<label class="bepluspb-check-label">
+							<input type="checkbox" id="bepluspb_css_remove_unused"
+								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_remove_unused]" value="1"
+								<?php checked( $opts['css_remove_unused'], 1 ); ?>
+								<?php disabled( ! $cache_dir_writable, true ); ?>>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Remove the CSS rules a page does not use.', 'beplus-performance-booster' ); ?></span>
+						</label>
+						<?php if ( ! $cache_dir_writable ) : ?>
+						<p class="bepluspb-warn"><?php esc_html_e( 'Cache directory is not writable — unused CSS removal disabled.', 'beplus-performance-booster' ); ?></p>
+						<?php endif; ?>
+						<p class="description"><?php esc_html_e( 'Classes that scripts add later are not seen. If something loses its style, add it under "Exclusions" below.', 'beplus-performance-booster' ); ?></p>
+						<?php
+						self::more(
+							__( 'The CSS is compared with the HTML of each page, and the result is kept per URL. This is a static text match, not a real browser render.', 'beplus-performance-booster' ),
+							__( 'The first visit to each URL generates the trimmed stylesheet in the background; that page continues to load the original CSS while it does. Subsequent visits to the same URL serve the trimmed version.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- Non-Render-Blocking CSS -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_css_non_blocking"><?php esc_html_e( 'Non-Render-Blocking CSS', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_css_non_blocking" data-keywords="Non-Render-Blocking CSS"><?php esc_html_e( 'Non-blocking CSS', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_css_non_blocking"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_non_blocking]" value="1"
 								<?php checked( $opts['css_non_blocking'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Convert stylesheet links to preload + onload swap so they do not block rendering. A &lt;noscript&gt; fallback is included.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Show the page without waiting for the stylesheets.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'Without Critical CSS this can flash unstyled content, so it is best used together with Critical CSS (below). Kept as normal (blocking) links automatically: the active theme\'s main stylesheet, page-builder and WooCommerce stylesheets (see "Automatic Exclusions" on the Advanced tab), print/conditional-media stylesheets and links that already load asynchronously. It switches itself off when a Content-Security-Policy blocks inline event handlers. If you still see a flash of unstyled content (FOUC), add that stylesheet to "Exclude CSS Files". Pages that have saved Critical CSS are handled by the Critical CSS feature even when this switch is off, and there the theme\'s and Elementor\'s stylesheets are deferred too.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Best together with Critical CSS (below). Without it, the page can flash unstyled.', 'beplus-performance-booster' ); ?></p>
+						<?php
+						self::more(
+							__( 'Stylesheet links become preload links that are switched on when they arrive, with a <noscript> fallback. This switches itself off when a Content-Security-Policy blocks inline event handlers.', 'beplus-performance-booster' ),
+							__( 'Kept as normal (blocking) links automatically: the active theme\'s main stylesheet, page-builder and WooCommerce stylesheets (see "Automatic exclusions" on the Exclusions page), print/conditional-media stylesheets and links that already load asynchronously.', 'beplus-performance-booster' ),
+							__( 'If you still see a flash of unstyled content (FOUC), add that stylesheet to "Exclude stylesheets".', 'beplus-performance-booster' ),
+							__( 'Pages that have saved Critical CSS are handled by the Critical CSS feature even when this switch is off, and there the theme\'s and Elementor\'s stylesheets are deferred too.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- Inline All CSS -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_css_inline_all"><?php esc_html_e( 'Inline All CSS', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_css_inline_all"><?php esc_html_e( 'Inline all CSS', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_css_inline_all"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_inline_all]" value="1"
 								<?php checked( $opts['css_inline_all'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Read every local enqueued stylesheet and output its (minified) content as an inline &lt;style&gt; block. Eliminates render-blocking HTTP requests. External CDN stylesheets are kept as links.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Put the CSS into the page itself, so there are no stylesheet files to wait for.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'Tip: Use "Exclude CSS Files" to keep large stylesheets as external links. Not compatible with Critical CSS: while this is on, Critical CSS is not printed.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Makes every page larger. Critical CSS is not printed while this is on.', 'beplus-performance-booster' ); ?></p>
+						<?php
+						self::more(
+							__( 'Every local stylesheet is read and printed (minified) in a <style> block. Stylesheets on other servers are kept as links.', 'beplus-performance-booster' ),
+							__( 'Use "Exclude stylesheets" to keep large stylesheets as external links.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- Inline All CSS: leave Elementor alone -->
-				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_css_inline_all" data-bpb-hint="Has no effect until “Inline All CSS” is on.">
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_css_inline_all" data-bpb-hint="Has no effect until “Inline all CSS” is on.">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_css_inline_skip_elementor"><?php esc_html_e( 'Skip Elementor CSS', 'beplus-performance-booster' ); ?></label>
 					</div>
@@ -1057,16 +1178,22 @@ else :
 							<input type="checkbox" id="bepluspb_css_inline_skip_elementor"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_inline_skip_elementor]" value="1"
 								<?php checked( $opts['css_inline_skip_elementor'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Do not inline Elementor stylesheets. Only has an effect while "Inline All CSS" is on.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Leave the stylesheets of Elementor as files.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'Elementor generates, caches and optimises its own CSS (Settings → Performance in Elementor). Inlining its large shared files would repeat them in every page\'s HTML. Other features (Minify, Remove Unused CSS, Non-Render-Blocking) are not affected.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Elementor already optimizes its own CSS; inlining it would repeat large files in every page.', 'beplus-performance-booster' ); ?></p>
+						<?php
+						self::more(
+							__( 'Elementor has its own switches (Settings → Performance in Elementor). Other features (Minify, Remove unused CSS, Non-blocking CSS) are not affected.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
+				<?php self::fold_open( __( 'Exclusions', 'beplus-performance-booster' ), __( 'stylesheets, classes and pages to leave alone', 'beplus-performance-booster' ) ); ?>
 				<!-- Exclude CSS Files -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_css_exclude"><?php esc_html_e( 'Exclude CSS Files', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_css_exclude" data-keywords="Exclude CSS Files"><?php esc_html_e( 'Exclude stylesheets', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One URL keyword per line.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
@@ -1074,70 +1201,38 @@ else :
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_exclude]"
 							rows="4" class="large-text code"><?php echo esc_textarea( $opts['css_exclude'] ); ?></textarea>
 						<p class="description">
-							<?php esc_html_e( 'Stylesheets whose href contains any of these strings are left alone by Non-Render-Blocking CSS, Critical CSS deferral, Inline All CSS, Minify CSS Files and Remove Unused CSS. This list always wins: it also applies to stylesheets that Automatic Exclusions would otherwise release (Elementor on pages with Critical CSS).', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Stylesheets whose address contains one of these strings are left as they are.', 'beplus-performance-booster' ); ?>
 						</p>
-					</div>
-				</div>
-
-				<!-- Remove CSS Handles -->
-				<div class="bepluspb-form-row">
-					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_css_remove_handles"><?php esc_html_e( 'Remove CSS Handles', 'beplus-performance-booster' ); ?></label>
-						<p class="bepluspb-row-desc"><?php esc_html_e( 'One WordPress style handle per line.', 'beplus-performance-booster' ); ?></p>
-					</div>
-					<div class="bepluspb-form-row-field">
-						<textarea id="bepluspb_css_remove_handles"
-							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_remove_handles]"
-							rows="4" class="large-text code"><?php echo esc_textarea( $opts['css_remove_handles'] ); ?></textarea>
-						<p class="description">
-							<?php esc_html_e( 'These stylesheets will be completely dequeued on every front-end page.', 'beplus-performance-booster' ); ?><br>
-							<?php esc_html_e( 'Example: wp-block-library, dashicons, woocommerce-layout', 'beplus-performance-booster' ); ?>
-						</p>
-					</div>
-				</div>
-
-				<!-- Remove Unused CSS -->
-				<div class="bepluspb-form-row">
-					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_css_remove_unused"><?php esc_html_e( 'Remove Unused CSS', 'beplus-performance-booster' ); ?></label>
-					</div>
-					<div class="bepluspb-form-row-field">
-						<label class="bepluspb-check-label">
-							<input type="checkbox" id="bepluspb_css_remove_unused"
-								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_remove_unused]" value="1"
-								<?php checked( $opts['css_remove_unused'], 1 ); ?>
-								<?php disabled( ! $cache_dir_writable, true ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Scan the rendered page and strip CSS rules whose selectors do not appear anywhere on that page, cached per URL. This is a static text match, not a real browser render — classes added dynamically by JavaScript are not detected, so use the safelist below for those.', 'beplus-performance-booster' ); ?></span>
-						</label>
-						<?php if ( ! $cache_dir_writable ) : ?>
-						<p class="bepluspb-warn"><?php esc_html_e( 'Cache directory is not writable — unused CSS removal disabled.', 'beplus-performance-booster' ); ?></p>
-						<?php endif; ?>
-						<p class="description"><?php esc_html_e( 'The first visit to each URL generates the trimmed stylesheet in the background; that page continues to load the original CSS while it does. Subsequent visits to the same URL serve the trimmed version.', 'beplus-performance-booster' ); ?></p>
+						<?php
+						self::more(
+							__( 'The list applies to Non-blocking CSS, Critical CSS deferral, Inline all CSS, Minify CSS files and Remove unused CSS. It always wins: it also applies to stylesheets that Automatic exclusions would otherwise release (Elementor on pages with Critical CSS).', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- Unused CSS Selector Safelist -->
-				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_css_remove_unused" data-bpb-hint="Has no effect until “Remove Unused CSS” is on.">
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_css_remove_unused" data-bpb-hint="Has no effect until “Remove unused CSS” is on.">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_css_unused_safelist"><?php esc_html_e( 'Unused CSS Selector Safelist', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_css_unused_safelist" data-keywords="Unused CSS Selector Safelist"><?php esc_html_e( 'Unused CSS: classes to keep', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One selector or keyword per line. Trailing * wildcard supported.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<textarea id="bepluspb_css_unused_safelist"
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_unused_safelist]"
 							rows="4" class="large-text code"><?php echo esc_textarea( $opts['css_unused_safelist'] ); ?></textarea>
-						<p class="description">
-							<?php esc_html_e( 'Rules matching these selectors are always kept, even if not detected as used. Use this for classes toggled by JavaScript (menus, modals, tabs, accordions, sliders) and page-builder/WooCommerce dynamic states.', 'beplus-performance-booster' ); ?><br>
-							<?php esc_html_e( 'Common JavaScript-toggled classes (.is-open, .active, .show, .slick-*, .swiper-*, cookie banners, WooCommerce notices, ...) are already kept automatically; add only what is specific to your theme or plugins.', 'beplus-performance-booster' ); ?><br>
-							<?php esc_html_e( 'Example: .my-menu-open, .my-popup-*', 'beplus-performance-booster' ); ?>
-						</p>
+						<?php
+						self::more(
+							__( 'Common JavaScript-toggled classes (.is-open, .active, .show, .slick-*, .swiper-*, cookie banners, WooCommerce notices, ...) are already kept automatically; add only what is specific to your theme or plugins.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- Unused CSS URL Excludes -->
-				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_css_remove_unused" data-bpb-hint="Has no effect until “Remove Unused CSS” is on.">
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_css_remove_unused" data-bpb-hint="Has no effect until “Remove unused CSS” is on.">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_css_unused_exclude"><?php esc_html_e( 'Unused CSS URL Excludes', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_css_unused_exclude" data-keywords="Unused CSS URL Excludes"><?php esc_html_e( 'Unused CSS: pages to skip', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One URL keyword per line.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
@@ -1145,44 +1240,81 @@ else :
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_unused_exclude]"
 							rows="4" class="large-text code"><?php echo esc_textarea( $opts['css_unused_exclude'] ); ?></textarea>
 						<p class="description">
-							<?php esc_html_e( 'Pages whose URL contains any of these strings will never have unused CSS removed. Recommended for checkout/cart pages and any page with heavy dynamic/JS-driven markup.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Unused CSS is never removed on pages whose URL contains one of these strings.', 'beplus-performance-booster' ); ?>
+						</p>
+						<?php
+						self::more(
+							__( 'Recommended for checkout/cart pages and any page with heavy dynamic/JS-driven markup.', 'beplus-performance-booster' )
+						);
+						?>
+					</div>
+				</div>
+
+				<?php self::fold_close(); ?>
+				<?php self::fold_open( __( 'Advanced', 'beplus-performance-booster' ), __( 'remove stylesheets', 'beplus-performance-booster' ) ); ?>
+				<!-- Remove CSS Handles -->
+				<div class="bepluspb-form-row">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_css_remove_handles" data-keywords="Remove CSS Handles"><?php esc_html_e( 'Remove stylesheets', 'beplus-performance-booster' ); ?></label>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'One WordPress style handle per line.', 'beplus-performance-booster' ); ?></p>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<textarea id="bepluspb_css_remove_handles"
+							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[css_remove_handles]"
+							rows="4" class="large-text code"><?php echo esc_textarea( $opts['css_remove_handles'] ); ?></textarea>
+						<p class="description">
+							<?php esc_html_e( 'Stop loading these stylesheets everywhere. Use it for stylesheets your site does not need.', 'beplus-performance-booster' ); ?><br>
+							<?php esc_html_e( 'Example: wp-block-library, dashicons, woocommerce-layout', 'beplus-performance-booster' ); ?>
 						</p>
 					</div>
 				</div>
+				<?php self::fold_close(); ?>
 
 			</div>
 		</div>
 
 		<?php
 		self::render_critical_css_card( $opts );
-		// ---- Media card -----------------------------------------------------
+	}
+
+	/**
+	 * Render the Images page.
+	 *
+	 * @param array $opts Current option values.
+	 */
+	private static function render_section_images( $opts ) {
 		?>
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Media', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Defer off-screen images and control lazy loading behavior to speed up initial page rendering and protect your Core Web Vitals score.', 'beplus-performance-booster' ); ?></p>
+				<h2><?php esc_html_e( 'Lazy loading', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Show the first screen sooner by loading the other images later.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
 				<!-- Enable Lazy Loading -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_lazy_load"><?php esc_html_e( 'Enable Lazy Loading', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_lazy_load"><?php esc_html_e( 'Enable lazy loading', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_lazy_load"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[lazy_load]" value="1"
 								<?php checked( $opts['lazy_load'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Use WordPress Core to manage image loading. On WordPress 6.4 or newer, the settings below can adjust Core-generated loading attributes. WordPress 5.5 through 6.3 retains its native behavior. Existing attributes from themes and page builders are preserved; no HTML rewriting or JavaScript fallback is used.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Load images only when they are about to be seen.', 'beplus-performance-booster' ); ?></span>
 						</label>
+						<?php
+						self::more(
+							__( 'With the "WordPress Core" method, WordPress manages image loading: on WordPress 6.4 or newer the settings below can adjust the loading attributes it generates, and WordPress 5.5 through 6.3 retains its native behavior. Existing attributes from themes and page builders are preserved; no HTML rewriting or JavaScript fallback is used.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- Lazy load method -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_lazy_engine"><?php esc_html_e( 'Lazy Load Method', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_lazy_engine"><?php esc_html_e( 'Lazy load method', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<select id="bepluspb_lazy_engine" name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[lazy_engine]">
@@ -1197,21 +1329,29 @@ else :
 								<p>
 								<?php
 								/* translators: %s: comma-separated plugin names. */
-								echo esc_html( sprintf( __( 'Another plugin also lazy loads images: %s. Turn its image lazy load off so only one loader handles each image (images it has already marked are left alone, but both loaders would still run on the rest).', 'beplus-performance-booster' ), implode( ', ', $other_lazy ) ) );
+								echo esc_html( sprintf( __( 'Another plugin also lazy loads images: %s. Turn its image lazy load off, so only one loader handles each image.', 'beplus-performance-booster' ), implode( ', ', $other_lazy ) ) );
 								?>
 								</p>
 							</div>
 						<?php endif; ?>
 						<p class="description">
-							<?php esc_html_e( 'Core only controls images that WordPress itself prints, and browsers load natively lazy images long before they are visible. "Rewrite the page HTML" lazy-loads every image on the page (including page-builder and theme images, and <picture>) with a small script that loads each one about 300 px before it is seen. Turn off other lazy-load plugins (such as Lazy Load by WP Rocket) when you use it. It falls back to Core\'s native loading when a Content-Security-Policy blocks inline scripts. Each loaded image gets the class lazyloaded and fires a lazyloaded event (masonry or gallery scripts can re-measure then). A script that reads an image\'s src as soon as the page starts (some lightboxes) sees the placeholder: give those images the class skip-lazy.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'WordPress Core only covers images WordPress prints itself. "Rewrite the page HTML" covers every image, also those of page builders and themes.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Browsers load natively lazy images long before they are visible. "Rewrite the page HTML" uses a small script that loads each image about 300 px before it is seen, <picture> included.', 'beplus-performance-booster' ),
+							__( 'Turn off other lazy-load plugins (such as Lazy Load by WP Rocket) when you use it.', 'beplus-performance-booster' ),
+							__( 'It falls back to Core\'s native loading when a Content-Security-Policy blocks inline scripts.', 'beplus-performance-booster' ),
+							__( 'For developers: each loaded image gets the class lazyloaded and fires a lazyloaded event (masonry or gallery scripts can re-measure then). A script that reads an image\'s src as soon as the page starts (some lightboxes) sees the placeholder: give those images the class skip-lazy.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- HTML engine: keep the first images eager -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-lazy-engine="html" style="<?php echo 'html' === $opts['lazy_engine'] ? '' : 'display:none;'; ?>">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_lazy_html_skip_first"><?php esc_html_e( 'Skip the First Images', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_lazy_html_skip_first"><?php esc_html_e( 'Skip the first images', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<input type="number" id="bepluspb_lazy_html_skip_first"
@@ -1219,51 +1359,63 @@ else :
 							value="<?php echo esc_attr( $opts['lazy_html_skip_first'] ); ?>"
 							min="0" max="10" step="1" class="small-text">
 						<p class="description">
-							<?php esc_html_e( 'Only for "Rewrite the page HTML". The first images of the page (logo, banner) stay normal so the top of the page appears at once. Default: 2. Images marked loading="eager", fetchpriority="high" (Priority Images) or with the class skip-lazy / no-lazy are always skipped.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'The first images (logo, banner) load at once. Default: 2.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Images marked loading="eager", fetchpriority="high" (Priority images) or with the class skip-lazy / no-lazy are always skipped.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- HTML engine: iframes -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-lazy-engine="html" style="<?php echo 'html' === $opts['lazy_engine'] ? '' : 'display:none;'; ?>">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_lazy_html_iframes"><?php esc_html_e( 'Lazy Load Iframes', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_lazy_html_iframes"><?php esc_html_e( 'Lazy load iframes', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_lazy_html_iframes"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[lazy_html_iframes]" value="1"
 								<?php checked( $opts['lazy_html_iframes'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Also give embeds (YouTube, Google Maps, forms) the browser\'s native loading="lazy".', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Also load embeds (YouTube, Google Maps, forms) only when they are needed.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description">
-							<?php esc_html_e( 'Only for "Rewrite the page HTML". Iframes that already set loading, hidden or tracking frames, and iframes with the class skip-lazy / no-lazy are left alone.', 'beplus-performance-booster' ); ?>
-						</p>
+						<?php
+						self::more(
+							__( 'Uses the browser\'s native loading="lazy". Iframes that already set loading, hidden or tracking frames, and iframes with the class skip-lazy / no-lazy are left alone.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- HTML engine: inline background images -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-lazy-engine="html" style="<?php echo 'html' === $opts['lazy_engine'] ? '' : 'display:none;'; ?>">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_lazy_html_bg"><?php esc_html_e( 'Lazy Load Background Images', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_lazy_html_bg"><?php esc_html_e( 'Lazy load background images', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_lazy_html_bg"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[lazy_html_bg]" value="1"
 								<?php checked( ! empty( $opts['lazy_html_bg'] ), true ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Also load inline style="background-image:url(...)" images only when they come near the screen.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Also load background images only when they come near the screen.', 'beplus-performance-booster' ); ?></span>
 						</label>
 						<p class="description">
-							<?php esc_html_e( 'Only for "Rewrite the page HTML". Handles a plain background-image declaration on any element (not the background shorthand, gradients or CSS-file backgrounds; Elementor already lazy loads its own). The first images set in "Skip the First Images" count here too. Off by default: check that a hero banner with a background image does not appear late.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Check that a banner at the top does not appear late.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Handles a plain background-image written in the style attribute of any element (not the background shorthand, gradients or CSS-file backgrounds; Elementor already lazy loads its own). The first images set in "Skip the first images" count here too.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- HTML engine: margin -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-lazy-engine="html" style="<?php echo 'html' === $opts['lazy_engine'] ? '' : 'display:none;'; ?>">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_lazy_html_threshold"><?php esc_html_e( 'Load Images Early (px)', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_lazy_html_threshold"><?php esc_html_e( 'Load images early (px)', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<input type="number" id="bepluspb_lazy_html_threshold"
@@ -1271,31 +1423,21 @@ else :
 							value="<?php echo esc_attr( $opts['lazy_html_threshold'] ); ?>"
 							min="0" max="2000" step="50" class="small-text">
 						<p class="description">
-							<?php esc_html_e( 'Only for "Rewrite the page HTML": an image starts loading this many pixels before it scrolls into view. Default: 300 (doubled on slow 2G/3G connections). Images inside a slider load when the slider comes into view.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'How far below the screen an image starts loading. Default: 300.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'The distance is doubled on slow 2G/3G connections. Images inside a slider load when the slider comes into view.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
-				<!-- WordPress Core threshold -->
-				<div class="bepluspb-form-row">
-					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_lazy_core_threshold"><?php esc_html_e( 'Core Media Omission Threshold', 'beplus-performance-booster' ); ?></label>
-					</div>
-					<div class="bepluspb-form-row-field">
-						<input type="number" id="bepluspb_lazy_core_threshold"
-							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[lazy_core_threshold]"
-							value="<?php echo esc_attr( $opts['lazy_core_threshold'] ); ?>"
-							min="0" max="20" step="1" class="small-text">
-						<p class="description">
-							<?php esc_html_e( 'Expert setting for WordPress 6.4 or newer. Default: 3, aligned with WordPress Core. Core decides which initial media omit loading="lazy"; this plugin does not identify or promise an LCP image. Attachment dimensions remain the responsibility of WordPress, the theme, or the page builder.', 'beplus-performance-booster' ); ?>
-						</p>
-					</div>
-				</div>
-
+				<?php self::fold_open( __( 'Exclusions', 'beplus-performance-booster' ), __( 'images to load normally', 'beplus-performance-booster' ) ); ?>
 				<!-- Exclude by CSS Class -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_lazy_exclude_class"><?php esc_html_e( 'Exclude by CSS Class', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_lazy_exclude_class"><?php esc_html_e( 'Exclude by CSS class', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<input type="text" id="bepluspb_lazy_exclude_class"
@@ -1310,7 +1452,7 @@ else :
 				<!-- Exclude by Element ID -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_lazy_exclude_id"><?php esc_html_e( 'Exclude by Element ID', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_lazy_exclude_id"><?php esc_html_e( 'Exclude by element ID', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<input type="text" id="bepluspb_lazy_exclude_id"
@@ -1325,7 +1467,7 @@ else :
 				<!-- Exclude by Filename -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_lazy_exclude_filename"><?php esc_html_e( 'Exclude by Filename', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_lazy_exclude_filename"><?php esc_html_e( 'Exclude by file name', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<input type="text" id="bepluspb_lazy_exclude_filename"
@@ -1337,11 +1479,42 @@ else :
 					</div>
 				</div>
 
+				<!-- WordPress Core threshold -->
+				<div class="bepluspb-form-row" data-bpb-lazy-engine="core" style="<?php echo 'html' !== $opts['lazy_engine'] ? '' : 'display:none;'; ?>">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_lazy_core_threshold" data-keywords="Core Media Omission Threshold"><?php esc_html_e( 'First images WordPress loads normally', 'beplus-performance-booster' ); ?></label>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<input type="number" id="bepluspb_lazy_core_threshold"
+							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[lazy_core_threshold]"
+							value="<?php echo esc_attr( $opts['lazy_core_threshold'] ); ?>"
+							min="0" max="20" step="1" class="small-text">
+						<p class="description">
+							<?php esc_html_e( 'Default: 3. Needs WordPress 6.4 or newer.', 'beplus-performance-booster' ); ?>
+						</p>
+						<?php
+						self::more(
+							__( 'The default is aligned with WordPress Core. Core decides which initial media omit loading="lazy"; this plugin does not identify or promise an LCP image. Attachment dimensions remain the responsibility of WordPress, the theme, or the page builder.', 'beplus-performance-booster' )
+						);
+						?>
+					</div>
+				</div>
+				<?php self::fold_close(); ?>
+
+			</div>
+		</div>
+
+		<div class="bepluspb-card">
+			<div class="bepluspb-card-header">
+				<h2><?php esc_html_e( 'The main image', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'The opposite of lazy loading: the biggest image of the first screen is downloaded first.', 'beplus-performance-booster' ); ?></p>
+			</div>
+			<div class="bepluspb-card-body">
 
 				<!-- Priority Images (LCP) -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_priority_images"><?php esc_html_e( 'Priority Images (LCP)', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_priority_images"><?php esc_html_e( 'Priority images (LCP)', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<textarea id="bepluspb_priority_images"
@@ -1349,15 +1522,20 @@ else :
 							rows="4" class="large-text code"
 							placeholder="<?php echo esc_attr( "/wp-content/uploads/hero.jpg | home\n/wp-content/uploads/hero-mobile.jpg | home | mobile\n/wp-content/uploads/hero-wide.jpg | home | desktop" ); ?>"><?php echo esc_textarea( $opts['priority_images'] ); ?></textarea>
 						<p class="description">
-							<?php esc_html_e( 'The image that is the Largest Contentful Paint of a page (usually the hero banner), one per line: image URL | where | device. Where: home, all, a page type (single, single-post, single-page, archive, blog, search), or a page path such as /about/ (end with * to include everything below it). A page type only makes sense when all those pages show the same image (a banner in the template). Device is optional: mobile, desktop or all. The browser is told to download it first (preload with high priority) and WordPress stops lazy-loading it. The list can be long (one line per page or page type), but a single page preloads at most its first 4 matching lines.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'The main image at the top of a page (usually the banner), one per line: image URL | where | device. The browser downloads it first.', 'beplus-performance-booster' ); ?>
 						</p>
 						<p class="description">
 							<strong><?php esc_html_e( 'Easiest way:', 'beplus-performance-booster' ); ?></strong>
-							<?php esc_html_e( 'open the page on your site while logged in as an administrator and choose Beplus Performance Booster → "Analyze LCP (this page)" in the admin bar. It finds the LCP element for mobile and desktop, tells you what is wrong with it and adds the image to this list for you (with the srcset the browser used, so the preload matches on every screen density).', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'open the page as an administrator and choose Beplus Performance Booster → "Analyze LCP (this page)" in the admin bar.', 'beplus-performance-booster' ); ?>
 						</p>
-						<p class="description">
-							<?php esc_html_e( 'Use the exact URL the browser downloads for that page (DevTools → Network → Img, or the PageSpeed Insights "LCP element" row): a different size or format is downloaded twice. Prefer a specific page over "all"; preloading an image a page does not show wastes bandwidth. Find the LCP element first (PageSpeed Insights → Diagnostics).', 'beplus-performance-booster' ); ?>
-						</p>
+						<?php
+						self::more(
+							__( 'The analyzer finds the Largest Contentful Paint element for mobile and desktop, tells you what is wrong with it and adds the image to this list for you (with the srcset the browser used, so the preload matches on every screen density).', 'beplus-performance-booster' ),
+							__( 'Where: home, all, a page type (single, single-post, single-page, archive, blog, search), or a page path such as /about/ (end with * to include everything below it). A page type only makes sense when all those pages show the same image (a banner in the template). Device is optional: mobile, desktop or all.', 'beplus-performance-booster' ),
+							__( 'The image is preloaded with high priority and WordPress stops lazy-loading it. The list can be long (one line per page or page type), but a single page preloads at most its first 4 matching lines.', 'beplus-performance-booster' ),
+							__( 'Use the exact URL the browser downloads for that page (DevTools → Network → Img, or the PageSpeed Insights "LCP element" row): a different size or format is downloaded twice. Prefer a specific page over "all"; preloading an image a page does not show wastes bandwidth. Find the LCP element first (PageSpeed Insights → Diagnostics).', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
@@ -1396,7 +1574,7 @@ else :
 		<div class="bepluspb-card" id="bepluspb-ccss-card" data-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>">
 			<div class="bepluspb-card-header">
 				<h2><?php esc_html_e( 'Critical CSS', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'The CSS the first screen needs, printed in the page head so it can be drawn at once while the full stylesheets load afterwards. Reduces the render-blocking CSS warning; content below the first screen is styled as soon as the full stylesheets arrive.', 'beplus-performance-booster' ); ?></p>
+				<p><?php esc_html_e( 'The CSS of the first screen, printed in the page so it appears at once while the full stylesheets load.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
@@ -1409,15 +1587,19 @@ else :
 							<input type="checkbox" id="bepluspb_critical_css_enabled"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[critical_css_enabled]" value="1"
 								<?php checked( $opts['critical_css_enabled'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'On pages that have saved Critical CSS, print it in the head and load the full stylesheets without blocking the first paint (the theme\'s and Elementor\'s included).', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Use the saved CSS below on the pages that have it.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description">
-							<?php esc_html_e( 'Works on its own, without "Non-Render-Blocking CSS". Pages of a type without an entry (and no Default entry) are untouched. Stylesheets listed in "Exclude CSS Files", print/conditional-media stylesheets and ones that already load asynchronously stay as they are. It is not used with "Inline All CSS", nor when a Content-Security-Policy forbids inline styles. Right-to-left pages use their own entries.', 'beplus-performance-booster' ); ?>
-						</p>
+						<?php
+						self::more(
+							__( 'The saved CSS is printed in the head, and the full stylesheets load without blocking the first paint (the theme\'s and Elementor\'s included).', 'beplus-performance-booster' ),
+							__( 'Works on its own, without "Non-blocking CSS". Pages of a type without an entry (and no Default entry) are untouched. Stylesheets listed in "Exclude stylesheets", print/conditional-media stylesheets and ones that already load asynchronously stay as they are.', 'beplus-performance-booster' ),
+							__( 'It is not used with "Inline all CSS", nor when a Content-Security-Policy forbids inline styles. Right-to-left pages use their own entries.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
-				<p class="bepluspb-warn" data-bpb-conflict="bepluspb_critical_css_enabled,bepluspb_css_inline_all"<?php echo ( ! empty( $opts['critical_css_enabled'] ) && ! empty( $opts['css_inline_all'] ) ) ? '' : ' hidden'; ?>><?php esc_html_e( 'Critical CSS is switched on but is not being printed, because "Inline All CSS" is also on. Turn off "Inline All CSS" to use Critical CSS.', 'beplus-performance-booster' ); ?></p>
+				<p class="bepluspb-warn" data-bpb-conflict="bepluspb_critical_css_enabled,bepluspb_css_inline_all"<?php echo ( ! empty( $opts['critical_css_enabled'] ) && ! empty( $opts['css_inline_all'] ) ) ? '' : ' hidden'; ?>><?php esc_html_e( 'Critical CSS is switched on but is not being printed, because "Inline all CSS" is also on. Turn off "Inline all CSS" to use Critical CSS.', 'beplus-performance-booster' ); ?></p>
 
 				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_critical_css_enabled" data-bpb-hint="Has no effect until “Use Critical CSS” is on.">
 					<div class="bepluspb-form-row-label">
@@ -1428,11 +1610,16 @@ else :
 							<input type="checkbox" id="bepluspb_critical_css_after_load"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[critical_css_after_load]" value="1"
 								<?php checked( ! empty( $opts['critical_css_after_load'] ), true ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Fetch the deferred stylesheets only once the page has finished loading, so they do not compete with the first image (LCP) for bandwidth.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Load the full stylesheets last, so the first image gets the bandwidth.', 'beplus-performance-booster' ); ?></span>
 						</label>
 						<p class="description">
-							<?php esc_html_e( 'They are applied at the load event (or at the first scroll, click or key press, if that comes sooner), and always by a no-JavaScript fallback. Content below the first screen may appear unstyled for a moment on slow connections, so compare LCP and layout shift before and after. Needs "Use Critical CSS" above, and only applies to pages that print Critical CSS.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Content further down can look unstyled for a moment on slow connections.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'The stylesheets are applied at the load event (or at the first scroll, click or key press, if that comes sooner), and always by a no-JavaScript fallback. Compare LCP and layout shift before and after. Only applies to pages that print Critical CSS.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
@@ -1441,6 +1628,7 @@ else :
 						<label><?php esc_html_e( 'Saved Critical CSS', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
+						<div class="bepluspb-table-scroll">
 						<table class="widefat striped" id="bepluspb-ccss-table" style="max-width:720px">
 							<thead><tr>
 								<th><?php esc_html_e( 'Page type', 'beplus-performance-booster' ); ?></th>
@@ -1464,10 +1652,16 @@ else :
 							<?php endif; ?>
 							</tbody>
 						</table>
+						</div>
 						<p class="description">
 							<strong><?php esc_html_e( 'Easiest way:', 'beplus-performance-booster' ); ?></strong>
-							<?php esc_html_e( 'open a page of that type on your site while logged in as an administrator and choose Beplus Performance Booster → "Generate Critical CSS (this page type)" in the admin bar. The page is analysed on a phone, tablet, desktop and large-screen sized copies and the result is saved for the page type (front page, posts, pages, archives…).', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'open a page of that type as an administrator and choose Beplus Performance Booster → "Generate Critical CSS (this page type)" in the admin bar.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'The page is analysed in phone, tablet, desktop and large-screen sized copies, and the result is saved for the page type (front page, posts, pages, archives…).', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
@@ -1481,12 +1675,17 @@ else :
 								<option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></option>
 							<?php endforeach; ?>
 						</select>
-						<textarea id="bepluspb_ccss_css" rows="6" class="large-text code" style="margin-top:6px" placeholder="body{margin:0}.site-header{display:flex}"></textarea>
+						<textarea id="bepluspb_ccss_css" aria-label="<?php esc_attr_e( 'Critical CSS code', 'beplus-performance-booster' ); ?>" rows="6" class="large-text code" style="margin-top:6px" placeholder="body{margin:0}.site-header{display:flex}"></textarea>
 						<p>
 							<button type="button" class="button" id="bepluspb-ccss-save"><?php esc_html_e( 'Save Critical CSS', 'beplus-performance-booster' ); ?></button>
 							<span id="bepluspb-ccss-status" aria-live="polite" style="margin-inline-start:8px"></span>
 						</p>
-						<p class="description"><?php esc_html_e( 'Cleaned on save: @import, script-like constructs and any "<" are removed and the CSS is minified. Saved separately from the settings form (no need to press Save Changes).', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Saved at once, separately from the other settings.', 'beplus-performance-booster' ); ?></p>
+						<?php
+						self::more(
+							__( 'Cleaned on save: @import, script-like constructs and any "<" are removed and the CSS is minified.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 

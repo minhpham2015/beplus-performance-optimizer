@@ -12,7 +12,7 @@
 $root   = dirname( __DIR__ );
 require_once __DIR__ . '/helpers/admin-source.php'; // phpcs:ignore
 $admin  = bepluspb_admin_source();
-$css    = file_get_contents( $root . '/assets/css/admin.css' );
+$css    = file_get_contents( $root . '/assets/css/admin-settings.css' );
 $script = file_get_contents( $root . '/assets/js/admin.js' );
 
 function assert_contains( $needle, $haystack, $message ) {
@@ -28,41 +28,37 @@ function assert_not_contains( $needle, $haystack, $message ) {
 }
 
 // Semantic, accessible enable control and explicit progressive state.
-assert_contains( 'class="bepluspb-predictive-hero', $admin, 'status and benefit intro exists' );
 assert_contains( 'id="bepluspb-predictive-enabled"', $admin, 'master toggle has a stable id' );
-assert_contains( 'aria-describedby="bepluspb-predictive-toggle-help bepluspb-predictive-status"', $admin, 'toggle has accessible help and state' );
-assert_contains( 'id="bepluspb-predictive-status"', $admin, 'enabled or disabled status is exposed' );
-assert_contains( 'data-predictive-controls', $admin, 'dependent controls have a progressive-state target' );
-assert_contains( 'aria-disabled="<?php echo $enabled ? \'false\' : \'true\'; ?>"', $admin, 'dependent state is exposed to assistive technology' );
+assert_contains( 'aria-describedby="bepluspb-predictive-toggle-help"', $admin, 'toggle has accessible help (the native checkbox exposes its state)' );
+assert_contains( 'data-bpb-requires="bepluspb-predictive-enabled" data-bpb-hint=', $admin, 'the dependent settings say in words that they need the switch' );
 
 // Mode selection uses native keyboard-accessible radios with preserved values.
 assert_contains( '<fieldset class="bepluspb-predictive-mode-fieldset"', $admin, 'mode group is a fieldset' );
-assert_contains( '<legend>', $admin, 'mode group has a legend' );
+assert_contains( '<legend class="screen-reader-text">', $admin, 'mode group has a legend' );
 assert_not_contains( '<select id="bepluspb-predictive-mode"', $admin, 'legacy mode select is removed' );
 assert_contains( "'safe'     => array(", $admin, 'safe option value is preserved' );
 assert_contains( "'balanced' => array(", $admin, 'balanced option value is preserved' );
 assert_contains( "'fast'     => array(", $admin, 'fast option value is preserved' );
 assert_contains( 'value="<?php echo esc_attr( $value ); ?>"', $admin, 'radio value is escaped from the fixed mode keys' );
-assert_contains( 'bepluspb-predictive-badge', $admin, 'Safe mode has a recommended badge' );
-assert_contains( 'Speed', $admin, 'mode cards describe speed' );
-assert_contains( 'Resources', $admin, 'mode cards describe resources' );
+assert_contains( "esc_html_e( 'Recommended', 'beplus-performance-booster' )", $admin, 'Safe mode has a recommended badge' );
+assert_contains( 'Server load:', $admin, 'mode cards describe their cost' );
 
-// Exclusions and guidance are separate, concise sections.
-assert_contains( 'bepluspb-predictive-exclusions', $admin, 'exclusions have a separate card' );
+// The exclusions say what is protected anyway.
+assert_contains( 'login and admin pages are always left out', $admin, 'exclusion help names the protected pages' );
 assert_contains( '<code>/members/*</code>', $admin, 'exclusion help includes an example' );
-assert_contains( 'bepluspb-predictive-callouts', $admin, 'compatibility and security callouts exist' );
-assert_contains( 'bepluspb-predictive-save-note', $admin, 'save action remains visibly signposted' );
+assert_contains( 'No visitor data leaves your site.', $admin, 'the privacy note exists' );
+assert_contains( 'test forms, checkout and analytics first', $admin, 'the Fast mode warning exists' );
 
 // CSS covers interaction, responsive layout, disabled state, and reduced motion.
-assert_contains( '.bepluspb-predictive-mode-input:focus-visible + .bepluspb-predictive-mode-card', $css, 'radio cards have focus-visible styling' );
-assert_contains( '.bepluspb-predictive-controls[aria-disabled="true"]', $css, 'disabled controls are visually distinct' );
+assert_contains( ':is( a, button, summary, input, select, textarea ):focus-visible', $css, 'radios have focus-visible styling' );
+assert_contains( '.bepluspb-choice:has( input:checked )', $css, 'the chosen mode is highlighted' );
+assert_contains( '.bepluspb-dep-off .bepluspb-form-row-field', $css, 'disabled controls are visually distinct' );
 assert_contains( '@media ( max-width: 782px )', $css, 'mobile breakpoint is present' );
-assert_contains( '.bepluspb-predictive-mode-grid', $css, 'mode grid has responsive rules' );
+assert_contains( '.bepluspb-choices { display: grid; grid-template-columns: repeat( auto-fit', $css, 'mode grid has responsive rules' );
 assert_contains( '@media ( prefers-reduced-motion: reduce )', $css, 'reduced motion is respected' );
 
 // Progressive enhancement is external and updates disabled/ARIA state.
-assert_contains( "getElementById('bepluspb-predictive-enabled')", $script, 'external admin script owns toggle behavior' );
-assert_contains( "setAttribute('aria-disabled'", $script, 'script updates accessible disabled state' );
+assert_contains( "'[data-bpb-requires]'", $script, 'external admin script owns the dependent state' );
 
 // No new remote assets or telemetry in the UI implementation.
 assert_not_contains( 'fonts.googleapis.com', $css, 'no external font is used' );

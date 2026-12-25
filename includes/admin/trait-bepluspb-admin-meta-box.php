@@ -49,11 +49,11 @@ trait BEPLUSPB_Admin_Meta_Box {
 			<label>
 				<input type="checkbox" name="bepluspb_disable_cache" value="1"
 					<?php checked( $is_disabled ); ?>>
-				<?php esc_html_e( 'Disable CSS/JS cache optimizations for this page/post.', 'beplus-performance-booster' ); ?>
+				<?php esc_html_e( 'Keep this page out of the cache and minify.', 'beplus-performance-booster' ); ?>
 			</label>
 		</p>
 		<p class="description" style="font-size:11px;margin-top:4px;">
-			<?php esc_html_e( 'When checked, minified files are not served for this page. Useful for debugging or if a specific page has conflicts.', 'beplus-performance-booster' ); ?>
+			<?php esc_html_e( 'The page is never stored, and its CSS and JavaScript files are not minified. The other optimizations still run.', 'beplus-performance-booster' ); ?>
 		</p>
 		<?php
 	}

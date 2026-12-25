@@ -24,29 +24,31 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 		?>
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Font Preload', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Global font preload hints can help only when the exact font is critical above-the-fold. They do not guarantee a performance improvement.', 'beplus-performance-booster' ); ?></p>
+				<h2><?php esc_html_e( 'Font preload', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Preload a font only when the first screen really uses it.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_font_preload"><?php esc_html_e( 'Font URLs to Preload', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_font_preload"><?php esc_html_e( 'Fonts to preload', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'One font URL per line.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
-						<textarea id="bepluspb_font_preload" aria-describedby="bepluspb-font-help bepluspb-font-status"
+						<textarea id="bepluspb_font_preload" aria-describedby="bepluspb-font-help"
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[font_preload]"
 							rows="6" class="large-text code"><?php echo esc_textarea( $opts['font_preload'] ); ?></textarea>
-						<p id="bepluspb-font-status" aria-live="polite"><?php esc_html_e( 'Invalid rows remain saved but are skipped when preload tags are rendered.', 'beplus-performance-booster' ); ?></p>
 						<p id="bepluspb-font-help" class="description">
-							<?php esc_html_e( 'Each URL will be output as a &lt;link rel="preload" as="font" crossorigin="anonymous"&gt; tag near the top of &lt;head&gt;.', 'beplus-performance-booster' ); ?><br>
-							<?php esc_html_e( 'Supports woff2, woff, ttf, otf, eot. Example:', 'beplus-performance-booster' ); ?><br>
-							<code>/wp-content/themes/my-theme/fonts/myfont.woff2</code><br>
-							<?php esc_html_e( 'Use the exact final @font-face URL. Prefer WOFF2 and font-display; preload only one or two measured above-the-fold fonts. Check DevTools for unused preload warnings and configure anonymous CORS for CDN fonts. Google Fonts CSS is a stylesheet, not a font URL.', 'beplus-performance-booster' ); ?><br>
-
-							<?php esc_html_e( 'This registry can deduplicate plugin entries, but cannot detect theme output or an HTTP Link header. Developers may use the bepluspb_font_preload_entries filter for per-request scope.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'One or two fonts at most, each with the exact file address from the @font-face rule. Example:', 'beplus-performance-booster' ); ?><br>
+							<code>/wp-content/themes/my-theme/fonts/myfont.woff2</code>
 						</p>
+						<?php
+						self::more(
+							__( 'Each URL will be output as a <link rel="preload" as="font" crossorigin="anonymous"> tag near the top of <head>. Supports woff2, woff, ttf, otf, eot. A line that is not a valid font address is kept here but skipped.', 'beplus-performance-booster' ),
+							__( 'Prefer WOFF2 and font-display; preload only one or two measured above-the-fold fonts. Check DevTools for unused preload warnings and configure anonymous CORS for CDN fonts. Google Fonts CSS is a stylesheet, not a font URL.', 'beplus-performance-booster' ),
+							__( 'This registry can deduplicate plugin entries, but cannot detect theme output or an HTTP Link header. Developers may use the bepluspb_font_preload_entries filter for per-request scope.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
@@ -56,7 +58,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
 				<h2><?php esc_html_e( 'Google Fonts', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Show text immediately with a fallback font instead of keeping it invisible until a Google Font arrives, and open the connection to Google early. Helps First Contentful Paint and Largest Contentful Paint when the LCP element is text.', 'beplus-performance-booster' ); ?></p>
+				<p><?php esc_html_e( 'Show text at once in a fallback font instead of waiting for Google.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
@@ -71,11 +73,15 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 							<option value="selfhost" <?php selected( $opts['google_fonts_mode'], 'selfhost' ); ?>><?php esc_html_e( 'Self-host (download the fonts to this site)', 'beplus-performance-booster' ); ?></option>
 						</select>
 						<p class="description">
-							<?php esc_html_e( 'Adds font-display to Google Fonts links and @import rules found in the page head that do not set one, and adds preconnect hints for fonts.googleapis.com and fonts.gstatic.com. Nothing is downloaded or stored by the plugin. A font-display the site already sets is kept, and icon fonts (Material Icons/Symbols, Font Awesome) are skipped because a swap would flash their icon names as text.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( '"Optimize" shows text at once and connects to Google earlier. "Self-host" serves the fonts from your own site.', 'beplus-performance-booster' ); ?>
 						</p>
-						<p class="description">
-							<?php esc_html_e( 'Not covered: fonts loaded by JavaScript (WebFont Loader), added after the head (footer), or by a page builder that already has its own font-display setting (e.g. Elementor).', 'beplus-performance-booster' ); ?>
-						</p>
+						<?php
+						self::more(
+							__( '"Optimize" adds font-display to Google Fonts links and @import rules found in the page head that do not set one, and adds preconnect hints for fonts.googleapis.com and fonts.gstatic.com. Nothing is downloaded or stored by the plugin in this mode.', 'beplus-performance-booster' ),
+							__( 'A font-display the site already sets is kept, and icon fonts (Material Icons/Symbols, Font Awesome) are skipped because a swap would flash their icon names as text.', 'beplus-performance-booster' ),
+							__( 'Not covered: fonts loaded by JavaScript (WebFont Loader), added after the head (footer), or by a page builder that already has its own font-display setting (e.g. Elementor).', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
@@ -90,17 +96,21 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 							<option value="optional" <?php selected( $opts['google_fonts_display'], 'optional' ); ?>><?php esc_html_e( 'optional', 'beplus-performance-booster' ); ?></option>
 						</select>
 						<p class="description">
-							<?php esc_html_e( 'swap: show a fallback font at once and swap when the font arrives (recommended). fallback: a very short invisible period, then swap only if the font arrives quickly. optional: use the font only if it is already available (least layout shift).', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( '"swap" suits most sites: text shows at once and changes when the font arrives.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'fallback: a very short invisible period, then swap only if the font arrives quickly. optional: use the font only if it is already available (least layout shift).', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<?php self::render_google_fonts_local_status( $opts ); ?>
 
 			</div>
-		</div>
+		</div>		
 		<?php
-		self::render_card_resource_hints( $opts );
 	}
 
 	/**
@@ -112,46 +122,49 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 		?>
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Resource Hints', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Tell the browser to open the connection to a third-party server (analytics, fonts, video, widgets) while it is still reading the page, so the first request to it starts sooner. Only list servers the first screen really needs.', 'beplus-performance-booster' ); ?></p>
+				<h2><?php esc_html_e( 'Resource hints', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Connect early to other servers the first screen needs (analytics, fonts, video).', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_resource_hints_preconnect"><?php esc_html_e( 'Preconnect', 'beplus-performance-booster' ); ?></label>
-						<p class="bepluspb-row-desc"><?php esc_html_e( 'One origin per line, up to 4.', 'beplus-performance-booster' ); ?></p>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'One server address per line, up to 4.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<textarea id="bepluspb_resource_hints_preconnect"
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[resource_hints_preconnect]"
 							rows="4" class="large-text code" placeholder="https://cdn.example.com"><?php echo esc_textarea( $opts['resource_hints_preconnect'] ); ?></textarea>
 						<p class="description">
-							<?php esc_html_e( 'Opens the connection fully (DNS, TCP and TLS). Add the word crossorigin after the origin for fonts and other files fetched with CORS, for example:', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Opens the whole connection. For fonts, add the word crossorigin, for example:', 'beplus-performance-booster' ); ?>
 							<code>https://fonts.example.com crossorigin</code><br>
-							<?php esc_html_e( 'Each open connection costs the visitor battery and bandwidth: keep this list to the one to three servers the first screen uses. Google Fonts and the CDN host are already handled by their own settings.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'One to three servers are usually enough.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Preconnect covers DNS, TCP and TLS. The word crossorigin is needed for fonts and other files fetched with CORS.', 'beplus-performance-booster' ),
+							__( 'Each open connection costs the visitor battery and bandwidth: list only the one to three servers the first screen uses. Google Fonts and the CDN host are already handled by their own settings.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
 						<label for="bepluspb_resource_hints_dns_prefetch"><?php esc_html_e( 'DNS-prefetch', 'beplus-performance-booster' ); ?></label>
-						<p class="bepluspb-row-desc"><?php esc_html_e( 'One origin per line, up to 10.', 'beplus-performance-booster' ); ?></p>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'One server address per line, up to 10.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<textarea id="bepluspb_resource_hints_dns_prefetch"
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[resource_hints_dns_prefetch]"
 							rows="4" class="large-text code" placeholder="https://www.google-analytics.com"><?php echo esc_textarea( $opts['resource_hints_dns_prefetch'] ); ?></textarea>
 						<p class="description">
-							<?php esc_html_e( 'Only looks up the server name: much cheaper than preconnect, a good fit for servers used later in the page (analytics, ads, social widgets).', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Cheaper than preconnect. Good for servers used later in the page (analytics, ads, social widgets).', 'beplus-performance-booster' ); ?>
+							<br><?php esc_html_e( 'Only http(s) addresses are accepted. The plugin never contacts these servers itself.', 'beplus-performance-booster' ); ?>
 						</p>
 					</div>
 				</div>
-
-				<p class="description">
-					<?php esc_html_e( 'Only http(s) origins are accepted (a path or query is ignored). The plugin never contacts these servers itself, it only prints the hints in the page head.', 'beplus-performance-booster' ); ?>
-				</p>
 
 			</div>
 		</div>
@@ -174,63 +187,14 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 		?>
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Cloudflare', 'beplus-performance-booster' ); ?></h2>
+				<h2><?php esc_html_e( 'Connection', 'beplus-performance-booster' ); ?></h2>
 				<p>
 					<?php
-					esc_html_e( 'Keep Cloudflare\'s edge cache in sync with this plugin\'s own cache, and control Cloudflare Development Mode, without leaving wp-admin. This does not set up Cloudflare as a CDN/DNS proxy for you — it only talks to a Cloudflare zone you have already added your domain to.', 'beplus-performance-booster' );
+					esc_html_e( 'Clear Cloudflare together with this cache, without leaving wp-admin. Your domain must already be on Cloudflare.', 'beplus-performance-booster' );
 					?>
 				</p>
 			</div>
 			<div class="bepluspb-card-body">
-
-				<!-- Enable Cloudflare -->
-				<div class="bepluspb-form-row">
-					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_cloudflare_enabled"><?php esc_html_e( 'Enable Cloudflare Integration', 'beplus-performance-booster' ); ?></label>
-					</div>
-					<div class="bepluspb-form-row-field">
-						<label class="bepluspb-check-label">
-							<input type="checkbox" id="bepluspb_cloudflare_enabled"
-								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cloudflare_enabled]" value="1"
-								<?php checked( $opts['cloudflare_enabled'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'When on, the existing "Clear Cache" button also purges Cloudflare\'s cache for this zone.', 'beplus-performance-booster' ); ?></span>
-						</label>
-					</div>
-				</div>
-
-				<!-- Purge by URL on edit -->
-				<div class="bepluspb-form-row">
-					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_cloudflare_purge_on_edit"><?php esc_html_e( 'Purge Edited Pages', 'beplus-performance-booster' ); ?></label>
-					</div>
-					<div class="bepluspb-form-row-field">
-						<label class="bepluspb-check-label">
-							<input type="checkbox" id="bepluspb_cloudflare_purge_on_edit"
-								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cloudflare_purge_on_edit]" value="1"
-								<?php checked( $opts['cloudflare_purge_on_edit'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'When a post or page is published, updated, unpublished or trashed, purge only its addresses at Cloudflare (the page, the home page, the posts page or post type archive, its category/tag archives, the author archive and the main feed). Needs the zone found by Test Connection.', 'beplus-performance-booster' ); ?></span>
-						</label>
-						<?php $bepluspb_cf_last = BEPLUSPB_Cloudflare::last_auto_purge(); ?>
-						<?php if ( $bepluspb_cf_last ) : ?>
-							<p class="description">
-								<?php
-								echo esc_html(
-									sprintf(
-										/* translators: 1: date and time, 2: "succeeded" or "failed", 3: number of addresses. */
-										__( 'Last automatic purge: %1$s, %2$s (%3$d addresses).', 'beplus-performance-booster' ),
-										wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $bepluspb_cf_last['time'] ),
-										$bepluspb_cf_last['success'] ? __( 'succeeded', 'beplus-performance-booster' ) : __( 'failed', 'beplus-performance-booster' ),
-										(int) $bepluspb_cf_last['count']
-									)
-								);
-								?>
-								<?php echo ( ! $bepluspb_cf_last['success'] && '' !== $bepluspb_cf_last['message'] ) ? esc_html( $bepluspb_cf_last['message'] ) : ''; ?>
-								<?php echo 'all' === $bepluspb_cf_last['mode'] ? esc_html__( 'It was a bulk edit, so the whole zone was purged.', 'beplus-performance-booster' ) : ''; ?>
-							</p>
-						<?php endif; ?>
-						<p class="description"><?php esc_html_e( 'Runs when a post is saved in wp-admin, over REST, from WP-Cron or WP-CLI, never on a visitor\'s page load. More than 60 addresses at once (a bulk edit) purge the whole zone instead, at most once a minute. Page 2+ of archives and date archives are not purged: they expire with Cloudflare\'s cache lifetime. Only useful if Cloudflare caches your HTML (a "Cache Everything" rule); otherwise there is nothing to purge.', 'beplus-performance-booster' ); ?></p>
-					</div>
-				</div>
 
 				<!-- API Token -->
 				<div class="bepluspb-form-row">
@@ -245,7 +209,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 							autocomplete="off"
 							placeholder="<?php esc_attr_e( 'Cloudflare API Token', 'beplus-performance-booster' ); ?>">
 						<button type="button" id="bepluspb-cf-test-btn" class="button">
-							<?php esc_html_e( 'Test Connection', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Test connection', 'beplus-performance-booster' ); ?>
 						</button>
 						<p class="description">
 							<?php
@@ -263,16 +227,71 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 				<!-- Matched zone (read-only, auto-populated by Test Connection) -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label><?php esc_html_e( 'Matched Zone', 'beplus-performance-booster' ); ?></label>
+						<label><?php esc_html_e( 'Matched zone', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<code id="bepluspb-cf-zone-display">
 							<?php
 							echo $has_zone
 								? esc_html( $opts['cloudflare_zone_name'] . ' (' . $opts['cloudflare_zone_id'] . ')' )
-								: esc_html__( 'Not configured — click "Test Connection" above.', 'beplus-performance-booster' );
+								: esc_html__( 'Not configured — click "Test connection" above.', 'beplus-performance-booster' );
 							?>
 						</code>
+					</div>
+				</div>
+
+				<!-- Enable Cloudflare -->
+				<div class="bepluspb-form-row">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_cloudflare_enabled"><?php esc_html_e( 'Enable Cloudflare', 'beplus-performance-booster' ); ?></label>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<label class="bepluspb-check-label">
+							<input type="checkbox" id="bepluspb_cloudflare_enabled"
+								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cloudflare_enabled]" value="1"
+								<?php checked( $opts['cloudflare_enabled'], 1 ); ?>>
+							<span class="bepluspb-check-text"><?php esc_html_e( '"Clear all cache" also clears the Cloudflare cache of this site.', 'beplus-performance-booster' ); ?></span>
+						</label>
+					</div>
+				</div>
+
+				<!-- Purge by URL on edit -->
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_cloudflare_enabled" data-bpb-hint="<?php esc_attr_e( 'Has no effect until “Enable Cloudflare” is on.', 'beplus-performance-booster' ); ?>">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_cloudflare_purge_on_edit" data-keywords="Purge Edited Pages"><?php esc_html_e( 'Clear edited pages', 'beplus-performance-booster' ); ?></label>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<label class="bepluspb-check-label">
+							<input type="checkbox" id="bepluspb_cloudflare_purge_on_edit"
+								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cloudflare_purge_on_edit]" value="1"
+								<?php checked( $opts['cloudflare_purge_on_edit'], 1 ); ?>>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'When a post or page changes, clear only its addresses at Cloudflare.', 'beplus-performance-booster' ); ?></span>
+						</label>
+						<?php $bepluspb_cf_last = BEPLUSPB_Cloudflare::last_auto_purge(); ?>
+						<?php if ( $bepluspb_cf_last ) : ?>
+							<p class="description">
+								<?php
+								echo esc_html(
+									sprintf(
+										/* translators: 1: date and time, 2: "succeeded" or "failed", 3: number of addresses. */
+										__( 'Last automatic clearing: %1$s, %2$s (%3$d addresses).', 'beplus-performance-booster' ),
+										wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $bepluspb_cf_last['time'] ),
+										$bepluspb_cf_last['success'] ? __( 'succeeded', 'beplus-performance-booster' ) : __( 'failed', 'beplus-performance-booster' ),
+										(int) $bepluspb_cf_last['count']
+									)
+								);
+								?>
+								<?php echo ( ! $bepluspb_cf_last['success'] && '' !== $bepluspb_cf_last['message'] ) ? esc_html( $bepluspb_cf_last['message'] ) : ''; ?>
+								<?php echo 'all' === $bepluspb_cf_last['mode'] ? esc_html__( 'It was a bulk edit, so the whole zone was cleared.', 'beplus-performance-booster' ) : ''; ?>
+							</p>
+						<?php endif; ?>
+						<p class="description"><?php esc_html_e( 'Only useful if Cloudflare caches your HTML (a "Cache Everything" rule).', 'beplus-performance-booster' ); ?></p>
+						<?php
+						self::more(
+							__( 'Cleared when a post or page is published, updated, unpublished or trashed: the page, the home page, the posts page or post type archive, its category/tag archives, the author archive and the main feed.', 'beplus-performance-booster' ),
+							__( 'Runs when a post is saved in wp-admin, over REST, from WP-Cron or WP-CLI, never on a visitor\'s page load. More than 60 addresses at once (a bulk edit) clear the whole zone instead, at most once a minute. Page 2+ of archives and date archives are not cleared: they expire with Cloudflare\'s cache lifetime.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
@@ -281,13 +300,14 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Cloudflare Cache', 'beplus-performance-booster' ); ?></h2>
+				<h2><?php esc_html_e( 'Cloudflare cache', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Clears everything Cloudflare stores for this site. Needs a matched zone (above).', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-field">
 						<button type="button" id="bepluspb-cf-purge-btn" class="button button-secondary" <?php disabled( ! $has_zone ); ?>>
-							<?php esc_html_e( 'Purge Cloudflare Now', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Clear Cloudflare now', 'beplus-performance-booster' ); ?>
 						</button>
 						<p id="bepluspb-cf-purge-result"></p>
 					</div>
@@ -297,22 +317,22 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Development Mode', 'beplus-performance-booster' ); ?></h2>
+				<h2><?php esc_html_e( 'Development mode', 'beplus-performance-booster' ); ?></h2>
 				<p>
-					<?php esc_html_e( 'Temporarily bypasses Cloudflare\'s cache so origin changes show up immediately. Cloudflare automatically turns this off after 3 hours.', 'beplus-performance-booster' ); ?>
+					<?php esc_html_e( 'Shows changes on your site at once. Cloudflare turns it off by itself after 3 hours. Needs a matched zone (above).', 'beplus-performance-booster' ); ?>
 				</p>
 			</div>
 			<div class="bepluspb-card-body">
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-field">
 						<button type="button" id="bepluspb-cf-devmode-on-btn" class="button" <?php disabled( ! $has_zone ); ?>>
-							<?php esc_html_e( 'Turn ON', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Turn on', 'beplus-performance-booster' ); ?>
 						</button>
 						<button type="button" id="bepluspb-cf-devmode-off-btn" class="button" <?php disabled( ! $has_zone ); ?>>
-							<?php esc_html_e( 'Turn OFF', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Turn off', 'beplus-performance-booster' ); ?>
 						</button>
 						<button type="button" id="bepluspb-cf-devmode-status-btn" class="button button-secondary" <?php disabled( ! $has_zone ); ?>>
-							<?php esc_html_e( 'Check Status', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Check status', 'beplus-performance-booster' ); ?>
 						</button>
 						<p id="bepluspb-cf-devmode-result"></p>
 					</div>
@@ -451,7 +471,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 					<?php
 					printf(
 						/* translators: %s: link to quic.cloud */
-						esc_html__( 'Serve static files (CSS, JS, images, fonts) from a CDN instead of your own server. Sign up for a free CDN zone with a provider such as %s, point it at this site, and paste the domain it gives you below. This is a generic pull-zone rewriter — it is not an official QUIC.cloud integration and works with any CDN provider.', 'beplus-performance-booster' ),
+						esc_html__( 'Serve CSS, JS, images and fonts from a CDN. Create a zone with a provider such as %s, point it at this site, and paste its domain below.', 'beplus-performance-booster' ),
 						'<a href="https://quic.cloud/" target="_blank" rel="noopener noreferrer">QUIC.cloud</a>'
 					);
 					?>
@@ -469,7 +489,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 							<input type="checkbox" id="bepluspb_cdn_enabled"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cdn_enabled]" value="1"
 								<?php checked( $opts['cdn_enabled'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Rewrite matching static-asset URLs on this site to the CDN domain below.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Load the files of this site from the CDN address below.', 'beplus-performance-booster' ); ?></span>
 						</label>
 					</div>
 				</div>
@@ -488,13 +508,20 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 						<p class="description">
 							<?php esc_html_e( 'Your CDN pull-zone domain (e.g. from QUIC.cloud, BunnyCDN, KeyCDN, etc.), or any custom domain CNAME\'d to one.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Works with any pull-zone CDN; it is not an official QUIC.cloud integration.', 'beplus-performance-booster' ),
+							__( 'Applies to enqueued CSS/JS, media library images (including responsive srcset), matching URLs inside post content and widgets, and any other matching URL in the rendered page (including root-relative paths written directly into theme or page-builder markup). It is skipped for logged-in administrators, same as other front-end optimisations.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
+				<?php self::fold_open( __( 'Which files', 'beplus-performance-booster' ), __( 'file types and exceptions', 'beplus-performance-booster' ) ); ?>
 				<!-- File Types -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_cdn_file_types"><?php esc_html_e( 'File Types', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_cdn_file_types"><?php esc_html_e( 'File types', 'beplus-performance-booster' ); ?></label>
 						<p class="bepluspb-row-desc"><?php esc_html_e( 'Comma-separated file extensions.', 'beplus-performance-booster' ); ?></p>
 					</div>
 					<div class="bepluspb-form-row-field">
@@ -522,30 +549,33 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 						</p>
 					</div>
 				</div>
+				<?php self::fold_close(); ?>
 
 				<!-- Serve WebP/AVIF -->
-				<div class="bepluspb-form-row">
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_cdn_enabled" data-bpb-hint="Has no effect until “Enable CDN” is on.">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_cdn_webp_avif"><?php esc_html_e( 'Serve WebP/AVIF Images', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_cdn_webp_avif"><?php esc_html_e( 'Serve WebP/AVIF images', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_cdn_webp_avif"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cdn_webp_avif]" value="1"
 								<?php checked( $opts['cdn_webp_avif'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'For JPG/PNG images, serve a same-named .avif or .webp file instead when one already exists next to it on disk and the visitor\'s browser supports that format (checked via the Accept header). Does not create or convert any images — only rewrites the URL when a matching file is already present, e.g. one generated by WordPress core, your theme, or another plugin.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Serve the .avif or .webp copy of an image when there is one and the browser supports it.', 'beplus-performance-booster' ); ?></span>
 						</label>
 						<p class="description">
-							<?php esc_html_e( 'This plugin never generates AVIF/WebP files itself. Enable this only if something else on your site (WordPress 6.5+ core, an image-optimization service, a build step, etc.) already creates .avif/.webp siblings for your uploads.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'Needs copies next to the originals (photo.webp beside photo.jpg), made by WordPress, an image service or another plugin.', 'beplus-performance-booster' ); ?>
 							<br>
 							<strong><?php esc_html_e( 'Full-page cache caution:', 'beplus-performance-booster' ); ?></strong>
-							<?php esc_html_e( 'The chosen image URL is baked into the page HTML at render time, based on the visitor who triggered that render. If a separate full-page caching plugin or proxy caches this HTML, later visitors with a different browser could receive a cached page referencing a format their browser lacks. Safe with this plugin\'s own browser-cache headers (HTML is never long-cached here) — but check compatibility if you also run a full-page cache plugin.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'another page cache or proxy can hand these images to browsers that cannot show them.', 'beplus-performance-booster' ); ?>
 						</p>
+						<?php
+						self::more(
+							__( 'Copies are .avif/.webp files with the same name next to the original, made by WordPress 6.5+, an image-optimization service, a build step or another plugin. The browser\'s Accept header decides.', 'beplus-performance-booster' ),
+							__( 'The chosen image URL is baked into the page HTML at render time, based on the visitor who triggered that render. Safe with this plugin\'s own browser-cache headers (HTML is never long-cached here); check compatibility if you also run another full-page cache plugin.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
-				</div>
-
-				<div class="notice notice-info bepluspb-notice-warning inline">
-					<p><?php esc_html_e( 'Applies to enqueued CSS/JS, media library images (including responsive srcset), matching URLs inside post content and widgets, and any other matching URL in the rendered page (including root-relative paths written directly into theme or page-builder markup). It is skipped for logged-in administrators, same as other front-end optimisations.', 'beplus-performance-booster' ); ?></p>
 				</div>
 
 			</div>
@@ -564,22 +594,22 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 		?>
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Remove Unused Assets', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Remove unnecessary WordPress features and unused assets that add overhead without benefit — fewer requests, faster pages.', 'beplus-performance-booster' ); ?></p>
+				<h2><?php esc_html_e( 'Unused files', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Take out WordPress files most pages never use.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
 				<!-- Remove Emoji Scripts -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_remove_emoji"><?php esc_html_e( 'Remove Emoji Scripts', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_remove_emoji"><?php esc_html_e( 'Remove emoji scripts', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_remove_emoji"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[remove_emoji]" value="1"
 								<?php checked( $opts['remove_emoji'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Remove the WordPress emoji detection script, inline style, and DNS prefetch. Safe if you use real Unicode emoji in your content.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Remove the WordPress emoji script and style. Real Unicode emoji keep working.', 'beplus-performance-booster' ); ?></span>
 						</label>
 					</div>
 				</div>
@@ -594,7 +624,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 							<input type="checkbox" id="bepluspb_remove_embed"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[remove_embed]" value="1"
 								<?php checked( $opts['remove_embed'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Remove the wp-embed script and oEmbed discovery links. Disable only if you embed WordPress posts inside other sites.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Remove the wp-embed script and oEmbed discovery links. Leave it off if you embed posts of other WordPress sites, or they embed yours.', 'beplus-performance-booster' ); ?></span>
 						</label>
 					</div>
 				</div>
@@ -602,33 +632,41 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 				<!-- Remove Block / Gutenberg CSS -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_remove_block_css"><?php esc_html_e( 'Remove Block / Gutenberg CSS', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_remove_block_css"><?php esc_html_e( 'Remove block editor CSS', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_remove_block_css"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[remove_block_css]" value="1"
 								<?php checked( $opts['remove_block_css'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Dequeue wp-block-library, wp-block-library-theme, and global-styles on the front-end. Disable if your theme or content relies on Gutenberg block styles. Skipped automatically on block (FSE) themes.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Remove the block editor styles. Leave off if your theme or content uses blocks.', 'beplus-performance-booster' ); ?></span>
 						</label>
+						<?php
+						self::more(
+							__( 'Dequeues wp-block-library, wp-block-library-theme, and global-styles on the front-end. Skipped automatically on block (FSE) themes.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
 				<!-- Disable WooCommerce Assets -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_remove_woo_scripts"><?php esc_html_e( 'Disable WooCommerce Assets on Non-Shop Pages', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_remove_woo_scripts" data-keywords="Disable WooCommerce Assets on Non-Shop Pages"><?php esc_html_e( 'WooCommerce files only on shop pages', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_remove_woo_scripts"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[remove_woo_scripts]" value="1"
 								<?php checked( $opts['remove_woo_scripts'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Dequeue WooCommerce scripts and styles on pages unrelated to the shop, cart, checkout, or account. Requires WooCommerce to be active.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Load WooCommerce files only on shop, cart, checkout and account pages.', 'beplus-performance-booster' ); ?></span>
 						</label>
-						<p class="description">
-							<?php esc_html_e( 'Note: wc-cart-fragments is always preserved regardless of this setting. It maintains live cart counts across all pages via AJAX — removing it breaks the mini-cart widget in most themes.', 'beplus-performance-booster' ); ?>
-						</p>
+						<?php
+						self::more(
+							__( 'Requires WooCommerce to be active.', 'beplus-performance-booster' ),
+							__( 'wc-cart-fragments is always preserved: it maintains live cart counts across all pages via AJAX, and removing it breaks the mini-cart widget in most themes.', 'beplus-performance-booster' )
+						);
+						?>
 					</div>
 				</div>
 
@@ -640,26 +678,26 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 		?>
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'HTML Optimization', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Compress your HTML output and strip developer comments to reduce the page size delivered to every visitor.', 'beplus-performance-booster' ); ?></p>
+				<h2><?php esc_html_e( 'HTML', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Make the HTML of every page smaller.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 
 				<!-- Minify HTML Output -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_html_minify"><?php esc_html_e( 'Minify HTML Output', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_html_minify"><?php esc_html_e( 'Minify HTML', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_html_minify"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[html_minify]" value="1"
 								<?php checked( $opts['html_minify'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Collapse redundant whitespace between HTML tags in the full page output. Reduces page size without altering visible content.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Remove the extra spaces between HTML tags.', 'beplus-performance-booster' ); ?></span>
 						</label>
 						<p class="description"><?php esc_html_e( 'Content inside &lt;pre&gt;, &lt;textarea&gt;, &lt;script&gt;, and &lt;style&gt; tags is always preserved exactly as-is.', 'beplus-performance-booster' ); ?></p>
 						<div class="notice notice-warning bepluspb-notice-warning inline">
-							<p><strong><?php esc_html_e( 'Compatibility note:', 'beplus-performance-booster' ); ?></strong> <?php esc_html_e( 'Collapsing whitespace between tags can affect inline elements — a space between adjacent &lt;a&gt;, &lt;span&gt;, or &lt;img&gt; tags may disappear, potentially shifting layout. Test thoroughly on your theme before enabling in production.', 'beplus-performance-booster' ); ?></p>
+							<p><strong><?php esc_html_e( 'Compatibility note:', 'beplus-performance-booster' ); ?></strong> <?php esc_html_e( 'A space between links, texts or images can disappear and shift the layout. Test before using it on a live site.', 'beplus-performance-booster' ); ?></p>
 						</div>
 					</div>
 				</div>
@@ -667,14 +705,14 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 				<!-- Remove HTML Comments -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_html_remove_comments"><?php esc_html_e( 'Remove HTML Comments', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_html_remove_comments"><?php esc_html_e( 'Remove HTML comments', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
 							<input type="checkbox" id="bepluspb_html_remove_comments"
 								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[html_remove_comments]" value="1"
 								<?php checked( $opts['html_remove_comments'], 1 ); ?>>
-							<span class="bepluspb-check-text"><?php esc_html_e( 'Strip HTML comments (e.g. theme generator tags, plugin banners, conditional IE comments) from page output.', 'beplus-performance-booster' ); ?></span>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Remove the comments themes and plugins leave in the HTML.', 'beplus-performance-booster' ); ?></span>
 						</label>
 					</div>
 				</div>
@@ -682,7 +720,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 				<!-- Remove Inline JS Comments -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_html_remove_js_comments"><?php esc_html_e( 'Remove Inline JS Comments', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_html_remove_js_comments"><?php esc_html_e( 'Remove inline JS comments', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
@@ -697,7 +735,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 				<!-- Remove Inline CSS Comments -->
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_html_remove_css_comments"><?php esc_html_e( 'Remove Inline CSS Comments', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_html_remove_css_comments"><?php esc_html_e( 'Remove inline CSS comments', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<label class="bepluspb-check-label">
@@ -723,28 +761,37 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 	private static function render_card_heartbeat( $opts ) {
 		$rows = array(
 			'heartbeat_dashboard' => array(
-				'label'   => __( 'Dashboard', 'beplus-performance-booster' ),
-				'desc'    => __( 'Every wp-admin page except the editing screens below. Disabling is safe for most sites: the "your session has expired" login box and live updates some plugins show on their admin pages stop.', 'beplus-performance-booster' ),
+				'label'   => __( 'Heartbeat in the dashboard', 'beplus-performance-booster' ),
+				'desc'    => __( 'Every admin page except the editors. Disabling also stops the "your session has expired" box and some live updates.', 'beplus-performance-booster' ),
 				'disable' => true,
 			),
 			'heartbeat_editor'    => array(
-				'label'   => __( 'Post editor, site editor, widgets and Customizer', 'beplus-performance-booster' ),
-				'desc'    => __( 'The Heartbeat keeps autosave, post locking ("someone else is editing") and the session check alive here. It can be slowed down, not switched off: the block editors need the script to load.', 'beplus-performance-booster' ),
+				'label'   => __( 'Heartbeat in the editors', 'beplus-performance-booster' ),
+				'desc'    => __( 'Post editor, site editor, widgets and Customizer. It keeps autosave and post locking alive, so it can be slowed down but not switched off.', 'beplus-performance-booster' ),
 				'disable' => false,
 			),
 			'heartbeat_frontend'  => array(
-				'label'   => __( 'Front end', 'beplus-performance-booster' ),
-				'desc'    => __( 'Pages visitors see. Many sites do not load the Heartbeat there at all, but some plugins do (live notifications, forms, cart widgets): check them after disabling.', 'beplus-performance-booster' ),
+				'label'   => __( 'Heartbeat on the front end', 'beplus-performance-booster' ),
+				'desc'    => __( 'Pages visitors see. After disabling, check live notifications, forms and cart widgets.', 'beplus-performance-booster' ),
 				'disable' => true,
 			),
 		);
 		?>
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'Heartbeat Control', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'The WordPress Heartbeat sends a request to admin-ajax.php every 15 to 60 seconds from every open wp-admin tab. Many tabs can keep a small server busy. These settings work even when the master cache switch is off and never touch the database.', 'beplus-performance-booster' ); ?></p>
+				<h2><?php esc_html_e( 'Heartbeat', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Every open admin tab contacts the server every 15 to 60 seconds. Slow it down to spare a small server. Works even when "All optimizations" is off.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
+				<?php
+				$changed = array_filter(
+					array_keys( $rows ),
+					static function ( $key ) use ( $opts ) {
+						return 'default' !== $opts[ $key ];
+					}
+				);
+				self::fold_open( __( 'Where to slow it down', 'beplus-performance-booster' ), $changed ? __( 'changed', 'beplus-performance-booster' ) : __( 'WordPress default', 'beplus-performance-booster' ) );
+				?>
 				<?php foreach ( $rows as $key => $row ) : ?>
 					<div class="bepluspb-form-row">
 						<div class="bepluspb-form-row-label">
@@ -765,16 +812,17 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 
 				<div class="bepluspb-form-row">
 					<div class="bepluspb-form-row-label">
-						<label for="bepluspb_heartbeat_interval"><?php esc_html_e( 'Interval when reduced', 'beplus-performance-booster' ); ?></label>
+						<label for="bepluspb_heartbeat_interval"><?php esc_html_e( 'Heartbeat interval when reduced', 'beplus-performance-booster' ); ?></label>
 					</div>
 					<div class="bepluspb-form-row-field">
 						<input type="number" id="bepluspb_heartbeat_interval" min="15" max="120" step="1" class="small-text"
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[heartbeat_interval]"
 							value="<?php echo esc_attr( (int) $opts['heartbeat_interval'] ); ?>">
 						<?php esc_html_e( 'seconds', 'beplus-performance-booster' ); ?>
-						<p class="description"><?php esc_html_e( 'Between 15 and 120 (a limit of WordPress itself). A longer interval already set elsewhere is kept. Autosave in the editor then also runs less often.', 'beplus-performance-booster' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Between 15 and 120. Autosave in the editor then also runs less often. A longer interval set elsewhere is kept.', 'beplus-performance-booster' ); ?></p>
 					</div>
 				</div>
+				<?php self::fold_close(); ?>
 			</div>
 		</div>
 		<?php
@@ -807,18 +855,17 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 			</div>
 			<div class="bepluspb-form-row-field">
 				<p class="description">
-					<?php esc_html_e( 'In "Self-host" mode the fonts are downloaded once to this site (uploads/bepluspb-cache/fonts/) and the pages link those copies: no request to Google for your visitors (privacy / GDPR), one origin less to connect to. Until a stylesheet is downloaded the page keeps the Google link, so nothing breaks.', 'beplus-performance-booster' ); ?>
+					<?php esc_html_e( 'The fonts are downloaded once, and your pages use the copies on this site instead of Google.', 'beplus-performance-booster' ); ?>
 				</p>
-				<p class="description">
-					<strong><?php esc_html_e( 'What the plugin requests, from your server:', 'beplus-performance-booster' ); ?></strong>
-					<?php esc_html_e( 'only the Google Fonts stylesheets your own pages already use (fonts.googleapis.com) and the font files those stylesheets name (fonts.gstatic.com), over HTTPS, without redirects or cookies, with size limits. No address is ever typed in. Visitors are not involved: the request comes from the server.', 'beplus-performance-booster' ); ?>
-				</p>
-				<p class="description">
-					<strong><?php esc_html_e( 'How it starts:', 'beplus-performance-booster' ); ?></strong>
-					<?php esc_html_e( 'the first time a logged-out visitor opens a page that uses Google Fonts the stylesheet is queued, and a background (WP-Cron) job downloads it a few seconds later. Or open one page in a private window and press "Download now".', 'beplus-performance-booster' ); ?>
-				</p>
+				<?php
+				self::more(
+					__( 'The copies are in uploads/bepluspb-cache/fonts/: no request to Google for your visitors (privacy / GDPR), one origin less to connect to. Until a stylesheet is downloaded the page keeps the Google link, so nothing breaks.', 'beplus-performance-booster' ),
+					__( 'What the plugin requests, from your server: only the Google Fonts stylesheets your own pages already use (fonts.googleapis.com) and the font files those stylesheets name (fonts.gstatic.com), over HTTPS, without redirects or cookies, with size limits. No address is ever typed in. Visitors are not involved: the request comes from the server.', 'beplus-performance-booster' ),
+					__( 'How it starts: the first time a logged-out visitor opens a page that uses Google Fonts the stylesheet is queued, and a background (WP-Cron) job downloads it a few seconds later. Or open one page in a private window and press "Download now".', 'beplus-performance-booster' )
+				);
+				?>
 				<?php if ( 'selfhost' !== $opts['google_fonts_mode'] ) : ?>
-					<p class="description"><em><?php esc_html_e( 'You are not in Self-host mode, so the files below are not used and nothing is queued or downloaded automatically. Choose "Self-host" above and save to switch it on.', 'beplus-performance-booster' ); ?></em></p>
+					<p class="description"><em><?php esc_html_e( 'Not in use now. Choose "Self-host" above and save to switch it on.', 'beplus-performance-booster' ); ?></em></p>
 				<?php endif; ?>
 				<p id="bepluspb-gf-status" aria-live="polite">
 					<?php

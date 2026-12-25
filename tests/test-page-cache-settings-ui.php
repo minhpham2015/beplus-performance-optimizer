@@ -1,6 +1,6 @@
 <?php
 /**
- * Page Cache settings card: the status lives under the "Enable Page Cache" checkbox (no separate
+ * Page Cache settings card: the status lives under the "Enable page cache" checkbox (no separate
  * "Status" row, nothing while the cache is off), and the removed "Enable Cache for Logged-In Users"
  * option really is gone. Renders the real card with WordPress stubbed.
  *
@@ -73,10 +73,10 @@ t_ok( false === BEPLUSPB_Page_Cache::$stats_requested, 'the cache directory is n
 
 // ---- Switched on, but the master toggle is off --------------------------------------------------
 $html = render( healthy( array( 'enabled' => false, 'mode' => 'off' ) ), false, array( 'page_cache_enabled' => 1, 'cache_enabled' => 0 ) );
-t_ok( false !== strpos( $html, 'master Cache toggle on the Dashboard is off' ), 'ticked Page Cache with the master toggle off explains why nothing happens' );
+t_ok( false !== strpos( $html, '&quot;All optimizations&quot; switch on the Overview is off' ), 'ticked Page Cache with the master toggle off explains why nothing happens' );
 t_ok( false === strpos( $html, 'Off.' ) && false === strpos( $html, ' cached pages (' ), '... without a status line' );
 $html = render( healthy( array( 'enabled' => false, 'mode' => 'off' ) ), false, array( 'page_cache_enabled' => 0, 'cache_enabled' => 0 ) );
-t_ok( false === strpos( $html, 'master Cache toggle on the Dashboard is off' ), 'unticked: no master-toggle warning' );
+t_ok( false === strpos( $html, '&quot;All optimizations&quot; switch on the Overview is off' ), 'unticked: no master-toggle warning' );
 
 // ---- On and healthy: one status line directly under the checkbox ----------------------------------
 $html = render( healthy(), true );
@@ -84,12 +84,12 @@ t_ok( true === BEPLUSPB_Page_Cache::$stats_requested, 'page count is computed on
 $p_enable = strpos( $html, 'id="bepluspb_page_cache_enabled"' );
 $p_status = strpos( $html, 'bepluspb-page-cache-status' );
 $p_ttl    = strpos( $html, 'id="bepluspb_page_cache_ttl"' );
-t_ok( false !== $p_status && $p_enable < $p_status && $p_status < $p_ttl, 'the status line sits between the "Enable Page Cache" checkbox and the next setting' );
+t_ok( false !== $p_status && $p_enable < $p_status && $p_status < $p_ttl, 'the status line sits between the "Enable page cache" checkbox and the next setting' );
 t_ok( false !== strpos( $html, 'Active — served by the advanced-cache.php drop-in (fastest).' ) && false !== strpos( $html, '124 cached pages (3200000 B).' ), 'it names the mode and the page count / size' );
 foreach ( array( 'bepluspb-warn', 'define( \'WP_CACHE\'', 'Another plugin already owns', 'Not run for pages served', 'Compatibility check' ) as $quiet ) {
 	t_ok( false === strpos( $html, $quiet ), "a healthy cache shows no \"$quiet\" notice" );
 }
-t_ok( 1 === substr_count( $html, 'Enable Page Cache' ) && 0 === substr_count( $html, 'Status' ), 'one "Enable Page Cache" label and no "Status" label' );
+t_ok( 1 === substr_count( $html, 'Enable page cache' ) && 0 === substr_count( $html, 'Status' ), 'one "Enable page cache" label and no "Status" label' );
 
 // ---- Each notice appears only when it applies --------------------------------------------------------
 $html = render( healthy( array( 'mode' => 'plugin', 'running' => false, 'wp_cache' => false, 'dropin' => 'missing' ) ), true );

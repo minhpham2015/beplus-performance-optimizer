@@ -23,6 +23,7 @@ require_once __DIR__ . '/admin/trait-bepluspb-admin-ajax-cloudflare.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-ajax-lcp.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-ajax-critical-css.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-ajax-google-fonts.php';
+require_once __DIR__ . '/admin/trait-bepluspb-admin-shell.php';
 
 /**
  * Class BEPLUSPB_Admin
@@ -51,6 +52,7 @@ class BEPLUSPB_Admin {
 	use BEPLUSPB_Admin_Ajax_Lcp;
 	use BEPLUSPB_Admin_Ajax_Critical_Css;
 	use BEPLUSPB_Admin_Ajax_Google_Fonts;
+	use BEPLUSPB_Admin_Shell;
 
 	// =========================================================================
 	// Bootstrap
@@ -88,6 +90,7 @@ class BEPLUSPB_Admin {
 
 		// AJAX handler for the master cache on/off toggle on the Dashboard tab.
 		add_action( 'wp_ajax_bepluspb_toggle_cache', array( __CLASS__, 'handle_ajax_toggle_cache' ) );
+		add_action( 'wp_ajax_bepluspb_toggle_safe_mode', array( __CLASS__, 'handle_ajax_toggle_safe_mode' ) );
 		add_action( 'wp_ajax_bepluspb_toggle_recommended', array( __CLASS__, 'handle_ajax_toggle_recommended' ) );
 
 		// Object Cache AJAX handlers.
@@ -152,6 +155,12 @@ class BEPLUSPB_Admin {
 		// CQ-3: Tab-switching logic lives in an external file so it can be
 		// cached by the browser and linted/tested independently.
 		if ( 'settings_page_beplus-performance-booster' === $hook_suffix ) {
+			wp_enqueue_style(
+				'bepluspb-admin-settings',
+				BEPLUSPB_PLUGIN_URL . 'assets/css/admin-settings.css',
+				array( 'bepluspb-admin' ),
+				bepluspb_asset_version( 'assets/css/admin-settings.css' )
+			);
 			wp_enqueue_script(
 				'bepluspb-admin-js',
 				BEPLUSPB_PLUGIN_URL . 'assets/js/admin.js',
@@ -165,7 +174,29 @@ class BEPLUSPB_Admin {
 				'bepluspbAdmin',
 				array(
 					'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
-					'onThisPage'     => __( 'On this page', 'beplus-performance-booster' ),
+					'optionsKey'     => BEPLUSPB_OPTIONS_KEY,
+					'version'        => BEPLUSPB_VERSION,
+					'defaults'       => bepluspb_default_options(), // Shipped values only, never the stored ones.
+					'resetPage'      => __( 'Set this page back to the defaults', 'beplus-performance-booster' ),
+					/* translators: %d: number of settings. */
+					'resetDone'      => __( 'Set back: %d. Nothing is saved until you press "Save changes".', 'beplus-performance-booster' ),
+					'resetNone'      => __( 'This page already has the default settings.', 'beplus-performance-booster' ),
+					/* translators: %d: number of settings. */
+					'importDone'     => __( 'Settings changed: %d. Look through the pages, then press "Save changes".', 'beplus-performance-booster' ),
+					'importNone'     => __( 'The file has the same settings as this site. Nothing to change.', 'beplus-performance-booster' ),
+					/* translators: %s: names of settings. */
+					'importSkipped'  => __( 'Left out, because this site cannot use them now: %s.', 'beplus-performance-booster' ),
+					'importOff'      => __( '"All optimizations" is off on this site: switch it on in Overview, or the settings do nothing.', 'beplus-performance-booster' ),
+					'importBad'      => __( 'This is not a settings file of Beplus Performance Booster.', 'beplus-performance-booster' ),
+					'importNewer'    => __( 'This file comes from a newer version of the plugin. Update the plugin on this site first.', 'beplus-performance-booster' ),
+					'safeNonce'      => wp_create_nonce( 'bepluspb_toggle_safe_mode' ),
+					'oneChange'      => __( '1 change not saved', 'beplus-performance-booster' ),
+					/* translators: %d: number of changed settings. */
+					'manyChanges'    => __( '%d changes not saved', 'beplus-performance-booster' ),
+					'searchNone'     => __( 'No setting found. Try another word.', 'beplus-performance-booster' ),
+					'searchOne'      => __( '1 result', 'beplus-performance-booster' ),
+					/* translators: %d: number of search results. */
+					'searchMany'     => __( '%d results', 'beplus-performance-booster' ),
 					'toggleNonce'    => wp_create_nonce( 'bepluspb_toggle_cache' ),
 					'recToggleNonce' => wp_create_nonce( 'bepluspb_toggle_recommended' ),
 					'recActive'      => __( 'Active', 'beplus-performance-booster' ),
@@ -176,9 +207,6 @@ class BEPLUSPB_Admin {
 					'testOcNonce'    => wp_create_nonce( 'bepluspb_test_oc' ),
 					'installOcNonce' => wp_create_nonce( 'bepluspb_install_oc_dropin' ),
 					'removeOcNonce'  => wp_create_nonce( 'bepluspb_remove_oc_dropin' ),
-					'labelEnabled'   => __( 'Enabled', 'beplus-performance-booster' ),
-					'labelDisabled'  => __( 'Disabled', 'beplus-performance-booster' ),
-					'noticeDisabled' => __( 'All performance optimizations are currently disabled. Your site is running without any caching, minification, lazy loading, or cleanup features.', 'beplus-performance-booster' ),
 					'testingOc'      => __( 'Testing…', 'beplus-performance-booster' ),
 					'installingOc'   => __( 'Installing…', 'beplus-performance-booster' ),
 					'removingOc'     => __( 'Removing…', 'beplus-performance-booster' ),
@@ -418,7 +446,7 @@ class BEPLUSPB_Admin {
 			add_settings_error(
 				BEPLUSPB_OPTIONS_KEY,
 				'bepluspb_priority_images',
-				esc_html( __( 'Priority Images: some lines were not saved.', 'beplus-performance-booster' ) . ' ' . implode( ' ', $priority_parsed['errors'] ) ),
+				esc_html( __( 'Priority images: some lines were not saved.', 'beplus-performance-booster' ) . ' ' . implode( ' ', $priority_parsed['errors'] ) ),
 				'warning'
 			);
 		}
@@ -455,7 +483,7 @@ class BEPLUSPB_Admin {
 			add_settings_error(
 				BEPLUSPB_OPTIONS_KEY,
 				'bepluspb_resource_hints',
-				esc_html( __( 'Resource Hints: some lines were not saved.', 'beplus-performance-booster' ) . ' ' . implode( ' ', $resource_errors ) ),
+				esc_html( __( 'Resource hints: some lines were not saved.', 'beplus-performance-booster' ) . ' ' . implode( ' ', $resource_errors ) ),
 				'warning'
 			);
 		}
@@ -542,7 +570,7 @@ class BEPLUSPB_Admin {
 				add_settings_error(
 					BEPLUSPB_OPTIONS_KEY,
 					'bepluspb_oc_config_failed',
-					__( 'Object Cache configuration was not written because the guarded configuration file could not be created, verified, or migrated. Check wp-content permissions and save again.', 'beplus-performance-booster' ),
+					__( 'Object cache configuration was not written because the guarded configuration file could not be created, verified, or migrated. Check wp-content permissions and save again.', 'beplus-performance-booster' ),
 					'error'
 				);
 			}
@@ -599,14 +627,10 @@ class BEPLUSPB_Admin {
 	}
 
 	/**
-	 * Render the full admin settings page with a tabbed interface.
+	 * Render the settings page: header, grouped menu and one panel per page.
 	 *
-	 * Five tabs:
-	 *  1. Dashboard   — outside the <form> (has its own action forms)
-	 *  2. Cache Files — JS + CSS + Media merged
-	 *  3. Fonts       — font preload
-	 *  4. Cleanup     — Remove Assets + HTML
-	 *  5. Cache Exclusions — page exclusions + user exclusions + browser cache
+	 * Every settings panel lives in the same <form>, so one "Save changes" stores all of them. Panels with their own
+	 * forms (Overview, System status, Beplus Pro, added pages) come outside it.
 	 */
 	public static function render_settings_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -617,30 +641,34 @@ class BEPLUSPB_Admin {
 
 		$cache_dir_writable = BEPLUSPB_Minify::ensure_cache_dir();
 
-		// Tab definitions: id => label.
-		// NOTE: Fonts, CDN, and Cache Exclusions were merged into a single
-		// 'advanced' tab (v1.1.11) — see render order inside the
-		// bepluspb-tab-advanced panel below. Backward-compat aliasing of the
-		// old 'fonts'/'cdn'/'exclusions' hash values to 'advanced' lives in
-		// assets/js/admin.js.
+		// The page count walks the cache directory: only when the cache is in use, and once for both places that show it.
+		$pc_status = BEPLUSPB_Page_Cache::get_status( BEPLUSPB_Page_Cache::is_enabled( $opts ) );
+
+		// Page id => menu label. Groups and icons: menu_meta(). Ids of older versions (cache_files, advanced) are
+		// aliased in assets/js/admin.js, so old links keep working.
 		$tabs = array(
-			'dashboard'    => __( 'Dashboard', 'beplus-performance-booster' ),
-			'cache_files'  => __( 'Cache Files', 'beplus-performance-booster' ),
+			'dashboard'    => __( 'Overview', 'beplus-performance-booster' ),
+			'page_cache'   => __( 'Page cache', 'beplus-performance-booster' ),
+			'javascript'   => __( 'JavaScript', 'beplus-performance-booster' ),
+			'css'          => __( 'CSS', 'beplus-performance-booster' ),
+			'images'       => __( 'Images', 'beplus-performance-booster' ),
+			'fonts'        => __( 'Fonts', 'beplus-performance-booster' ),
+			'predictive'   => __( 'Preloading', 'beplus-performance-booster' ),
+			'cdn'          => __( 'CDN', 'beplus-performance-booster' ),
 			'cloudflare'   => __( 'Cloudflare', 'beplus-performance-booster' ),
-			'cleanup'      => __( 'Cleanup', 'beplus-performance-booster' ),
-			'advanced'     => __( 'Advanced', 'beplus-performance-booster' ),
-			'predictive'   => __( 'Predictive Navigation', 'beplus-performance-booster' ),
-			'object_cache' => __( 'Object Cache', 'beplus-performance-booster' ),
-			'status'       => __( 'Status', 'beplus-performance-booster' ),
+			'object_cache' => __( 'Object cache', 'beplus-performance-booster' ),
+			'cleanup'      => __( 'Clean-up', 'beplus-performance-booster' ),
+			'exclusions'   => __( 'Exclusions', 'beplus-performance-booster' ),
+			'status'       => __( 'System status', 'beplus-performance-booster' ),
 		);
 
-		// The informational "MCP (Pro)" tab can be dismissed by each administrator.
+		// The informational "Beplus Pro" page can be dismissed by each administrator.
 		if ( ! get_user_meta( get_current_user_id(), 'bepluspb_hide_pro_tab', true ) ) {
-			$tabs['ai_optimizer'] = __( 'MCP (Pro)', 'beplus-performance-booster' );
+			$tabs['ai_optimizer'] = __( 'Beplus Pro', 'beplus-performance-booster' );
 		}
 
 		/**
-		 * Settings page tabs (id => label). Add-ons may add their own tabs or remove the "MCP (Pro)" notice.
+		 * Settings page tabs (id => label). Add-ons may add their own tabs or remove the "Beplus Pro" page (`ai_optimizer`).
 		 * The built-in tabs are always kept; an added tab is drawn by the `bepluspb_admin_tab_panel` action.
 		 *
 		 * @since 1.3.9
@@ -648,7 +676,7 @@ class BEPLUSPB_Admin {
 		 */
 		$filtered    = apply_filters( 'bepluspb_admin_tabs', $tabs );
 		$filtered    = is_array( $filtered ) ? $filtered : $tabs;
-		$builtin_ids = array( 'dashboard', 'cache_files', 'cloudflare', 'cleanup', 'advanced', 'predictive', 'object_cache', 'status', 'ai_optimizer' );
+		$builtin_ids = array_merge( array_keys( $tabs ), array( 'ai_optimizer', 'cache_files', 'advanced' ) );
 		$extra_tabs  = array();
 		foreach ( $filtered as $id => $label ) {
 			if ( is_string( $id ) && sanitize_key( $id ) === $id && '' !== $id && ! in_array( $id, $builtin_ids, true ) && is_string( $label ) ) {
@@ -659,115 +687,159 @@ class BEPLUSPB_Admin {
 			unset( $tabs['ai_optimizer'] );
 		}
 		$tabs += $extra_tabs;
+		$meta  = self::menu_meta( $tabs );
+		$badge = (string) current( array_filter( array_column( $meta, 'badge' ) ) );
 		?>
 		<div class="wrap bepluspb-settings-wrap">
-			<h1><?php esc_html_e( 'Beplus Performance Booster', 'beplus-performance-booster' ); ?></h1>
-			<p class="bepluspb-tagline"><?php esc_html_e( 'Smart caching, JS/CSS minification, lazy loading, and site cleanup in one lightweight plugin — frontend performance without touching the admin.', 'beplus-performance-booster' ); ?></p>
+			<?php self::render_header( $opts, $badge ); ?>
 
-			<!-- Tab navigation -->
-			<div class="bepluspb-tabs-nav" role="tablist">
-				<?php foreach ( $tabs as $id => $label ) : ?>
-				<button type="button"
-					id="bepluspb-tab-btn-<?php echo esc_attr( $id ); ?>"
-					class="bepluspb-tab-btn"
-					data-tab="<?php echo esc_attr( $id ); ?>"
-					role="tab"
-					aria-controls="bepluspb-tab-<?php echo esc_attr( $id ); ?>"
-					aria-selected="false">
-					<?php echo esc_html( $label ); ?>
-				</button>
+			<div class="bepluspb-shell">
+				<?php self::render_menu( $tabs, $meta ); ?>
+
+				<div class="bepluspb-main">
+				<hr class="wp-header-end">
+				<?php self::render_pro_hidden_notice(); ?>
+
+				<div id="bepluspb-tab-dashboard" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-dashboard">
+					<?php self::render_section_dashboard( $opts, $pc_status ); ?>
+				</div>
+
+				<!-- Settings pages: all inside a single <form> for the Settings API -->
+				<form method="post" action="options.php" id="bepluspb-settings-form" class="bepluspb-settings-form">
+					<?php settings_fields( 'bepluspb_settings_group' ); ?>
+
+					<div id="bepluspb-tab-page_cache" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-page_cache">
+						<?php
+						self::render_page_title( __( 'Page cache', 'beplus-performance-booster' ), __( 'Keep a ready copy of each page, so most visits need no WordPress at all.', 'beplus-performance-booster' ) );
+						self::render_section_page_cache( $opts, $pc_status );
+						self::render_card_browser_cache( $opts );
+						?>
+					</div>
+
+					<div id="bepluspb-tab-javascript" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-javascript">
+						<?php
+						self::render_page_title( __( 'JavaScript', 'beplus-performance-booster' ), __( 'Make scripts smaller and keep them out of the way while the page appears.', 'beplus-performance-booster' ) );
+						self::render_section_javascript( $opts, $cache_dir_writable );
+						?>
+					</div>
+
+					<div id="bepluspb-tab-css" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-css">
+						<?php
+						self::render_page_title( __( 'CSS', 'beplus-performance-booster' ), __( 'Make stylesheets smaller and stop them from holding up the page.', 'beplus-performance-booster' ) );
+						self::render_section_css( $opts, $cache_dir_writable );
+						?>
+					</div>
+
+					<div id="bepluspb-tab-images" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-images">
+						<?php
+						self::render_page_title( __( 'Images', 'beplus-performance-booster' ), __( 'Load the first image early and the others when they are needed.', 'beplus-performance-booster' ) );
+						self::render_section_images( $opts );
+						if ( isset( $tabs['ai_optimizer'] ) ) {
+							self::render_webp_tip();
+						}
+						?>
+					</div>
+
+					<div id="bepluspb-tab-fonts" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-fonts">
+						<?php
+						self::render_page_title( __( 'Fonts', 'beplus-performance-booster' ), __( 'Show text early and get font files sooner.', 'beplus-performance-booster' ) );
+						self::render_section_fonts( $opts );
+						?>
+					</div>
+
+					<div id="bepluspb-tab-predictive" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-predictive">
+						<?php
+						self::render_page_title( __( 'Preloading', 'beplus-performance-booster' ), __( 'Get the next page and other servers ready before they are needed.', 'beplus-performance-booster' ) );
+						self::render_section_predictive_navigation( $opts );
+						self::render_card_resource_hints( $opts );
+						?>
+					</div>
+
+					<div id="bepluspb-tab-cdn" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-cdn">
+						<?php
+						self::render_page_title( __( 'CDN', 'beplus-performance-booster' ), __( 'Send images, styles and scripts from servers close to the visitor.', 'beplus-performance-booster' ) );
+						self::render_section_cdn( $opts );
+						?>
+					</div>
+
+					<div id="bepluspb-tab-cloudflare" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-cloudflare">
+						<?php
+						self::render_page_title( __( 'Cloudflare', 'beplus-performance-booster' ), __( 'Clear the Cloudflare cache together with this one.', 'beplus-performance-booster' ) );
+						self::render_section_cloudflare( $opts );
+						?>
+					</div>
+
+					<div id="bepluspb-tab-object_cache" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-object_cache">
+						<?php
+						self::render_page_title( __( 'Object cache', 'beplus-performance-booster' ), __( 'Keep database answers in memory with Redis or Memcached.', 'beplus-performance-booster' ) );
+						self::render_section_object_cache( $opts );
+						?>
+					</div>
+
+					<div id="bepluspb-tab-cleanup" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-cleanup">
+						<?php
+						self::render_page_title( __( 'Clean-up', 'beplus-performance-booster' ), __( 'Leave out what your pages do not use.', 'beplus-performance-booster' ) );
+						self::render_section_cleanup_all( $opts );
+						?>
+					</div>
+
+					<div id="bepluspb-tab-exclusions" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-exclusions">
+						<?php
+						self::render_page_title( __( 'Exclusions', 'beplus-performance-booster' ), __( 'Leave pages and plugins out of the optimizations.', 'beplus-performance-booster' ) );
+						self::render_section_exclusions( $opts );
+						?>
+					</div>
+				</form>
+
+				<form id="bepluspb-object-purge-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="bepluspb-purge-form" data-confirm="<?php esc_attr_e( 'This may clear the entire configured Redis database or Memcached pool. Continue?', 'beplus-performance-booster' ); ?>">
+					<input type="hidden" name="action" value="bepluspb_purge_object_cache">
+					<input type="hidden" name="bepluspb_confirm_object_purge" value="1">
+					<?php wp_nonce_field( 'bepluspb_purge_object_cache', 'bepluspb_object_purge_nonce' ); ?>
+				</form>
+
+				<!-- System status: read-only, outside the settings form -->
+				<div id="bepluspb-tab-status" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-status">
+					<?php
+					self::render_page_title( __( 'System status', 'beplus-performance-booster' ), __( 'What this server offers and what could be better.', 'beplus-performance-booster' ) );
+					self::render_section_status();
+					self::render_card_transfer();
+					?>
+				</div>
+
+				<!-- Beplus Pro: information only, outside the settings form -->
+				<?php if ( isset( $tabs['ai_optimizer'] ) ) : ?>
+				<div id="bepluspb-tab-ai_optimizer" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-ai_optimizer">
+					<?php self::render_section_ai_optimizer(); ?>
+				</div>
+				<?php endif; ?>
+
+				<!-- Added pages: outside the settings form, so each one can have its own forms -->
+				<?php foreach ( $extra_tabs as $id => $label ) : ?>
+				<div id="bepluspb-tab-<?php echo esc_attr( $id ); ?>" class="bepluspb-tab-panel" role="region" aria-label="<?php echo esc_attr( $label ); ?>" data-attach="<?php echo esc_attr( $meta[ $id ]['attach'] ); ?>">
+					<?php
+					if ( '' === $meta[ $id ]['attach'] ) {
+						self::render_page_title( $label, $meta[ $id ]['intro'] );
+					}
+					/**
+					 * Draw the content of a tab added with `bepluspb_admin_tabs`. The callback escapes its own output.
+					 *
+					 * @since 1.3.9
+					 * @param string $id   Tab id.
+					 * @param array  $opts Current Beplus settings (read only).
+					 */
+					do_action( 'bepluspb_admin_tab_panel', $id, $opts );
+					?>
+				</div>
 				<?php endforeach; ?>
+
+				<!-- Shown by admin.js while there are unsaved changes, on every page -->
+				<div class="bepluspb-save-bar" id="bepluspb-save-bar" role="status" hidden>
+					<span id="bepluspb-save-count"></span>
+					<button type="button" class="bepluspb-link-button" id="bepluspb-discard"><?php esc_html_e( 'Discard', 'beplus-performance-booster' ); ?></button>
+					<button type="submit" form="bepluspb-settings-form" class="button button-primary"><?php esc_html_e( 'Save changes', 'beplus-performance-booster' ); ?></button>
+				</div>
+				</div>
 			</div>
-
-			<!-- Dashboard tab: rendered outside the settings form so it can have its own forms -->
-			<div id="bepluspb-tab-dashboard" class="bepluspb-tab-panel" role="tabpanel">
-				<?php self::render_section_dashboard( $opts, $cache_dir_writable ); ?>
-			</div>
-
-			<!-- Settings tabs: all inside a single <form> for the Settings API -->
-			<form method="post" action="options.php" class="bepluspb-settings-form">
-				<?php settings_fields( 'bepluspb_settings_group' ); ?>
-
-				<div id="bepluspb-tab-cache_files" class="bepluspb-tab-panel" role="tabpanel">
-					<?php self::render_card_safe_mode( $opts ); ?>
-					<?php self::render_section_page_cache( $opts ); ?>
-					<?php self::render_section_cache_files( $opts, $cache_dir_writable ); ?>
-				</div>
-
-				<div id="bepluspb-tab-cloudflare" class="bepluspb-tab-panel" role="tabpanel">
-					<?php self::render_section_cloudflare( $opts ); ?>
-				</div>
-
-				<div id="bepluspb-tab-cleanup" class="bepluspb-tab-panel" role="tabpanel">
-					<?php self::render_section_cleanup_all( $opts ); ?>
-				</div>
-
-				<!-- Advanced tab: Font Optimization, CDN & Asset Delivery, Cache
-					Exclusions merged into one panel (v1.1.11). Each section keeps
-					its own <h2> card heading (rendered by the existing
-					render_section_* methods, unchanged) under a labelled <section>
-					landmark so no duplicate top-level h2 hierarchy is introduced. -->
-				<div id="bepluspb-tab-advanced" class="bepluspb-tab-panel" role="tabpanel" aria-labelledby="bepluspb-tab-btn-advanced">
-					<section id="bepluspb-advanced-section-fonts" class="bepluspb-advanced-section" aria-label="<?php esc_attr_e( 'Font Optimization', 'beplus-performance-booster' ); ?>">
-						<?php self::render_section_fonts( $opts ); ?>
-					</section>
-
-					<section id="bepluspb-advanced-section-cdn" class="bepluspb-advanced-section" aria-label="<?php esc_attr_e( 'CDN & Asset Delivery', 'beplus-performance-booster' ); ?>">
-						<?php self::render_section_cdn( $opts ); ?>
-					</section>
-
-					<section id="bepluspb-advanced-section-exclusions" class="bepluspb-advanced-section" aria-label="<?php esc_attr_e( 'Cache Exclusions', 'beplus-performance-booster' ); ?>">
-						<?php self::render_section_exclusions( $opts ); ?>
-					</section>
-				</div>
-
-				<div id="bepluspb-tab-predictive" class="bepluspb-tab-panel" role="tabpanel">
-					<?php self::render_section_predictive_navigation( $opts ); ?>
-				</div>
-
-				<div id="bepluspb-tab-object_cache" class="bepluspb-tab-panel" role="tabpanel">
-					<?php self::render_section_object_cache( $opts ); ?>
-				</div>
-
-				<div class="bepluspb-save-bar" id="bepluspb-save-bar">
-					<?php submit_button( __( 'Save Settings', 'beplus-performance-booster' ), 'primary', 'submit', false ); ?>
-				</div>
-			</form>
-
-			<form id="bepluspb-object-purge-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="bepluspb-purge-form" data-confirm="<?php esc_attr_e( 'This may clear the entire configured Redis database or Memcached pool. Continue?', 'beplus-performance-booster' ); ?>">
-				<input type="hidden" name="action" value="bepluspb_purge_object_cache">
-				<input type="hidden" name="bepluspb_confirm_object_purge" value="1">
-				<?php wp_nonce_field( 'bepluspb_purge_object_cache', 'bepluspb_object_purge_nonce' ); ?>
-			</form>
-
-			<!-- Status tab: outside the settings form — read-only system report -->
-			<div id="bepluspb-tab-status" class="bepluspb-tab-panel" role="tabpanel">
-				<?php self::render_section_status(); ?>
-			</div>
-
-			<!-- MCP (Pro) tab: information only, outside the settings form -->
-			<?php if ( isset( $tabs['ai_optimizer'] ) ) : ?>
-			<div id="bepluspb-tab-ai_optimizer" class="bepluspb-tab-panel" role="tabpanel">
-				<?php self::render_section_ai_optimizer(); ?>
-			</div>
-			<?php endif; ?>
-
-			<!-- Add-on tabs: outside the settings form, so each one can have its own forms -->
-			<?php foreach ( $extra_tabs as $id => $label ) : ?>
-			<div id="bepluspb-tab-<?php echo esc_attr( $id ); ?>" class="bepluspb-tab-panel" role="tabpanel" data-no-save-bar="1">
-				<?php
-				/**
-				 * Draw the content of a tab added with `bepluspb_admin_tabs`. The callback escapes its own output.
-				 *
-				 * @since 1.3.9
-				 * @param string $id   Tab id.
-				 * @param array  $opts Current Beplus settings (read only).
-				 */
-				do_action( 'bepluspb_admin_tab_panel', $id, $opts );
-				?>
-			</div>
-			<?php endforeach; ?>
-
 		</div>
 		<?php
 		// Tab-switching JavaScript is loaded via wp_enqueue_script() in

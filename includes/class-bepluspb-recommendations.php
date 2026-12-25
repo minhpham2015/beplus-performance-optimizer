@@ -22,23 +22,23 @@ class BEPLUSPB_Recommendations {
 	 */
 	public static function labels() {
 		return array(
-			'cache_enabled'                 => __( 'Cache Optimizations', 'beplus-performance-booster' ),
-			'lazy_load'                     => __( 'Enable Lazy Loading', 'beplus-performance-booster' ),
-			'minify_css_files'              => __( 'Minify CSS Files', 'beplus-performance-booster' ),
-			'minify_js_files'               => __( 'Minify JS Files', 'beplus-performance-booster' ),
-			'js_defer'                      => __( 'Defer Non-Critical JS', 'beplus-performance-booster' ),
-			'css_minify'                    => __( 'Minify Inline CSS', 'beplus-performance-booster' ),
-			'remove_emoji'                  => __( 'Remove Emoji Scripts', 'beplus-performance-booster' ),
+			'cache_enabled'                 => __( 'All optimizations', 'beplus-performance-booster' ),
+			'lazy_load'                     => __( 'Enable lazy loading', 'beplus-performance-booster' ),
+			'minify_css_files'              => __( 'Minify CSS files', 'beplus-performance-booster' ),
+			'minify_js_files'               => __( 'Minify JS files', 'beplus-performance-booster' ),
+			'js_defer'                      => __( 'Defer JS', 'beplus-performance-booster' ),
+			'css_minify'                    => __( 'Minify inline CSS', 'beplus-performance-booster' ),
+			'remove_emoji'                  => __( 'Remove emoji scripts', 'beplus-performance-booster' ),
 			'remove_embed'                  => __( 'Remove oEmbed / wp-embed', 'beplus-performance-booster' ),
-			'html_minify'                   => __( 'Minify HTML Output', 'beplus-performance-booster' ),
-			'cache_headers'                 => __( 'Enable Browser Caching', 'beplus-performance-booster' ),
-			'predictive_navigation_enabled' => __( 'Enable Predictive Navigation', 'beplus-performance-booster' ),
-			'predictive_navigation_mode'    => __( 'Predictive Navigation mode', 'beplus-performance-booster' ),
-			'remove_woo_scripts'            => __( 'Disable WooCommerce Assets on Non-Shop Pages', 'beplus-performance-booster' ),
-			'js_delay'                      => __( 'Delay JS Execution', 'beplus-performance-booster' ),
-			'css_remove_unused'             => __( 'Remove Unused CSS', 'beplus-performance-booster' ),
-			'css_inline_all'                => __( 'Inline All CSS', 'beplus-performance-booster' ),
-			'css_non_blocking'              => __( 'Non-Render-Blocking CSS', 'beplus-performance-booster' ),
+			'html_minify'                   => __( 'Minify HTML', 'beplus-performance-booster' ),
+			'cache_headers'                 => __( 'Enable browser caching', 'beplus-performance-booster' ),
+			'predictive_navigation_enabled' => __( 'Enable predictive navigation', 'beplus-performance-booster' ),
+			'predictive_navigation_mode'    => __( 'Predictive navigation mode', 'beplus-performance-booster' ),
+			'remove_woo_scripts'            => __( 'WooCommerce files only on shop pages', 'beplus-performance-booster' ),
+			'js_delay'                      => __( 'Delay JS', 'beplus-performance-booster' ),
+			'css_remove_unused'             => __( 'Remove unused CSS', 'beplus-performance-booster' ),
+			'css_inline_all'                => __( 'Inline all CSS', 'beplus-performance-booster' ),
+			'css_non_blocking'              => __( 'Non-blocking CSS', 'beplus-performance-booster' ),
 		);
 	}
 
@@ -89,7 +89,7 @@ class BEPLUSPB_Recommendations {
 		return array(
 			'minify_js_files'               => __( 'Can break scripts that are not written to be minified. Check the site after switching on.', 'beplus-performance-booster' ),
 			'js_defer'                      => __( 'Can break scripts that expect to run before the page is ready. Check forms, menus and sliders.', 'beplus-performance-booster' ),
-			'js_delay'                      => __( 'Risky: scripts wait for the first interaction. Check forms, carts and sliders; Safe Testing and ?bepluspb_off=1 help.', 'beplus-performance-booster' ),
+			'js_delay'                      => __( 'Risky: scripts wait for the first interaction. Check forms, carts and sliders; Safe testing and ?bepluspb_off=1 help.', 'beplus-performance-booster' ),
 			'css_non_blocking'              => __( 'Risky: can flash unstyled content unless Critical CSS covers the page.', 'beplus-performance-booster' ),
 			'css_remove_unused'             => __( 'Risky: removes CSS that is not found in the page HTML; scripts that add classes later may lose styles.', 'beplus-performance-booster' ),
 			'css_inline_all'                => __( 'Makes pages larger and can break relative URLs in the CSS. Check the site after switching on.', 'beplus-performance-booster' ),
@@ -125,11 +125,11 @@ class BEPLUSPB_Recommendations {
 			),
 			'balanced' => array(
 				'label' => __( 'Balanced', 'beplus-performance-booster' ),
-				'desc'  => __( 'The recommended plan for this kind of site: adds JS minify and defer, HTML minify and Predictive Navigation.', 'beplus-performance-booster' ),
+				'desc'  => __( 'The recommended plan for this kind of site: adds JS minify and defer, HTML minify and Predictive navigation.', 'beplus-performance-booster' ),
 			),
 			'strong'   => array(
 				'label' => __( 'Strong', 'beplus-performance-booster' ),
-				'desc'  => __( 'Everything in Balanced plus Non-Render-Blocking CSS and Delay JS (shops and membership sites keep Delay JS off). Check the site afterwards; Restore Previous Settings undoes it.', 'beplus-performance-booster' ),
+				'desc'  => __( 'Everything in Balanced plus Non-blocking CSS and Delay JS (shops and membership sites keep Delay JS off). Check the site afterwards; Restore previous settings undoes it.', 'beplus-performance-booster' ),
 			),
 		); }
 	/**
@@ -290,6 +290,19 @@ class BEPLUSPB_Recommendations {
 			'wp_version' => get_bloginfo( 'version' ),
 		);
 	}
+	/**
+	 * The plan without what the administrator switched on themselves: Delay JS that is already on is never
+	 * recommended off, so "Apply Recommended" leaves it alone (the Overview shows a warning instead).
+	 *
+	 * @param array $saved Saved options.
+	 * @param array $plan  Plan.
+	 * @return array
+	 */
+	public static function keep_own_choices( $saved, $plan ) {
+		if ( ! empty( $saved['js_delay'] ) && empty( $plan['js_delay'] ) ) {
+			unset( $plan['js_delay'] );
+		}
+		return $plan; }
 	/** Return exact allowlisted changes. */
 	public static function diff( $saved, $plan ) {
 		$out = array();

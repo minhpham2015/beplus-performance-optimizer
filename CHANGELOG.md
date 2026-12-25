@@ -6,6 +6,32 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.0] - not released
+
+### Changed
+- **New settings page.** A grouped menu replaces the tabs, with one page per topic: Cache Files became Page cache, JavaScript, CSS and Images; Advanced became Fonts, CDN and Exclusions; Resource Hints moved to Preloading and Browser Cache to Page cache. The Overview shows the five steps of a page view, what is stored and what needs attention. Rarely used settings are in collapsed sections, marked "In use" when set. Safe Testing and "Clear all cache" are in the header of every page. A bar appears when something is not saved yet (number of changes, Discard, warning on leaving). Works on phones and right to left. Option names, saved values and handlers are unchanged; links to the old tabs still open the right page. Styles of the page moved to `assets/css/admin-settings.css`.
+- The "MCP (Pro)" tab is now the page "Beplus Pro", which compares this plugin and the add-on. It can be hidden, and shown again right after hiding. Information only.
+- **Recommended Settings no longer asks for a plan or a level.** It shows one recommendation, detected from the site (shop, membership, large site, Elementor); the detection runs again on the server when it is applied. `BEPLUSPB_Recommendations` keeps its levels for add-ons. Delay JS that is already on is left on, with a warning (`keep_own_choices()`).
+- Settings descriptions are one or two short sentences; the details moved behind "Learn more" (`BEPLUSPB_Admin::more()`).
+- **Texts and order of the settings.** One spelling (sentence case, "Clear" instead of "Purge") and one name per option on every screen. Single-option sections were merged: "More options" (Page cache), "Exclusions" and "Advanced" (JavaScript), "Exclusions" (CSS, Images). Remove unused CSS moved up to the main CSS switches, the release timing of Delay JS shows only in Advanced mode, Heartbeat is collapsed. Page cache "Preload" is now "Rebuild the cache automatically", "Exclude Pages from Cache" is "Exclude pages from cache and minify", and says what still runs there. No option key changed.
+- **Preloading** went from five cards to two. **Images** hides the settings of the other lazy load method (values are kept) and gives Priority images their own card. **Cloudflare** starts with the API Token. **Exclusions** shows the rules for active plugins, the rest is collapsed.
+- System status is shorter: PHP and WordPress side by side, extensions in a grid, folders, server, plugin and active plugins in collapsed sections that say how many rows need a look.
+
+### Added
+- **Settings search** in the header. `admin.js` builds it from the rows on the page (add-on pages included, field contents left out); choosing a result opens its page and collapsed section.
+- **Filter `bepluspb_admin_tab_meta` for add-ons:** menu group, icon, badge and introduction of an added page, or `attach` to show it below a built-in one. Pages of add-ons that do not use it are listed under "Insight".
+- Fix: any switch that saves by itself (All optimizations, Safe testing, Recommended settings) emptied `auto_exclude_off`: `BEPLUSPB_Compat::sanitize_skipped()` did not accept its own stored form. In 1.3.10 and earlier too.
+- Export and import of settings (System status), and "Set this page back to the defaults" on every settings page. Both run in the browser and only fill in the form: no upload endpoint, saving uses `sanitize_options()`. Secrets and single-site values (Object cache, Cloudflare, CDN address, priority images, font preload) are neither exported nor imported.
+- Layout review: exclusion rules are stacked on phones ("Skip" was cut off), even space between buttons, select arrows no longer touch the text, "Serve WebP/AVIF images" says that it needs the CDN, "Remove stylesheets" is under Advanced like "Remove scripts", no "Apply recommended" button when there is nothing to apply. Search also finds "backup", "restore" and "reset".
+- Below 960 px the menu is a list behind a button that names the open page.
+- System status: "Copy report" (plain text, made in the browser, nothing is sent).
+- Filter `bepluspb_show_recommendations`: an add-on that chooses the settings itself hides Recommended settings on the Overview.
+- Safe Testing is saved at once (`wp_ajax_bepluspb_toggle_safe_mode`, nonce, then `manage_options`).
+
+### Fixed
+- System status no longer calls multisite unsupported (fixed in 1.3.9); the browser caching switch says that a network shares one `.htaccess`.
+- A switch used in Recommended Settings was reverted by the next "Save" on the same screen.
+
 ## [1.3.10] - 2026-12-23
 
 ### Fixed

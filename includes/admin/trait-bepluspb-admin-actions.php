@@ -117,8 +117,19 @@ trait BEPLUSPB_Admin_Actions {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to do this.', 'beplus-performance-booster' ) );
 		}
-		update_user_meta( get_current_user_id(), 'bepluspb_hide_pro_tab', 1 );
-		wp_safe_redirect( admin_url( 'options-general.php?page=beplus-performance-booster' ) );
+		$what = isset( $_POST['what'] ) ? sanitize_key( wp_unslash( $_POST['what'] ) ) : 'page';
+		$back = '#bepluspb-tab-dashboard';
+		if ( 'undo' === $what ) {
+			delete_user_meta( get_current_user_id(), 'bepluspb_hide_pro_tab' );
+			$back = '#bepluspb-tab-ai_optimizer';
+		} elseif ( 'tip' === $what ) {
+			update_user_meta( get_current_user_id(), 'bepluspb_hide_pro_tip', 1 );
+			$back = '#bepluspb-tab-images';
+		} else {
+			update_user_meta( get_current_user_id(), 'bepluspb_hide_pro_tab', 1 );
+			$back = '&bepluspb_pro_hidden=1' . $back;
+		}
+		wp_safe_redirect( admin_url( 'options-general.php?page=beplus-performance-booster' . $back ) );
 		exit;
 	}
 
@@ -127,10 +138,7 @@ trait BEPLUSPB_Admin_Actions {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to perform this action.', 'beplus-performance-booster' ) ); }
 		check_admin_referer( 'bepluspb_recommendation_action' );
-		$operation      = isset( $_POST['operation'] ) ? sanitize_key( wp_unslash( $_POST['operation'] ) ) : '';
-		$posted_profile = isset( $_POST['profile'] ) ? sanitize_key( wp_unslash( $_POST['profile'] ) ) : '';
-		$profile        = BEPLUSPB_Recommendations::sanitize_profile( $posted_profile );
-		$level          = BEPLUSPB_Recommendations::sanitize_level( isset( $_POST['level'] ) ? sanitize_key( wp_unslash( $_POST['level'] ) ) : '' );
+		$operation = isset( $_POST['operation'] ) ? sanitize_key( wp_unslash( $_POST['operation'] ) ) : '';
 		if ( ! in_array( $operation, array( 'apply', 'disable', 'restore' ), true ) ) {
 			wp_die( esc_html__( 'Invalid recommendation action.', 'beplus-performance-booster' ) ); }
 		$saved = get_option( BEPLUSPB_OPTIONS_KEY, array() );
@@ -145,9 +153,10 @@ trait BEPLUSPB_Admin_Actions {
 			$snapshot['restored_by'] = get_current_user_id();
 			update_option( BEPLUSPB_Recommendations::SNAPSHOT_OPTION, $snapshot, false );
 		} else {
-			// Builder overrides are detected here again, never taken from the request.
-			$plan = BEPLUSPB_Recommendations::plan_for( $profile, get_bloginfo( 'version' ), BEPLUSPB_Recommendations::detect_builders( BEPLUSPB_Recommendations::local_signals() ), $level );
-			update_option( BEPLUSPB_Recommendations::SNAPSHOT_OPTION, BEPLUSPB_Recommendations::snapshot( $saved, $profile, get_current_user_id(), time(), $level ), false );
+			// The plan is detected here again, never taken from the request.
+			$detected = BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() );
+			$plan     = BEPLUSPB_Recommendations::keep_own_choices( $saved, $detected['plan'] );
+			update_option( BEPLUSPB_Recommendations::SNAPSHOT_OPTION, BEPLUSPB_Recommendations::snapshot( $saved, $detected['profile'], get_current_user_id(), time() ), false );
 			$next = 'apply' === $operation ? BEPLUSPB_Recommendations::apply_plan( $saved, $plan ) : BEPLUSPB_Recommendations::disable_plan( $saved, $plan );
 		}
 		bepluspb_save_options_row( $next );
@@ -160,8 +169,6 @@ trait BEPLUSPB_Admin_Actions {
 			add_query_arg(
 				array(
 					'page'                         => 'beplus-performance-booster',
-					'bepluspb_profile'             => $profile,
-					'bepluspb_level'               => $level,
 					'bepluspb_recommendation_done' => $operation,
 				),
 				admin_url( 'options-general.php' )
@@ -266,6 +273,29 @@ trait BEPLUSPB_Admin_Actions {
 		wp_send_json_success( array( 'cache_enabled' => $enabled ) );
 	}
 
+	/**
+	 * Handle wp_ajax_bepluspb_toggle_safe_mode: the "Safe testing" switch in the header.
+	 *
+	 * Changes only safe_mode_admins_only in the raw saved row, like handle_ajax_toggle_cache().
+	 */
+	public static function handle_ajax_toggle_safe_mode() {
+		check_ajax_referer( 'bepluspb_toggle_safe_mode', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
+		}
+
+		$enabled = isset( $_POST['enabled'] ) && absint( wp_unslash( $_POST['enabled'] ) ) ? 1 : 0;
+		$saved   = get_option( BEPLUSPB_OPTIONS_KEY, array() );
+		$saved   = is_array( $saved ) ? $saved : array();
+
+		$saved['safe_mode_admins_only'] = $enabled;
+		bepluspb_save_options_row( $saved );
+		bepluspb_flush_options_cache();
+
+		wp_send_json_success( array( 'safe_mode_admins_only' => $enabled ) );
+	}
+
 	// =========================================================================
 	// Clear-cache action handler
 	// =========================================================================
@@ -275,7 +305,7 @@ trait BEPLUSPB_Admin_Actions {
 	 */
 	public static function handle_purge_all_cache() {
 		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '' ) ) {
-			wp_die( esc_html__( 'Cache purge requires POST.', 'beplus-performance-booster' ), 405 );
+			wp_die( esc_html__( 'Clearing the cache requires POST.', 'beplus-performance-booster' ), 405 );
 		}
 		check_admin_referer( 'bepluspb_purge_all_cache', 'bepluspb_purge_nonce' );
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -288,7 +318,7 @@ trait BEPLUSPB_Admin_Actions {
 				array(
 					'scope'   => 'all',
 					'overall' => 'failed',
-					'message' => __( 'A cache purge is already in progress. Try again shortly.', 'beplus-performance-booster' ),
+					'message' => __( 'The cache is already being cleared. Try again shortly.', 'beplus-performance-booster' ),
 					'layers'  => array(),
 				)
 			);
@@ -305,7 +335,7 @@ trait BEPLUSPB_Admin_Actions {
 			$raw = BEPLUSPB_Cloudflare::purge_all();
 			$cf  = array(
 				'status'  => ! empty( $raw['success'] ) ? 'success' : 'failed',
-				'message' => ! empty( $raw['success'] ) ? __( 'Cloudflare cache purged.', 'beplus-performance-booster' ) : __( 'Cloudflare purge failed; verify its configuration.', 'beplus-performance-booster' ),
+				'message' => ! empty( $raw['success'] ) ? __( 'Cloudflare cache cleared.', 'beplus-performance-booster' ) : __( 'Cloudflare could not be cleared; check its settings.', 'beplus-performance-booster' ),
 			);
 		}
 		$all     = array( $disk['status'], $page['status'], $cf['status'] );
@@ -319,7 +349,7 @@ trait BEPLUSPB_Admin_Actions {
 				'cloudflare'   => $cf,
 				'object_cache' => array(
 					'status'  => 'skipped',
-					'message' => __( 'Object Cache is excluded from Purge ALL.', 'beplus-performance-booster' ),
+					'message' => __( 'The object cache is not part of "Clear all cache".', 'beplus-performance-booster' ),
 				),
 			),
 		);
@@ -333,10 +363,10 @@ trait BEPLUSPB_Admin_Actions {
 	/** Handle the separately confirmed Object Cache purge. */
 	public static function handle_purge_object_cache() {
 		if ( 'POST' !== ( isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '' ) ) {
-			wp_die( esc_html__( 'Cache purge requires POST.', 'beplus-performance-booster' ), 405 ); }
+			wp_die( esc_html__( 'Clearing the cache requires POST.', 'beplus-performance-booster' ), 405 ); }
 		check_admin_referer( 'bepluspb_purge_object_cache', 'bepluspb_object_purge_nonce' );
 		if ( ! current_user_can( 'manage_options' ) || ! BEPLUSPB_Object_Cache::is_managed_here() || empty( $_POST['bepluspb_confirm_object_purge'] ) ) {
-			wp_die( esc_html__( 'Object-cache purge was not authorized and confirmed.', 'beplus-performance-booster' ) ); }
+			wp_die( esc_html__( 'Clearing the object cache was not authorized and confirmed.', 'beplus-performance-booster' ) ); }
 		$availability = BEPLUSPB_Object_Cache::get_purge_availability();
 		if ( empty( $availability['available'] ) ) {
 			self::store_purge_result(
@@ -365,7 +395,7 @@ trait BEPLUSPB_Admin_Actions {
 						'status'  => $ok ? 'success' : 'failed',
 						'backend' => $availability['backend'],
 						'scope'   => $availability['scope'],
-						'message' => $ok ? __( 'Persistent Object Cache purged.', 'beplus-performance-booster' ) : __( 'Object Cache purge failed.', 'beplus-performance-booster' ),
+						'message' => $ok ? __( 'Object cache cleared.', 'beplus-performance-booster' ) : __( 'The object cache could not be cleared.', 'beplus-performance-booster' ),
 					),
 				),
 			)
@@ -416,7 +446,7 @@ trait BEPLUSPB_Admin_Actions {
 				<?php
 				printf(
 					/* translators: %s: Redis or Memcached. */
-					esc_html__( 'Beplus Performance Booster: Object Cache is enabled, but the PHP %s extension is unavailable. Persistent object caching is not active; install/enable the extension or disable Object Cache.', 'beplus-performance-booster' ),
+					esc_html__( 'Beplus Performance Booster: Object cache is enabled, but the PHP %s extension is unavailable. Persistent object caching is not active; install/enable the extension or disable Object cache.', 'beplus-performance-booster' ),
 					esc_html( $driver )
 				);
 				?>
@@ -443,7 +473,7 @@ trait BEPLUSPB_Admin_Actions {
 		if ( $frontend ) {
 			echo '<style>#bepluspb-purge-toast{position:fixed;top:44px;right:16px;z-index:100000;max-width:360px;padding:10px 14px;background:#fff;color:#1d2327;border-left:4px solid #00a32a;box-shadow:0 2px 8px rgba(0,0,0,.25);font:13px/1.5 sans-serif;animation:bepluspb-toast 9s forwards}#bepluspb-purge-toast.is-warning{border-color:#dba617}#bepluspb-purge-toast.is-error{border-color:#d63638}#bepluspb-purge-toast ul{margin:4px 0 0 16px;padding:0;list-style:disc}@keyframes bepluspb-toast{0%,90%{opacity:1}100%{opacity:0;visibility:hidden}}</style>';
 			$tclass = 'success' === $report['overall'] ? '' : ( 'partial' === $report['overall'] ? ' is-warning' : ' is-error' );
-			echo '<div id="bepluspb-purge-toast" class="' . esc_attr( trim( $tclass ) ) . '" role="status"><strong>' . esc_html( sprintf( /* translators: %s: overall purge status. */ __( 'Cache purge result: %s.', 'beplus-performance-booster' ), $report['overall'] ) ) . '</strong><ul>';
+			echo '<div id="bepluspb-purge-toast" class="' . esc_attr( trim( $tclass ) ) . '" role="status"><strong>' . esc_html( sprintf( /* translators: %s: overall purge status. */ __( 'Clear cache: %s.', 'beplus-performance-booster' ), $report['overall'] ) ) . '</strong><ul>';
 			foreach ( $report['layers'] as $name => $layer ) {
 				$message = isset( $layer['message'] ) ? $layer['message'] : sprintf( /* translators: 1: matched files, 2: deleted files, 3: failed files. */ __( '%1$d matched, %2$d deleted, %3$d failed.', 'beplus-performance-booster' ), $layer['matched'], $layer['deleted'], $layer['failed'] );
 				echo '<li>' . esc_html( ucfirst( str_replace( '_', ' ', $name ) ) . ': ' . $layer['status'] . ' — ' . $message ) . '</li>';
@@ -452,7 +482,7 @@ trait BEPLUSPB_Admin_Actions {
 			return;
 		}
 		$class = 'success' === $report['overall'] ? 'success' : ( 'partial' === $report['overall'] ? 'warning' : 'error' );
-		echo '<div class="notice notice-' . esc_attr( $class ) . ' is-dismissible"><p><strong>' . esc_html( sprintf( /* translators: %s: overall purge status. */ __( 'Cache purge result: %s.', 'beplus-performance-booster' ), $report['overall'] ) ) . '</strong></p><ul>';
+		echo '<div class="notice notice-' . esc_attr( $class ) . ' is-dismissible"><p><strong>' . esc_html( sprintf( /* translators: %s: overall purge status. */ __( 'Clear cache: %s.', 'beplus-performance-booster' ), $report['overall'] ) ) . '</strong></p><ul>';
 		foreach ( $report['layers'] as $name => $layer ) {
 			$message = isset( $layer['message'] ) ? $layer['message'] : sprintf( /* translators: 1: matched files, 2: deleted files, 3: failed files. */ __( '%1$d matched, %2$d deleted, %3$d failed.', 'beplus-performance-booster' ), $layer['matched'], $layer['deleted'], $layer['failed'] );
 			echo '<li>' . esc_html( ucfirst( str_replace( '_', ' ', $name ) ) . ': ' . $layer['status'] . ' — ' . $message ) . '</li>';

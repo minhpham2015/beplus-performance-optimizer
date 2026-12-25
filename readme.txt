@@ -2,8 +2,8 @@
 Contributors: bearsthemes, minhphamit
 Tags: performance, lazy load, cache, minify, optimization
 Requires at least: 5.0
-Tested up to: 7.1.1
-Stable tag: 1.3.10
+Tested up to: 7.2
+Stable tag: 2.0.0
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -22,10 +22,10 @@ accidentally break the admin panel or your own editing experience.
 **Feature summary:**
 
 * JavaScript delay (Simple / Advanced mode) and defer with per-script exclude list
-* JS Release Delay: image-load fallback timer for releasing delayed scripts
+* Choose when delayed scripts are released: on the first interaction, or some time after the page has loaded
 * CSS file and inline minification with cache
-* Remove Unused CSS: per-URL cached stripping of unused CSS rules
-* Non-render-blocking stylesheet loading
+* Remove unused CSS: per-URL cached stripping of unused CSS rules
+* Non-blocking CSS: stylesheets that do not hold up the page
 * WordPress Core-managed image loading policy with targeted exclusions
 * Remove emoji, wp-embed, Gutenberg CSS, WooCommerce assets on non-shop pages
 * HTML minification and comment stripping
@@ -33,16 +33,16 @@ accidentally break the admin panel or your own editing experience.
 * Per-page option to disable the cache for specific posts/pages
 * Custom CDN (pull-zone) URL rewriting for static assets
 * Automatic WebP/AVIF image serving when a matching file already exists
-* Cloudflare integration: one-click cache purge, zone auto-detection via API
+* Cloudflare integration: one-click cache clearing, zone auto-detection via API
   Token, and Development Mode toggle from wp-admin
 * Critical CSS per page type, generated in your own browser, so stylesheets can load after the first paint without a flash of unstyled content
 * Priority Images (LCP): preload and top priority for the hero image, plus an "Analyze LCP" tool in the admin bar that finds it for you
 * Google Fonts: font-display and preconnect, or download the fonts once and serve them from your own site
 * Heartbeat control: slow the WordPress Heartbeat down or switch it off in the dashboard and on the front end
 * Resource hints: preconnect and dns-prefetch for the third-party servers your first screen uses
-* Safe Testing: try the optimizations as administrator while visitors see the untouched site, and compare any page with `?bepluspb_off=1`
+* Safe testing: try the optimizations as administrator while visitors see the untouched site, and compare any page with `?bepluspb_off=1`
 * Automatic exclusions for WooCommerce, Elementor, Divi, XStore, Slider Revolution, Gravity Forms and payment/CAPTCHA scripts
-* Cloudflare: purge only the pages you edit instead of the whole zone
+* Cloudflare: clear only the pages you edit instead of the whole zone
 
 Full settings reference (every option, default, and what it does): https://beplusthemes.com/products/beplus-performance-booster/
 
@@ -60,8 +60,8 @@ Credits: the Advanced "Delay JS" runtime (`assets/js/delay-advanced.js`) is deri
 No. Every optimisation hook is guarded by `is_admin()` and an additional check that
 skips users with the `manage_options` capability on the front-end.
 
-= I see a flash of unstyled content (FOUC) after enabling Non-Render-Blocking CSS. =
-Your theme's own stylesheets (including those in sub-folders such as `assets/css/`) are kept render-blocking automatically, but plugin and page-builder stylesheets are deferred. To remove the flash without giving up the speed, turn on **Critical CSS** (Cache Files tab → Critical CSS): it prints the CSS the first screen needs and defers the rest. Otherwise add a URL keyword for the stylesheet that causes the flash to the **Exclude CSS Files** textarea; that file will be loaded normally while the rest are deferred.
+= I see a flash of unstyled content (FOUC) after enabling Non-blocking CSS. =
+Your theme's own stylesheets (including those in sub-folders such as `assets/css/`) are kept render-blocking automatically, but plugin and page-builder stylesheets are deferred. To remove the flash without giving up the speed, turn on **Critical CSS** (CSS page → Critical CSS): it prints the CSS the first screen needs and defers the rest. Otherwise add a URL keyword for the stylesheet that causes the flash to the **Exclude CSS Files** textarea; that file will be loaded normally while the rest are deferred.
 
 = Does self-hosting Google Fonts make my server contact Google? =
 Yes, but only when you choose "Self-host", and only your server (never your visitors' browsers): a few requests to fonts.googleapis.com and fonts.gstatic.com download the fonts your pages already use, once. See "External services" below.
@@ -105,20 +105,39 @@ Your server downloads the Google Fonts stylesheets your own pages already use fr
 **Cloudflare (only when you enter an API token under "Cloudflare")**
 When you press Test Connection, purge the cache or toggle Development Mode (or clear the plugin's cache with Cloudflare purging enabled), your server calls the Cloudflare API (api.cloudflare.com) with your API token to look up your zone and perform that action. Nothing about your visitors is sent. Cloudflare terms and privacy policy: https://www.cloudflare.com/website-terms/ and https://www.cloudflare.com/privacypolicy/
 
-The optional Page Cache Preload only requests your own site's pages.
+The optional "Rebuild the cache automatically" (Page cache) only requests your own site's pages.
 
 == Screenshots ==
 
-1. **Dashboard tab** — Cache stats, master cache toggle, and the one-click recommended-settings panel.
-2. **Cache Files tab (Page Cache)** — Full-page caching controls: lifespan, bypass cookies, mobile handling, and per-visitor exclusions.
-3. **Status tab** — Live system status report covering PHP, WordPress, server environment, and actionable recommendations.
-4. **Cloudflare tab** — API token setup, one-click cache purge, and Development Mode toggle without leaving wp-admin.
-5. **Cleanup tab** — Remove unused assets (emoji scripts, oEmbed, Gutenberg CSS) and HTML output optimization.
-6. **Advanced tab** — Font preload hints and a custom CDN (pull-zone) URL rewriter for static assets.
-7. **Predictive Navigation tab** — Core speculation-rules integration with Safe/Balanced/Fast modes and path exclusions.
-8. **Object Cache tab** — Redis/Memcached connection settings, persistent connections, and global cache groups.
+1. **Overview** — Which optimizations are on, what is stored, what needs attention, and the recommended settings for your site.
+2. **Page cache** — Full-page caching: lifespan, preload, bypass cookies, phones, and browser caching.
+3. **System status** — PHP, WordPress and server report with recommendations.
+4. **Cloudflare** — API token setup, cache purge, and Development Mode without leaving wp-admin.
+5. **Clean-up** — Remove unused assets (emoji scripts, oEmbed, Gutenberg CSS), minify HTML, and slow down the Heartbeat.
+6. **Fonts** — Font preload and faster or self-hosted Google Fonts.
+7. **Preloading** — Predictive Navigation with Safe/Balanced/Fast modes, and resource hints.
+8. **Object cache** — Redis/Memcached connection, test, and drop-in status.
 
 == Changelog ==
+
+= 2.0.0 =
+* New: a redesigned settings page. A menu with one page per topic replaces the tabs, rarely used settings are collapsed, and descriptions are short, with "Learn more" for the details. Your settings are kept, and links to the old tabs still work.
+* New: the Overview shows which optimizations are on, what is stored and what needs attention.
+* New: a bar shows how many changes are not saved yet, with a Discard button.
+* New: a search box in the header finds any setting by name or description and opens it.
+* New: Safe Testing and "Clear all cache" are at the top of every settings page.
+* Changed: Recommended Settings picks one plan for your site by itself; there is no site type or level to choose. If Delay JS is already on, applying the plan leaves it on.
+* Changed: settings are easier to find: exclusions of a page are together in one section, Remove unused CSS sits with the main CSS switches, and names are shorter and say the same thing everywhere ("Clear" instead of "Purge").
+* Fix: switching "All optimizations" or Safe testing on or off no longer clears the "Skip" choices of Automatic exclusions.
+* New: export the settings to a file and import them on another site. Passwords, tokens and everything that belongs to one site stay out of the file.
+* New: every settings page can be set back to its defaults. You see the change before you save it.
+* New: on phones the menu is a list behind one button instead of a row to swipe.
+* New: "Copy report" on System status copies it as text for a support request.
+* Changed: Preloading is one short section, Images shows only the settings of the chosen lazy load method, Cloudflare starts with the API Token, and Exclusions lists the rules for the plugins you use first.
+* Changed: System Status is shorter, with technical details in collapsed sections.
+* Fix: a switch used in Recommended Settings was put back by the next save on the same screen.
+* Fix: System Status said the plugin is not made for multisite; it is since 1.3.9.
+* New (developers): add-ons can place their page in the menu with the bepluspb_admin_tab_meta filter.
 
 = 1.3.10 =
 * Fix: Minify HTML, Remove Unused CSS and part of the CDN rewriting had no effect on classic themes with WordPress 6.9 or newer, and when several of them were on only one worked.
@@ -138,6 +157,7 @@ The optional Page Cache Preload only requests your own site's pages.
 * Fix: Heartbeat Control: "Reduce" now works in the post editor and the post list.
 * Fix: Non-Render-Blocking CSS no longer defers Elementor's slider and animation styles (Automatic Exclusions).
 * Fix: Object Cache: replacing another plugin's drop-in and the purge button work again.
+* Fix: System Status said the plugin is not made for multisite; it is since 1.3.9.
 * New (developers): add-ons can add settings tabs with the bepluspb_admin_tabs filter and the bepluspb_admin_tab_panel action.
 
 = 1.3.8 =
@@ -421,6 +441,9 @@ The optional Page Cache Preload only requests your own site's pages.
 * Uninstall script cleans up all options, rules, cache files, and post meta.
 
 == Upgrade Notice ==
+
+= 2.0.0 =
+A new, simpler settings page. Your settings are kept and your site works as before; only the screens changed. Recommended Settings now picks the plan for your site by itself.
 
 = 1.3.10 =
 Minify HTML, Remove Unused CSS and the CDN work again on classic themes with WordPress 6.9+: if you had them on, check your pages after updating. Also fixes a lost first click with Delay JS (Advanced) and the settings page on phones. If you use Delay JS (Advanced) with a page cache or CDN, press "Purge ALL Cache" once after updating.

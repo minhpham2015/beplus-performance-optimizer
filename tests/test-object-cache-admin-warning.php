@@ -97,7 +97,7 @@ $GLOBALS['bepluspb_test_options'] = array(
 ob_start();
 BEPLUSPB_Admin::maybe_show_object_cache_warning();
 $warning_output = ob_get_clean();
-assert_true( false !== strpos( $warning_output, 'Object Cache' ), 'warning should identify Object Cache' );
+assert_true( false !== strpos( $warning_output, 'Object cache' ), 'warning should identify Object Cache' );
 assert_true( false !== strpos( $warning_output, 'Memcached' ), 'warning should identify the configured driver' );
 assert_true( false === strpos( $warning_output, 'secret.internal.example' ), 'warning must not expose the configured host' );
 assert_true( false === strpos( $warning_output, 'super-secret-password' ), 'warning must not expose credentials' );
