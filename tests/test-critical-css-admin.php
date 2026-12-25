@@ -20,6 +20,7 @@ function add_action() {} function add_filter() {}
 function is_admin() { return $GLOBALS['ctx']['admin']; } function is_admin_bar_showing() { return $GLOBALS['ctx']['bar']; }
 function current_user_can( $c ) { $GLOBALS['log'][] = 'cap'; return $GLOBALS['ctx']['can']; }
 function admin_url( $p = '' ) { return 'https://ex.com/wp-admin/' . $p; } function wp_create_nonce( $a ) { return 'nonce-for-' . $a; }
+function apply_filters( $tag, $value ) { return isset( $GLOBALS['filters'][ $tag ] ) ? $GLOBALS['filters'][ $tag ]( $value ) : $value; }
 function wp_enqueue_script( ...$a ) { $GLOBALS['enqueued'] = $a; } function wp_localize_script( $h, $n, $d ) { $GLOBALS['localized'] = array( $h, $n, $d ); }
 function wp_unslash( $v ) { return $v; } function sanitize_text_field( $v ) { return trim( (string) $v ); }
 function sanitize_key( $k ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $k ) ); }
@@ -52,6 +53,10 @@ BEPLUSPB_Critical_CSS::save( 'front', 'a{b:c}' ); BEPLUSPB_Admin::enqueue_ccss_g
 t_ok( 6 === $GLOBALS['localized'][2]['storedBytes'], 'existing entry size reported' );
 $GLOBALS['opts']['critical_css_enabled'] = 0; $GLOBALS['opts']['css_non_blocking'] = 0; $GLOBALS['opts']['css_inline_all'] = 1; BEPLUSPB_Admin::enqueue_ccss_generator();
 t_ok( false === $GLOBALS['localized'][2]['enabled'] && true === $GLOBALS['localized'][2]['inlineAll'], 'switch states reported so the panel can warn' );
+$GLOBALS['filters']['bepluspb_ccss_generator_config'] = function ( $config ) { $config['extra'] = array( 'action' => 'x' ); return $config; };
+reset_ctx(); BEPLUSPB_Admin::enqueue_ccss_generator();
+t_ok( 'x' === $GLOBALS['localized'][2]['extra']['action'] && 'nonce-for-bepluspb_ccss_save' === $GLOBALS['localized'][2]['nonce'], 'an add-on can offer a second place to save to' );
+$GLOBALS['filters'] = array();
 $GLOBALS['opts'] = array( 'critical_css_enabled' => 1, 'css_non_blocking' => 1, 'css_inline_all' => 0 );
 foreach ( array( array( 'admin' => true ), array( 'bar' => false ), array( 'can' => false ) ) as $over ) {
 	reset_ctx( $over ); BEPLUSPB_Admin::enqueue_ccss_generator();

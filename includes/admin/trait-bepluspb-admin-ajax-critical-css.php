@@ -37,22 +37,29 @@ trait BEPLUSPB_Admin_Ajax_Critical_Css {
 		$entries = BEPLUSPB_Critical_CSS::all();
 
 		wp_enqueue_script( 'bepluspb-ccss-generator', BEPLUSPB_PLUGIN_URL . 'assets/js/critical-css-generator.js', array(), BEPLUSPB_VERSION, true );
-		wp_localize_script(
-			'bepluspb-ccss-generator',
-			'bepluspbCcss',
-			array(
-				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
-				'nonce'       => wp_create_nonce( 'bepluspb_ccss_save' ),
-				'key'         => $key,
-				'label'       => BEPLUSPB_Critical_CSS::key_label( $key ),
-				'storedBytes' => isset( $entries[ $key ] ) ? (int) $entries[ $key ]['bytes'] : 0,
-				'enabled'     => ! empty( $opts['critical_css_enabled'] ),
-				'inlineAll'   => ! empty( $opts['css_inline_all'] ),
-				'maxBytes'    => BEPLUSPB_Critical_CSS::MAX_BYTES,
-				'settingsUrl' => admin_url( 'options-general.php?page=beplus-performance-booster' ),
-				'i18n'        => self::ccss_generator_strings(),
-			)
+		$config = array(
+			'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
+			'nonce'       => wp_create_nonce( 'bepluspb_ccss_save' ),
+			'key'         => $key,
+			'label'       => BEPLUSPB_Critical_CSS::key_label( $key ),
+			'storedBytes' => isset( $entries[ $key ] ) ? (int) $entries[ $key ]['bytes'] : 0,
+			'enabled'     => ! empty( $opts['critical_css_enabled'] ),
+			'inlineAll'   => ! empty( $opts['css_inline_all'] ),
+			'maxBytes'    => BEPLUSPB_Critical_CSS::MAX_BYTES,
+			'settingsUrl' => admin_url( 'options-general.php?page=beplus-performance-booster' ),
+			'i18n'        => self::ccss_generator_strings(),
 		);
+		/**
+		 * Filters the generator's settings. An add-on can offer a second place to save to:
+		 * 'extra' => array( 'button' => label, 'action' => its own admin-ajax action, 'nonce' => nonce, 'key' => entry ).
+		 * The add-on's handler must check the nonce and the capability, and clean the CSS with
+		 * BEPLUSPB_Critical_CSS::sanitize_css().
+		 *
+		 * @param array  $config Settings of assets/js/critical-css-generator.js.
+		 * @param string $key    Page type key of this page.
+		 */
+		$config = apply_filters( 'bepluspb_ccss_generator_config', $config, $key );
+		wp_localize_script( 'bepluspb-ccss-generator', 'bepluspbCcss', $config );
 	}
 
 	/**

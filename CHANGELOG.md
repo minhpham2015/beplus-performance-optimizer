@@ -25,6 +25,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Layout review: exclusion rules are stacked on phones ("Skip" was cut off), even space between buttons, select arrows no longer touch the text, "Serve WebP/AVIF images" says that it needs the CDN, "Remove stylesheets" is under Advanced like "Remove scripts", no "Apply recommended" button when there is nothing to apply. Search also finds "backup", "restore" and "reset".
 - Below 960 px the menu is a list behind a button that names the open page.
 - System status: "Copy report" (plain text, made in the browser, nothing is sent).
+- Critical CSS Generator: no longer says it replaces a saved entry when there is none.
+- Filter `bepluspb_ccss_generator_config`: an add-on can offer a second place to save generated critical CSS to (for example this page only).
 - Filter `bepluspb_show_recommendations`: an add-on that chooses the settings itself hides Recommended settings on the Overview.
 - Safe Testing is saved at once (`wp_ajax_bepluspb_toggle_safe_mode`, nonce, then `manage_options`).
 
