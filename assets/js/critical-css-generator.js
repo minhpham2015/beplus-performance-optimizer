@@ -730,7 +730,7 @@
 		if (state.note) { box.appendChild(el('p', { class: 'ok', text: state.note })); }
 		box.appendChild(el('section', null, [
 			el('h3', { text: t('total') + ': ' + kb(bytes) }),
-			el('p', { class: 'note', text: t('target') + ': ' + cfg.label + (cfg.storedBytes ? ' — ' + t('stored') : '') })
+			el('p', { class: 'note', text: t('target') + ': ' + cfg.label + (Number(cfg.storedBytes) ? ' — ' + t('stored') : '') })
 		]));
 		if (!cfg.enabled) { box.appendChild(el('p', { class: 'warn', text: t('needEnable') })); }
 		if (cfg.inlineAll) { box.appendChild(el('p', { class: 'warn', text: t('inlineAll') })); }
@@ -749,8 +749,15 @@
 		var saveBtn = el('button', { type: 'button', text: t('save') });
 		if (tooBig || !css) { saveBtn.disabled = true; }
 		saveBtn.addEventListener('click', function () { save(css, status, saveBtn); });
+		var buttons = [saveBtn];
+		if (cfg.extra && cfg.extra.action) { // Another place to save to, offered by an add-on.
+			var extraBtn = el('button', { type: 'button', class: 'secondary', text: cfg.extra.button });
+			extraBtn.disabled = saveBtn.disabled;
+			extraBtn.addEventListener('click', function () { save(css, status, extraBtn, cfg.extra); });
+			buttons.push(extraBtn);
+		}
 
-		box.appendChild(el('div', { class: 'row' }, [saveBtn, toggle]));
+		box.appendChild(el('div', { class: 'row' }, buttons.concat(toggle)));
 		box.appendChild(status);
 		box.appendChild(preview);
 		var partial = diagnosticsBox();
@@ -768,14 +775,15 @@
 		return el('div', { class: 'row' }, [again, here, settings]);
 	}
 
-	function save(css, status, button) {
+	function save(css, status, button, target) {
+		target = target || { action: 'bepluspb_ccss_save', nonce: cfg.nonce, key: cfg.key };
 		button.disabled = true;
 		status.className = 'note';
 		status.textContent = t('saving');
 		var body = new FormData();
-		body.append('action', 'bepluspb_ccss_save');
-		body.append('nonce', cfg.nonce);
-		body.append('key', cfg.key);
+		body.append('action', target.action);
+		body.append('nonce', target.nonce);
+		body.append('key', target.key);
 		body.append('source', 'generated');
 		body.append('css', css);
 		fetch(cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body })
