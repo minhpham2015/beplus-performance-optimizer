@@ -16,6 +16,7 @@ $GLOBALS['db'] = array(); $GLOBALS['asked'] = array(); $GLOBALS['net'] = null;
 function __( $t, $d = '' ) { return $t; }
 function apply_filters( $n, $v ) { return $v; }
 function home_url( $p = '' ) { return 'https://shop.test' . $p; }
+function includes_url( $p = '' ) { return ( $GLOBALS['inc'] ?? 'https://shop.test/wp-includes/' ) . $p; }
 function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 function wp_json_encode( $v ) { return json_encode( $v ); }
 function is_wp_error( $v ) { return $v instanceof WP_Error; }
@@ -89,6 +90,15 @@ t_ok( $l['hit'] && $l['compressed'] && 99999 === $l['max_age'] && array( 'b.js' 
 t_ok( ! array_filter( $GLOBALS['asked'], static function ( $a ) { return 0 !== strpos( $a[0], 'https://shop.test/' ) || 0 !== $a[1]['redirection'] || array() !== $a[1]['cookies']; } ), 'check: this site only, no redirect, no cookie' );
 t_ok( false === $GLOBALS['autoload'] && $l === BEPLUSPB_Health::last( $all ) && null === BEPLUSPB_Health::last( array( 'lazy_load' => 0 ) + $all ), 'stored without autoload, valid for these settings only' );
 t_ok( ! BEPLUSPB_Health::is_due( $all, $l ) && BEPLUSPB_Health::is_due( $all, null ) && BEPLUSPB_Health::is_due( $all, array( 'time' => time() - 90000 ) + $l ) && ! BEPLUSPB_Health::is_due( array( 'cache_enabled' => 0 ) + $all, null ), 'checks again after a change or a day, never when off' );
+
+// A page without a file of the plugin (every file was small already): the browser cache is still measured.
+$GLOBALS['net'] = static function ( $u ) { return 'https://shop.test/' === $u ? array( 'code' => 200, 'body' => '<p>', 'h' => array() ) : array( 'code' => 200, 'h' => array( 'cache-control' => 'max-age=2592000' ) ); };
+$GLOBALS['asked'] = array();
+$l = BEPLUSPB_Health::check( $all );
+t_ok( 2592000 === $l['max_age'] && 3 === count( $GLOBALS['asked'] ) && 'ok' === item( $E( $all, array( 'nginx' => true ), $l ), 'browser_cache' )['state'], 'no own file in the page: a WordPress file is asked, nginx set up by hand counts' );
+$GLOBALS['inc'] = 'https://cdn.test/wp-includes/'; $GLOBALS['asked'] = array();
+t_ok( null === BEPLUSPB_Health::check( $all )['max_age'] && 2 === count( $GLOBALS['asked'] ), 'WordPress files on another host are not asked for' );
+
 $GLOBALS['asked'] = array(); $GLOBALS['net'] = static function () { return new WP_Error(); };
 $l = BEPLUSPB_Health::check( $all );
 t_ok( 0 === $l['code'] && 1 === count( $GLOBALS['asked'] ), 'no answer: stops after the first try' );
