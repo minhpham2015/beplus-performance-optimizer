@@ -3,7 +3,7 @@
  * Optimization score of the Overview: what fits this site, what is switched on, and whether it works.
  *
  * Judging, evaluate(), is pure (no WordPress calls besides translation). A check, measure(), opens the home page of this site twice,
- * as a visitor, and up to MAX_FILES of the plugin's own files found in it. It never opens another address.
+ * as a visitor, and up to MAX_FILES of the plugin's own files found in it (or one file of WordPress when there is none). It never opens another address.
  *
  * @package Beplus_Performance_Booster
  */
@@ -239,6 +239,14 @@ class BEPLUSPB_Health {
 			} elseif ( 200 === $code ) {
 				$age            = self::max_age( self::header( $answer, 'cache-control' ), self::header( $answer, 'expires' ), time() );
 				$out['max_age'] = null === $out['max_age'] ? $age : min( $age, $out['max_age'] );
+			}
+		}
+		// Every file was small already, so the page has none of the plugin's: ask for one that WordPress always has.
+		$core = includes_url( 'css/dashicons.min.css' );
+		if ( null === $out['max_age'] && BEPLUSPB_Page_Cache_Preload::is_own_url( $core ) ) {
+			$answer = self::get( $core, 4 );
+			if ( ! is_wp_error( $answer ) && 200 === (int) wp_remote_retrieve_response_code( $answer ) ) {
+				$out['max_age'] = self::max_age( self::header( $answer, 'cache-control' ), self::header( $answer, 'expires' ), time() );
 			}
 		}
 		return $out;
