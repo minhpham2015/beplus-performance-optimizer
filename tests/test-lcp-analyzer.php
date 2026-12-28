@@ -31,6 +31,7 @@ function is_front_page() { return $GLOBALS['ctx']['front']; }
 function apply_filters( $t, $v ) { return $v; }
 function admin_url( $p = '' ) { return 'https://ex.com/wp-admin/' . $p; }
 function wp_create_nonce( $a ) { return 'nonce-for-' . $a; }
+function bepluspb_asset_version( $f ) { return '1'; }
 function wp_enqueue_script( ...$a ) { $GLOBALS['enqueued'] = $a; }
 function wp_localize_script( $h, $n, $d ) { $GLOBALS['localized'] = array( $h, $n, $d ); }
 function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
@@ -57,6 +58,7 @@ function call_handler() { try { BEPLUSPB_Admin::handle_ajax_lcp_apply(); } catch
 // ---- when the script is loaded --------------------------------------------------------------
 reset_ctx(); BEPLUSPB_Admin::enqueue_lcp_analyzer();
 t_ok( 'bepluspb-lcp-analyzer' === $GLOBALS['enqueued'][0] && 'https://ex.com/wp-content/plugins/beplus/assets/js/lcp-analyzer.js' === $GLOBALS['enqueued'][1] && true === $GLOBALS['enqueued'][4], 'administrator on a front-end page: script enqueued in the footer' );
+t_ok( array( 'bepluspb-panel' ) === $GLOBALS['enqueued'][2], 'it needs the shared panel' );
 $c = $GLOBALS['localized'][2];
 t_ok( 'bepluspbLcp' === $GLOBALS['localized'][1] && 'nonce-for-bepluspb_lcp_apply' === $c['nonce'] && true === $c['isHome'] && '/about-us/' === $c['path'] && BEPLUSPB_Priority_Images::MAX_ENTRIES === $c['maxEntries'] && false === $c['optimized'], 'config: nonce for the apply action, home flag, normalised path, limit, optimisation flag' );
 t_ok( ! empty( $c['i18n']['popupBlocked'] ) && ! empty( $c['i18n']['apply'] ) && ! empty( $c['i18n']['kindBg'] ), 'texts are provided for the panel' );
@@ -102,9 +104,11 @@ t_ok( "/a.jpg | /a/\n/new.jpg | home" === $GLOBALS['saved'][1]['priority_images'
 $GLOBALS['opts']['priority_images'] = '';
 
 // ---- the script -----------------------------------------------------------------------------
-$js = file_get_contents( dirname( __DIR__ ) . '/assets/js/lcp-analyzer.js' );
+$js    = file_get_contents( dirname( __DIR__ ) . '/assets/js/lcp-analyzer.js' );
+$panel = file_get_contents( dirname( __DIR__ ) . '/assets/js/panel.js' );
+t_ok( false === strpos( $panel, 'fetch(' ) && false !== strpos( $panel, "mode: 'closed'" ), 'the shared panel makes no request and is a closed shadow root' );
 foreach ( array( 'innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval(', 'new Function', 'localStorage', 'sendBeacon', 'XMLHttpRequest' ) as $bad ) {
-	t_ok( false === strpos( $js, $bad ), "script never uses $bad" );
+	t_ok( false === strpos( $js . $panel, $bad ), "script never uses $bad" );
 }
 t_ok( 1 === preg_match( '/event\.origin !== window\.location\.origin/', $js ) && 1 === preg_match( '/event\.source !== probe\.win/', $js ), 'messages are accepted only from the same origin and from the pop-up it opened' );
 t_ok( 1 === preg_match( '/postMessage\([^)]*window\.location\.origin\)/', $js ), 'the pop-up posts to its own origin only, never "*"' );

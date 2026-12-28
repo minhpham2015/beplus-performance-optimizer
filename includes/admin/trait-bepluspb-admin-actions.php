@@ -470,24 +470,75 @@ trait BEPLUSPB_Admin_Actions {
 		if ( ! is_array( $report ) ) {
 			return; }
 		delete_transient( $key );
+		$summary = self::purge_summary( $report );
+		$rows    = '';
+		foreach ( $summary['rows'] as $row ) {
+			$rows .= '<li><span>' . esc_html( $row[0] ) . ( $frontend ? '' : ':' ) . '</span> <span>' . esc_html( $row[1] ) . '</span></li>';
+		}
+		$rows = '' === $rows ? '' : '<ul class="bepluspb-purge-rows">' . $rows . '</ul>';
 		if ( $frontend ) {
-			echo '<style>#bepluspb-purge-toast{position:fixed;top:44px;right:16px;z-index:100000;max-width:360px;padding:10px 14px;background:#fff;color:#1d2327;border-left:4px solid #00a32a;box-shadow:0 2px 8px rgba(0,0,0,.25);font:13px/1.5 sans-serif;animation:bepluspb-toast 9s forwards}#bepluspb-purge-toast.is-warning{border-color:#dba617}#bepluspb-purge-toast.is-error{border-color:#d63638}#bepluspb-purge-toast ul{margin:4px 0 0 16px;padding:0;list-style:disc}@keyframes bepluspb-toast{0%,90%{opacity:1}100%{opacity:0;visibility:hidden}}</style>';
-			$tclass = 'success' === $report['overall'] ? '' : ( 'partial' === $report['overall'] ? ' is-warning' : ' is-error' );
-			echo '<div id="bepluspb-purge-toast" class="' . esc_attr( trim( $tclass ) ) . '" role="status"><strong>' . esc_html( sprintf( /* translators: %s: overall purge status. */ __( 'Clear cache: %s.', 'beplus-performance-booster' ), $report['overall'] ) ) . '</strong><ul>';
-			foreach ( $report['layers'] as $name => $layer ) {
-				$message = isset( $layer['message'] ) ? $layer['message'] : sprintf( /* translators: 1: matched files, 2: deleted files, 3: failed files. */ __( '%1$d matched, %2$d deleted, %3$d failed.', 'beplus-performance-booster' ), $layer['matched'], $layer['deleted'], $layer['failed'] );
-				echo '<li>' . esc_html( ucfirst( str_replace( '_', ' ', $name ) ) . ': ' . $layer['status'] . ' — ' . $message ) . '</li>';
-			}
-			echo '</ul></div>';
+			// The close button and hiding a success by itself need adminbar.js; the styles are in admin.css.
+			echo '<div id="bepluspb-purge-toast" class="is-' . esc_attr( $summary['type'] ) . '" role="' . ( 'success' === $summary['type'] ? 'status' : 'alert' ) . '"><p>';
+			self::render_icon( 'success' === $summary['type'] ? 'check' : 'alert' );
+			echo '<strong>' . esc_html( $summary['title'] ) . '</strong></p>' . $rows // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+				. '<button type="button" hidden aria-label="' . esc_attr__( 'Close', 'beplus-performance-booster' ) . '"><span aria-hidden="true">&times;</span></button></div>';
 			return;
 		}
-		$class = 'success' === $report['overall'] ? 'success' : ( 'partial' === $report['overall'] ? 'warning' : 'error' );
-		echo '<div class="notice notice-' . esc_attr( $class ) . ' is-dismissible"><p><strong>' . esc_html( sprintf( /* translators: %s: overall purge status. */ __( 'Clear cache: %s.', 'beplus-performance-booster' ), $report['overall'] ) ) . '</strong></p><ul>';
+		echo '<div class="notice notice-' . esc_attr( $summary['type'] ) . ' is-dismissible"><p><strong>' . esc_html( $summary['title'] ) . '</strong></p>' . $rows . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+	}
+
+	/**
+	 * A purge report in words: only what was cleared or went wrong, not the parts that are switched off.
+	 *
+	 * @param array $report Report stored by store_purge_result().
+	 * @return array{type: string, title: string, rows: array<int, array{0: string, 1: string}>} Notice type, heading and label/result pairs.
+	 */
+	private static function purge_summary( $report ) {
+		$object = isset( $report['scope'] ) && 'object' === $report['scope'];
+		$labels = array(
+			'disk_assets'  => __( 'CSS and JavaScript files', 'beplus-performance-booster' ),
+			'page_cache'   => __( 'Page cache', 'beplus-performance-booster' ),
+			'cloudflare'   => 'Cloudflare',
+			'object_cache' => __( 'Object cache', 'beplus-performance-booster' ),
+		);
+		$rows   = array();
 		foreach ( $report['layers'] as $name => $layer ) {
-			$message = isset( $layer['message'] ) ? $layer['message'] : sprintf( /* translators: 1: matched files, 2: deleted files, 3: failed files. */ __( '%1$d matched, %2$d deleted, %3$d failed.', 'beplus-performance-booster' ), $layer['matched'], $layer['deleted'], $layer['failed'] );
-			echo '<li>' . esc_html( ucfirst( str_replace( '_', ' ', $name ) ) . ': ' . $layer['status'] . ' — ' . $message ) . '</li>';
+			if ( isset( $layer['message'] ) ) {
+				if ( 'skipped' === $layer['status'] || ( $object && 'success' === $layer['status'] ) ) {
+					continue; // Not in use, or the heading says it already.
+				}
+				$text = $layer['message'];
+			} else {
+				$deleted = isset( $layer['deleted'] ) ? (int) $layer['deleted'] : 0;
+				$failed  = isset( $layer['failed'] ) ? (int) $layer['failed'] : 0;
+				/* translators: %s: number of files. */
+				$text = $deleted ? sprintf( _n( '%s file removed', '%s files removed', $deleted, 'beplus-performance-booster' ), number_format_i18n( $deleted ) ) : __( 'Already empty', 'beplus-performance-booster' );
+				if ( $failed ) {
+					/* translators: %s: number of files. */
+					$left = sprintf( _n( '%s file could not be removed', '%s files could not be removed', $failed, 'beplus-performance-booster' ), number_format_i18n( $failed ) );
+					$text = $deleted ? $text . ', ' . $left : $left;
+				} elseif ( ! $deleted && in_array( $layer['status'], array( 'failed', 'partial' ), true ) ) {
+					$text = __( 'Could not be cleared', 'beplus-performance-booster' );
+				}
+			}
+			$rows[] = array( isset( $labels[ $name ] ) ? $labels[ $name ] : ucfirst( str_replace( '_', ' ', $name ) ), $text );
 		}
-		echo '</ul></div>';
+
+		if ( 'success' === $report['overall'] ) {
+			$type  = 'success';
+			$title = $object ? __( 'Object cache cleared', 'beplus-performance-booster' ) : __( 'Cache cleared', 'beplus-performance-booster' );
+		} elseif ( 'partial' === $report['overall'] ) {
+			$type  = 'warning';
+			$title = __( 'The cache was only partly cleared', 'beplus-performance-booster' );
+		} else {
+			$type  = 'error';
+			$title = isset( $report['message'] ) ? $report['message'] : ( $object ? __( 'The object cache could not be cleared', 'beplus-performance-booster' ) : __( 'The cache could not be cleared', 'beplus-performance-booster' ) );
+		}
+		return array(
+			'type'  => $type,
+			'title' => $title,
+			'rows'  => $rows,
+		);
 	}
 
 	/** Front-end variant: the same one-time report as a short-lived toast (admin bar showing only). */

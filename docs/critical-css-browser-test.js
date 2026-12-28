@@ -17,7 +17,7 @@
  */
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
-const JS = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'critical-css-generator.js'), 'utf8');
+const JS = fs.readFileSync(require('path').join(__dirname, '..', 'assets', 'js', 'panel.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'critical-css-generator.js'), 'utf8');
 
 const SITE_CSS = `
 @charset "utf-8";

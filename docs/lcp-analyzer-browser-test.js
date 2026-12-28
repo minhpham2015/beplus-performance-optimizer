@@ -17,7 +17,7 @@
 // Harness: real Chromium against a fake WP page that loads the real assets/js/lcp-analyzer.js.
 const http = require('http'), zlib = require('zlib'), fs = require('fs');
 const { chromium } = require('playwright');
-const JS = fs.readFileSync(require('path').join(__dirname, '..', 'assets', 'js', 'lcp-analyzer.js'), 'utf8');
+const JS = fs.readFileSync(require('path').join(__dirname, '..', 'assets', 'js', 'panel.js'), 'utf8') + fs.readFileSync(require('path').join(__dirname, '..', 'assets', 'js', 'lcp-analyzer.js'), 'utf8');
 
 function png(w, h, rgb) {
   const crcT = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }

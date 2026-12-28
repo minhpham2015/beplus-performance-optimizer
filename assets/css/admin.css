@@ -1,211 +1,147 @@
-/* Green filled dot before the parent label */
-#wpadminbar #wp-admin-bar-bepluspb-cache .bepluspb-ab-dot {
+/*
+ * Admin bar menu. Core resets everything in the bar with "#wpadminbar *" (size, padding, font), so every rule here
+ * needs #wpadminbar in front. Its own colours, because the menu's background depends on the user's colour scheme.
+ */
+#wpadminbar .bepluspb-ab-dot {
 	display: inline-block;
 	width: 8px;
 	height: 8px;
-	background: #00a32a;
+	margin-inline-end: 7px;
 	border-radius: 50%;
-	margin-right: 5px;
-	vertical-align: middle;
-	margin-top: -1px;
-	flex-shrink: 0;
+	background: #e5645f;
+	vertical-align: 1px;
 }
+#wpadminbar .bepluspb-ab-dot.is-on { background: #2fb765; }
+#wpadminbar .bepluspb-ab-dot.is-safe { background: #e8a713; }
 
-/* Parent node link */
-#wpadminbar #wp-admin-bar-bepluspb-cache > .ab-item {
-	color: #eee;
-}
-
-#wpadminbar #wp-admin-bar-bepluspb-cache:hover > .ab-item,
-#wpadminbar #wp-admin-bar-bepluspb-cache.hover > .ab-item {
-	background: #32373c;
-	color: #fff;
-}
-
-/* ---- Panel list item: strip all default WP submenu styles ----------------- */
-#wpadminbar #wp-admin-bar-bepluspb-cache-panel {
-	width: 240px;
-	padding: 0;
-	background: transparent !important;
-}
-
-#wpadminbar #wp-admin-bar-bepluspb-cache-panel > .ab-item,
-#wpadminbar #wp-admin-bar-bepluspb-cache-panel > a.ab-item {
-	display: block !important;
-	padding: 0 !important;
-	height: auto !important;
-	min-height: 0 !important;
-	line-height: 1 !important;
-	background: transparent !important;
-	color: inherit !important;
-	cursor: default !important;
-}
-
-#wpadminbar #wp-admin-bar-bepluspb-cache-panel > .ab-item:hover,
-#wpadminbar #wp-admin-bar-bepluspb-cache-panel > .ab-item:focus,
-#wpadminbar #wp-admin-bar-bepluspb-cache-panel > a.ab-item:hover,
-#wpadminbar #wp-admin-bar-bepluspb-cache-panel > a.ab-item:focus {
-	background: transparent !important;
-	color: inherit !important;
-}
-
-/* ---- Dark panel ----------------------------------------------------------- */
-.bepluspb-ab-panel {
-	background: #1d2327;
-	width: 240px;
-	box-sizing: border-box;
-	overflow: hidden;
-	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, sans-serif;
-}
-
-/* Padded info area (header + ring/stats row) */
-.bepluspb-ab-info {
-	padding: 14px 16px;
-}
-
-/* ---- Header row: green dot + uppercase label ------------------------------ */
-.bepluspb-ab-header {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	margin-bottom: 12px;
-}
-
-.bepluspb-ab-header-dot {
-	display: inline-block;
-	width: 6px;
-	height: 6px;
-	background: #00a32a;
-	border-radius: 50%;
-	flex-shrink: 0;
-}
-
-.bepluspb-ab-header-text {
-	font-size: 11px;
-	text-transform: uppercase;
-	letter-spacing: 0.5px;
-	color: #a7aaad;
-	font-weight: 600;
-	line-height: 1;
-}
-
-/* ---- Main content: ring left, stats right --------------------------------- */
-.bepluspb-ab-content {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-}
-
-.bepluspb-ab-ring-wrap {
-	flex-shrink: 0;
-}
-
-/* SVG donut ring: 52 × 52px display, viewBox 36 × 36 → scale ≈ 1.44× */
-.bepluspb-ring-svg {
-	width: 52px;
-	height: 52px;
-	display: block;
-}
-
-/* Percentage text: 7 SVG units × 1.44 scale ≈ 10px rendered, white bold */
-.bepluspb-ring-pct {
-	font-size: 7px;
-	font-weight: 700;
-	fill: #fff;
-	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, sans-serif;
-}
-
-/* Stats column */
-.bepluspb-ab-stats {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
+#wpadminbar #wp-admin-bar-bepluspb-cache .ab-sub-wrapper { width: 316px; background: #121a33; }
+#wpadminbar #wp-admin-bar-bepluspb-cache .ab-submenu { padding: 0; background: transparent; }
+#wpadminbar #wp-admin-bar-bepluspb-cache .ab-submenu .ab-item {
+	height: auto;
 	min-width: 0;
+	padding: 7px 16px;
+	color: #dfe4f0;
+	font-size: 13px;
+	line-height: 20px;
+	white-space: normal;
 }
+#wpadminbar #wp-admin-bar-bepluspb-cache .ab-submenu a.ab-item:hover,
+#wpadminbar #wp-admin-bar-bepluspb-cache .ab-submenu a.ab-item:focus { background: #1f2a4d; color: #fff; }
 
-.bepluspb-ab-stat-row {
-	display: flex;
-	align-items: baseline;
-	gap: 4px;
-	margin: 0;
-	font-size: 12px;
-	line-height: 1.4;
-	white-space: nowrap;
-}
-
-.bepluspb-ab-stat-label {
-	color: #a7aaad;
-	font-weight: 400;
-}
-
-/* Size value: green */
-.bepluspb-ab-stat-size {
-	color: #00a32a;
-	font-weight: 700;
-}
-
-/* Files value: white */
-.bepluspb-ab-stat-files {
+#wpadminbar #wp-admin-bar-bepluspb-cache #wp-admin-bar-bepluspb-state > .ab-item {
+	margin-bottom: 6px;
+	padding-block: 12px;
+	border-bottom: 1px solid #2c3860;
 	color: #fff;
-	font-weight: 700;
+	font-weight: 600;
 }
 
-/* ---- Separator ------------------------------------------------------------ */
-.bepluspb-ab-sep {
-	height: 1px;
-	background: #3c434a;
+/* Tools for this page: an icon in front (mask, so it takes the colour of the text). */
+#wpadminbar #wp-admin-bar-bepluspb-cache :is( #wp-admin-bar-bepluspb-off, #wp-admin-bar-bepluspb-lcp, #wp-admin-bar-bepluspb-ccss ) > .ab-item { display: flex; align-items: center; gap: 10px; }
+#wpadminbar #wp-admin-bar-bepluspb-cache :is( #wp-admin-bar-bepluspb-off, #wp-admin-bar-bepluspb-lcp, #wp-admin-bar-bepluspb-ccss ) > .ab-item::before {
+	content: "";
+	flex: none;
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	padding: 0;
+	background: currentcolor;
+	color: inherit;
+	-webkit-mask: var( --bepluspb-icon ) center / 18px no-repeat;
+	mask: var( --bepluspb-icon ) center / 18px no-repeat;
 }
+#wp-admin-bar-bepluspb-off { --bepluspb-icon: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'/%3E%3C/svg%3E" ); }
+#wp-admin-bar-bepluspb-lcp { --bepluspb-icon: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 15a8 8 0 0 1 16 0M12 15l4-4M4 19h16'/%3E%3C/svg%3E" ); }
+#wp-admin-bar-bepluspb-ccss { --bepluspb-icon: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6l-5 6 5 6M16 6l5 6-5 6'/%3E%3C/svg%3E" ); }
 
-/* ---- Clear button: full-width, flush, no border-radius -------------------- */
-.bepluspb-ab-clear-btn {
-	display: flex !important;
-	align-items: center !important;
-	gap: 6px !important;
-	width: 100% !important;
-	box-sizing: border-box !important;
-	background: #2c3338 !important;
-	color: #fff !important;
-	padding: 10px 16px !important;
-	font-size: 12px !important;
-	font-weight: 500 !important;
-	text-decoration: none !important;
-	line-height: 1.4 !important;
-	transition: background 0.15s !important;
-	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, sans-serif !important;
+#wpadminbar #wp-admin-bar-bepluspb-cache #wp-admin-bar-bepluspb-cache-panel > .ab-item { padding: 0; }
+#wpadminbar .bepluspb-ab-panel { padding: 12px 16px 16px; }
+#wpadminbar #wp-admin-bar-bepluspb-ccss + #wp-admin-bar-bepluspb-cache-panel .bepluspb-ab-panel { margin-top: 6px; border-top: 1px solid #2c3860; }
+#wpadminbar #wp-admin-bar-bepluspb-state + #wp-admin-bar-bepluspb-cache-panel .bepluspb-ab-panel { padding-top: 6px; }
+#wpadminbar .bepluspb-ab-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; color: #b4bdd3; font-size: 13px; line-height: 20px; }
+#wpadminbar .bepluspb-ab-row :is( span, strong ) { color: inherit; font-size: 13px; line-height: 20px; }
+#wpadminbar .bepluspb-ab-row strong { color: #fff; font-weight: 600; }
+
+/* The clear buttons are one-click POST forms. */
+#wpadminbar .bepluspb-ab-panel form { margin-top: 10px; }
+#wpadminbar .bepluspb-ab-panel button {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	height: auto;
+	min-height: 36px;
+	margin: 0;
+	padding: 7px 14px;
+	border: 1px solid #7384a3;
+	border-radius: 6px;
+	background: transparent;
+	box-shadow: none;
+	color: #fff;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 20px;
+	text-align: center;
+	text-shadow: none;
+	cursor: pointer;
 }
+#wpadminbar .bepluspb-ab-panel button:hover { background: #1f2a4d; }
+#wpadminbar .bepluspb-ab-panel .bepluspb-ab-purge-form button { border-color: #d93a00; background: #d93a00; }
+#wpadminbar .bepluspb-ab-panel .bepluspb-ab-purge-form button:hover { border-color: #b83200; background: #b83200; }
+#wpadminbar .bepluspb-ab-panel button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#wpadminbar .bepluspb-ab-panel button:disabled { opacity: .6; cursor: default; }
 
-.bepluspb-ab-clear-btn:hover,
-.bepluspb-ab-clear-btn:focus {
-	background: #32373c !important;
-	color: #fff !important;
-	text-decoration: none !important;
+/* ---- Result of "Clear all cache" ------------------------------------------ */
+.notice .bepluspb-purge-rows { margin: 0 0 10px; }
+.notice .bepluspb-purge-rows li { margin: 0 0 2px; }
+#bepluspb-purge-toast {
+	box-sizing: border-box;
+	position: fixed;
+	inset-block-start: 48px;
+	inset-inline-end: 16px;
+	z-index: 99998;
+	width: min( 340px, calc( 100vw - 32px ) );
+	padding: 14px 16px;
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: 0 0 0 1px rgba( 18, 26, 51, .1 ), 0 12px 36px rgba( 18, 26, 51, .24 );
+	color: #1b2545;
+	font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	text-align: start;
+	animation: bepluspb-toast .18s ease-out;
 }
-
-/* Admin bar "Purge ALL Cache": a one-click POST form whose submit button looks like a plain admin bar link. */
-#wpadminbar .bepluspb-ab-purge-form { margin: 0 !important; padding: 0 !important; }
-
-#wpadminbar .bepluspb-ab-purge-form button {
-	display: block !important;
-	width: 100% !important;
-	height: auto !important;
-	box-sizing: border-box !important;
-	margin: 0 !important;
-	border: 0 !important;
-	border-radius: 0 !important;
-	box-shadow: none !important;
-	background: transparent !important;
-	color: #f0f0f1 !important;
-	padding: 10px 16px !important;
-	font: 500 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, sans-serif !important;
-	text-align: left !important;
-	text-decoration: none !important;
-	cursor: pointer !important;
+#bepluspb-purge-toast p { display: flex; align-items: center; gap: 10px; margin: 0; padding-inline-end: 28px; font: inherit; }
+#bepluspb-purge-toast strong { font-weight: 600; }
+#bepluspb-purge-toast svg { flex: none; box-sizing: border-box; width: 26px; height: 26px; padding: 4px; border-radius: 50%; background: #e5f4eb; color: #0a6e38; }
+#bepluspb-purge-toast.is-warning svg { background: #fff1d6; color: #6b4000; }
+#bepluspb-purge-toast.is-error svg { background: #fdecea; color: #b3261e; }
+#bepluspb-purge-toast ul { margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid #e5e9f2; list-style: none; }
+#bepluspb-purge-toast li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 0; padding: 2px 0; font-size: 13px; }
+#bepluspb-purge-toast li span:first-child { color: #4a5774; }
+#bepluspb-purge-toast button {
+	position: absolute;
+	inset-block-start: 9px;
+	inset-inline-end: 8px;
+	width: 36px;
+	min-width: 0;
+	height: 36px;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	box-shadow: none;
+	color: #4a5774;
+	font: 22px/36px sans-serif;
+	text-align: center;
+	cursor: pointer;
 }
-
-#wpadminbar .bepluspb-ab-purge-form button:hover,
-#wpadminbar .bepluspb-ab-purge-form button:focus { color: #72aee6 !important; background: transparent !important; box-shadow: none !important; }
-
-#wpadminbar .bepluspb-ab-purge-form button:disabled { opacity: .6; cursor: default !important; }
+#bepluspb-purge-toast button[hidden] { display: none; }
+#bepluspb-purge-toast button:hover { background: #f5f8fa; color: #1b2545; }
+#bepluspb-purge-toast button:focus-visible { outline: 2px solid #d93a00; outline-offset: -2px; }
+@keyframes bepluspb-toast { from { opacity: 0; transform: translateY( -8px ); } }
+@media ( max-width: 782px ) { #bepluspb-purge-toast { inset-block-start: 62px; } }
+@media ( prefers-reduced-motion: reduce ) { #bepluspb-purge-toast { animation: none; } }
 
 /* ---- Meta box (per-page cache disable) ------------------------------------ */
 #bepluspb-page-settings .inside {

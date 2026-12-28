@@ -555,55 +555,21 @@
 	}
 
 	// ---------------------------------------------------------------------------------
-	// Panel (closed shadow root)
+	// Panel (assets/js/panel.js draws the frame)
 	// ---------------------------------------------------------------------------------
 
 	var PANEL_CSS = [
-		':host{all:initial}',
-		'p,h2,h3,dt,dd,li,button,a,span,label{unicode-bidi:plaintext}',
-		'.card{box-sizing:border-box;position:fixed;inset-block-end:16px;inset-inline-end:16px;z-index:2147483000;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:#fff;color:#1d2327;border:1px solid #c3c4c7;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.25);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:14px 16px}',
-		'h2{margin:0 0 8px;font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:center}',
-		'.note{color:#50575e;font-size:12px;margin:0 0 8px}',
-		'section{border-top:1px solid #dcdcde;padding:8px 0}',
-		'h3{margin:0 0 2px;font-size:13px;font-weight:600}',
-		'.warn{color:#8a4b00;margin:4px 0}.ok{color:#007017}.err{color:#b32d2e}',
-		'button{font:inherit;cursor:pointer;border:1px solid #2271b1;background:#2271b1;color:#fff;border-radius:4px;padding:5px 12px}',
-		'button.secondary,a.btn.secondary{background:#fff;color:#2271b1}',
-		'a.btn{font:inherit;border:1px solid #2271b1;border-radius:4px;padding:5px 12px;text-decoration:none;display:inline-block}',
-		'button[disabled]{opacity:.6;cursor:default}',
-		'textarea{box-sizing:border-box;width:100%;height:140px;font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;margin-top:6px}',
-		'.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}'
+		'.sizes{border:1px solid var(--line);border-radius:8px}.sizes>li{padding:10px 12px}.sizes>li+li{border-top:1px solid var(--line)}',
+		'.size{display:flex;align-items:center;gap:10px}.size>svg:first-child{color:var(--muted)}.size h3{flex:1}.size .note{white-space:nowrap}.size .done{color:var(--ok)}.size .bad{color:var(--warn)}',
+		'.done,.bad{display:flex}.waiting{opacity:.6}.sizes .msg,.sizes .more{margin-top:8px}',
+		'.total{padding:12px 14px;border-radius:8px;background:var(--page)}.total h3{font-size:18px;line-height:1.4}'
 	].join('');
 
-	var host = null;
-	var root = null;
+	var ui = window.bepluspbPanel;
+	var panel = null;
 	var state = null;
 
-	function el(tag, props, children) {
-		var node = document.createElement(tag);
-		if (props) {
-			Object.keys(props).forEach(function (k) {
-				if (k === 'text') { node.textContent = props[k]; } else if (k === 'class') { node.className = props[k]; } else if (k === 'value') { node.value = props[k]; } else { node.setAttribute(k, props[k]); }
-			});
-		}
-		(children || []).forEach(function (c) { if (c) { node.appendChild(c); } });
-		return node;
-	}
-
-	function ensurePanel() {
-		if (host && host.isConnected) { return; }
-		host = document.createElement('div');
-		host.id = 'bepluspb-ccss-panel';
-		root = host.attachShadow({ mode: 'closed' });
-		root.appendChild(el('style', { text: PANEL_CSS }));
-		document.body.appendChild(host);
-	}
-
-	function closePanel() {
-		if (host && host.parentNode) { host.parentNode.removeChild(host); }
-		host = null;
-		root = null;
-	}
+	function el(tag, props, children) { return ui.el(tag, props, children); }
 
 	function kb(bytes) { return bytes >= 1024 ? (bytes / 1024).toFixed(1) + ' KB' : bytes + ' B'; }
 
@@ -653,14 +619,14 @@
 	function diagnosticsBox() {
 		var failed = resultList().some(function (r) { return !r || r.failed; });
 		if (!failed) { return null; }
-		var box = el('section', null, []);
+		var box = el('div', { class: 'progress' });
 		var conclusion = state.diag && state.diag.conclusion;
-		if (conclusion === 'framing-refused') { box.appendChild(el('p', { class: 'err', text: t('diagFramingRefused') })); }
-		if (conclusion === 'redirect') { box.appendChild(el('p', { class: 'warn', text: t('diagRedirect') })); }
+		if (conclusion === 'framing-refused') { box.appendChild(ui.message('err', t('diagFramingRefused'))); }
+		if (conclusion === 'redirect') { box.appendChild(ui.message('warn', t('diagRedirect'))); }
 		box.appendChild(el('h3', { text: t('details') }));
 		var area = el('textarea', { readonly: 'readonly', 'data-role': 'details', 'aria-label': t('details') });
 		area.value = detailsText();
-		var copy = el('button', { type: 'button', class: 'secondary', text: t('copy') });
+		var copy = el('button', { type: 'button', class: 'btn', text: t('copy') });
 		copy.addEventListener('click', function () {
 			area.select();
 			var done = function () { copy.textContent = t('copied'); };
@@ -676,110 +642,111 @@
 		var box = el('input', { type: 'checkbox', 'data-role': 'extra-area' });
 		box.checked = extraArea;
 		box.addEventListener('change', function () { extraArea = box.checked; });
-		return el('label', { class: 'note' }, [box, el('span', { text: ' ' + t('extraArea') })]);
+		return el('label', { class: 'check' }, [box, el('span', { text: t('extraArea') })]);
 	}
 
-	function deviceSection(device, r) {
-		var children = [el('h3', { text: t(device) })];
+	/** One screen size: its state on the right, anything worth knowing below. */
+	function deviceRow(device, r, active) {
+		var failed = !r || r.failed;
+		var line = [ui.icon(device), el('h3', { text: t(device) })];
+		var below = [];
 		if (r === 'pending') {
-			children.push(el('p', { class: 'note', text: t('working') }));
-		} else if (!r || r.failed) {
-			children.push(el('p', { class: 'warn', text: failureText(r) }));
+			line.push(active ? el('span', { class: 'spin' }) : el('span', { class: 'note', text: t('waiting') }));
+		} else if (failed) {
+			line.push(el('span', { class: 'bad' }, [ui.icon('alert')]));
+			below.push(ui.message('warn', failureText(r)));
 		} else {
-			children.push(el('p', { class: 'note', text: r.rules + ' ' + t('rules') + ' · ' + kb(r.bytes) }));
-			if (r.recovered) { children.push(el('p', { class: 'note', text: t('recovered') })); }
-			if (r.skippedSheets) { children.push(el('p', { class: 'warn', text: r.skippedSheets + ' ' + t('skipped') })); }
+			line.push(el('span', { class: 'note', text: r.rules + ' ' + t('rules') + ' · ' + kb(r.bytes) }), el('span', { class: 'done' }, [ui.icon('check')]));
+			if (r.recovered) { below.push(el('p', { class: 'note more', text: t('recovered') })); }
+			if (r.skippedSheets) { below.push(ui.message('warn', r.skippedSheets + ' ' + t('skipped'))); }
 		}
-		return el('section', null, children);
+		return el('li', { class: r === 'pending' && !active ? 'waiting' : '' }, [el('div', { class: 'size' }, line)].concat(below));
 	}
 
 	function render() {
-		ensurePanel();
-		var close = el('button', { type: 'button', class: 'secondary', 'aria-label': t('close'), text: '×' });
-		close.addEventListener('click', closePanel);
-		var card = el('div', { class: 'card', role: 'dialog', 'aria-label': t('title') }, [
-			el('h2', null, [el('span', { text: t('title') }), close]),
-			el('p', { class: 'note', text: t('optimizedNote') }),
-			deviceSection('mobile', state.results.mobile),
-			deviceSection('tablet', state.results.tablet),
-			deviceSection('desktop', state.results.desktop),
-			deviceSection('large', state.results.large),
-			extraAreaRow()
-		]);
-
-		var done = resultList().every(function (r) { return r !== 'pending'; });
-		if (done) { card.appendChild(summary()); }
-		while (root.childNodes.length > 1) { root.removeChild(root.lastChild); }
-		root.appendChild(card);
+		if (!panel || !panel.isOpen()) { return; }
+		var pending = DEVICES.filter(function (d) { return state.results[d] === 'pending'; });
+		var content = [el('p', { class: 'note', text: t('optimizedNote') })];
+		if (pending.length) {
+			var finished = DEVICES.length - pending.length;
+			var bar = el('span');
+			bar.style.width = Math.round((finished + 0.4) / DEVICES.length * 100) + '%';
+			content.push(el('div', { class: 'progress' }, [
+				el('p', { role: 'status', text: t('working').replace('%1$d', String(finished + 1)).replace('%2$d', String(DEVICES.length)) }),
+				el('div', { class: 'bar', 'aria-hidden': 'true' }, [bar])
+			]));
+		}
+		content.push(el('ul', { class: 'sizes' }, DEVICES.map(function (d) { return deviceRow(d, state.results[d], d === pending[0]); })), extraAreaRow());
+		if (pending.length) { panel.show(content); return; }
+		var end = summary();
+		panel.show(content.concat(end.content), end.footer);
 	}
 
+	/** What was found, and the buttons to save it. */
 	function summary() {
 		var css = state.css;
 		var bytes = css.length;
-		var usableResults = resultList().filter(function (r) { return r && r.items; });
-		var box = el('div', null, []);
-
-		if (!usableResults.length) {
-			box.appendChild(el('p', { class: 'err', text: t('nothing') }));
-			var why = diagnosticsBox();
-			if (why) { box.appendChild(why); }
-			box.appendChild(actionsRow(false));
-			return box;
+		if (!resultList().some(function (r) { return r && r.items; })) {
+			return { content: [ui.message('err', t('nothing')), diagnosticsBox()], footer: [actionsRow()] };
 		}
 
-		if (state.note) { box.appendChild(el('p', { class: 'ok', text: state.note })); }
-		box.appendChild(el('section', null, [
+		var content = [];
+		if (state.note) { content.push(ui.message('ok', state.note)); }
+		content.push(el('div', { class: 'total', role: 'status' }, [
 			el('h3', { text: t('total') + ': ' + kb(bytes) }),
-			el('p', { class: 'note', text: t('target') + ': ' + cfg.label + (Number(cfg.storedBytes) ? ' — ' + t('stored') : '') })
+			el('p', { class: 'note', text: t('target') + ': ' + cfg.label }),
+			Number(cfg.storedBytes) ? el('p', { class: 'note', text: t('stored') }) : null
 		]));
-		if (!cfg.enabled) { box.appendChild(el('p', { class: 'warn', text: t('needEnable') })); }
-		if (cfg.inlineAll) { box.appendChild(el('p', { class: 'warn', text: t('inlineAll') })); }
-		if (state.trimmed) { box.appendChild(el('p', { class: 'warn', text: t(state.trimmed === 1 ? 'trimmed1' : 'trimmed2') })); }
-		if (bytes > BIG_BYTES) { box.appendChild(el('p', { class: 'warn', text: t('big') })); }
+		if (!cfg.enabled) { content.push(ui.message('warn', t('needEnable'))); }
+		if (cfg.inlineAll) { content.push(ui.message('warn', t('inlineAll'))); }
+		if (state.trimmed) { content.push(ui.message('warn', t(state.trimmed === 1 ? 'trimmed1' : 'trimmed2'))); }
+		if (bytes > BIG_BYTES) { content.push(ui.message('warn', t('big'))); }
 		var tooBig = bytes > cfg.maxBytes;
-		if (tooBig) { box.appendChild(el('p', { class: 'err', text: t('tooBig') })); }
+		if (tooBig) { content.push(ui.message('err', t('tooBig'))); }
 
-		var status = el('p', { class: 'note' });
-		var preview = el('textarea', { readonly: 'readonly', 'aria-label': t('preview') });
-		preview.value = css;
+		var preview = el('textarea', { readonly: 'readonly', 'aria-label': t('preview'), value: css });
 		preview.hidden = true;
-		var toggle = el('button', { type: 'button', class: 'secondary', text: t('preview') });
-		toggle.addEventListener('click', function () { preview.hidden = !preview.hidden; });
+		var toggle = el('button', { type: 'button', class: 'link', 'aria-expanded': 'false', text: t('preview') });
+		toggle.addEventListener('click', function () {
+			preview.hidden = !preview.hidden;
+			toggle.setAttribute('aria-expanded', String(!preview.hidden));
+			if (!preview.hidden) { preview.scrollIntoView({ block: 'nearest' }); }
+		});
+		content.push(preview, diagnosticsBox());
 
-		var saveBtn = el('button', { type: 'button', text: t('save') });
+		var status = el('div', { role: 'status', hidden: 'hidden' });
+		var saveBtn = el('button', { type: 'button', class: 'btn main', text: t('save') });
 		if (tooBig || !css) { saveBtn.disabled = true; }
 		saveBtn.addEventListener('click', function () { save(css, status, saveBtn); });
 		var buttons = [saveBtn];
 		if (cfg.extra && cfg.extra.action) { // Another place to save to, offered by an add-on.
-			var extraBtn = el('button', { type: 'button', class: 'secondary', text: cfg.extra.button });
+			var extraBtn = el('button', { type: 'button', class: 'btn', text: cfg.extra.button });
 			extraBtn.disabled = saveBtn.disabled;
 			extraBtn.addEventListener('click', function () { save(css, status, extraBtn, cfg.extra); });
 			buttons.push(extraBtn);
 		}
-
-		box.appendChild(el('div', { class: 'row' }, buttons.concat(toggle)));
-		box.appendChild(status);
-		box.appendChild(preview);
-		var partial = diagnosticsBox();
-		if (partial) { box.appendChild(partial); }
-		box.appendChild(actionsRow(true));
-		return box;
+		return { content: content, footer: [status, el('div', { class: 'row' }, buttons), actionsRow(toggle)] };
 	}
 
-	function actionsRow() {
-		var again = el('button', { type: 'button', class: 'secondary', text: t('again') });
+	function actionsRow(first) {
+		var again = el('button', { type: 'button', class: 'link', text: t('again') });
 		again.addEventListener('click', start);
-		var here = el('button', { type: 'button', class: 'secondary', text: t('here') });
+		var here = el('button', { type: 'button', class: 'link', text: t('here') });
 		here.addEventListener('click', analyseHere);
-		var settings = el('a', { class: 'btn secondary', href: cfg.settingsUrl, target: '_blank', rel: 'noopener', text: t('settings') });
-		return el('div', { class: 'row' }, [again, here, settings]);
+		var settings = el('a', { class: 'link', href: cfg.settingsUrl, target: '_blank', rel: 'noopener', text: t('settings') });
+		return el('div', { class: 'links' }, [first, again, here, settings]);
+	}
+
+	/** Show how saving went. */
+	function say(status, type, text) {
+		status.hidden = false;
+		status.replaceChildren(type ? ui.message(type, text) : el('p', { class: 'note', text: text }));
 	}
 
 	function save(css, status, button, target) {
 		target = target || { action: 'bepluspb_ccss_save', nonce: cfg.nonce, key: cfg.key };
 		button.disabled = true;
-		status.className = 'note';
-		status.textContent = t('saving');
+		say(status, '', t('saving'));
 		var body = new FormData();
 		body.append('action', target.action);
 		body.append('nonce', target.nonce);
@@ -790,17 +757,14 @@
 			.then(function (response) { return response.json().catch(function () { return { success: false, data: { message: String(response.status) } }; }); })
 			.then(function (json) {
 				if (json && json.success) {
-					status.className = 'ok';
-					status.textContent = t('saved');
+					say(status, 'ok', t('saved'));
 				} else {
-					status.className = 'err';
-					status.textContent = t('error') + ' ' + (json && json.data && json.data.message ? json.data.message : '');
+					say(status, 'err', t('error') + ' ' + (json && json.data && json.data.message ? json.data.message : ''));
 					button.disabled = false;
 				}
 			})
 			.catch(function (e) {
-				status.className = 'err';
-				status.textContent = t('error') + ' ' + (e && e.message ? e.message : '');
+				say(status, 'err', t('error') + ' ' + (e && e.message ? e.message : ''));
 				button.disabled = false;
 			});
 	}
@@ -810,15 +774,17 @@
 	// ---------------------------------------------------------------------------------
 
 	function start() {
-		state = { results: emptyResults('pending'), css: '', diag: null, note: '' };
+		if (!panel || !panel.isOpen()) { panel = ui.open({ id: 'bepluspb-ccss-panel', title: t('title'), close: t('close'), css: PANEL_CSS }); }
+		var run = { results: emptyResults('pending'), css: '', diag: null, note: '' };
+		state = run;
 		render();
 		// One frame at a time: on a slow connection three copies of the page loading together (this window and
 		// two frames) each take three times as long.
-		var order = DEVICES;
 		(function next(i) {
-			if (i >= order.length) { complete(); return; }
-			analyseInFrame(order[i], function (result) {
-				state.results[order[i]] = result;
+			if (i >= DEVICES.length) { complete(run); return; }
+			analyseInFrame(DEVICES[i], function (result) {
+				if (state !== run || !panel.isOpen()) { return; } // Closed or started again: this run is over.
+				run.results[DEVICES[i]] = result;
 				render();
 				next(i + 1);
 			});
@@ -841,25 +807,24 @@
 	}
 
 	/** Both screen sizes are done: merge what worked and, if anything failed, find out why. */
-	function complete() {
+	function complete(run) {
 		var results = resultList();
 		state.css = mergeToCss(results);
 		state.trimmed = trimmedStage;
 		render();
 		if (results.some(function (r) { return !r || r.failed; })) {
-			diagnose(function (diag) { state.diag = diag; render(); });
+			diagnose(function (diag) { run.diag = diag; if (state === run) { render(); } });
 		}
 	}
 
 	function bind() {
 		var link = document.querySelector('#wp-admin-bar-bepluspb-ccss > a');
-		if (!link) { return; }
+		if (!link || !ui) { return; }
 		link.addEventListener('click', function (event) {
 			event.preventDefault();
 			whenLoaded(start);
 		});
 	}
 
-	document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && host) { closePanel(); } });
 	bind();
 })();

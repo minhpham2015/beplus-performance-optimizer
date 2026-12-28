@@ -36,7 +36,28 @@ $ab_js = file_get_contents( $root . '/assets/js/adminbar.js' );
 t_ok( false !== strpos( $ab_js, 'window.confirm(message)' ) && false !== strpos( $ab_js, 'preventDefault' ), 'adminbar.js cancels the submit when the dialog is dismissed' );
 
 $css = file_get_contents( $root . '/assets/css/admin.css' );
-$rule = substr( $css, strpos( $css, '#wpadminbar .bepluspb-ab-purge-form button {' ), 700 );
-t_ok( false !== strpos( $rule, 'background: transparent !important' ) && false !== strpos( $rule, 'border: 0 !important' ) && false !== strpos( $rule, 'color: #f0f0f1 !important' ), 'the admin bar purge button is styled as a plain link (beats #wpadminbar button defaults)' );
+$menu = substr( $css, 0, strpos( $css, '/* ---- Result of' ) );
+preg_match_all( '/^(?!\s|@|\/\*|\}| \*)([^{\n]+)[{,]/m', $menu, $rules );
+$weak = array_filter( $rules[1], static fn( $r ) => 0 !== strpos( $r, '#wpadminbar ' ) && false === strpos( $r, '#wp-admin-bar-bepluspb-' ) );
+t_ok( count( $rules[1] ) > 20 && array() === $weak, 'every admin bar rule beats the "#wpadminbar *" reset of core: ' . implode( ' | ', $weak ) );
+t_ok( false !== strpos( $menu, '.bepluspb-ab-panel button {' ) && false !== strpos( $menu, '.bepluspb-ab-panel button:focus-visible' ), 'the clear buttons have their own style and a visible focus' );
+
+// ---- the result in words ----
+define( 'ABSPATH', $root . '/' );
+function __( $t, $d = '' ) { return $t; }
+function _n( $one, $many, $n, $d = '' ) { return 1 === $n ? $one : $many; }
+function number_format_i18n( $n ) { return number_format( $n ); }
+require_once $root . '/includes/class-bepluspb-admin.php';
+$sum   = static fn( $r ) => ( new ReflectionMethod( 'BEPLUSPB_Admin', 'purge_summary' ) )->invoke( null, $r );
+$files = static fn( $status, $deleted, $failed = 0 ) => array( 'status' => $status, 'matched' => $deleted + $failed, 'deleted' => $deleted, 'failed' => $failed );
+$off   = array( 'status' => 'skipped', 'message' => 'Cloudflare is not enabled.' );
+$r     = $sum( array( 'scope' => 'all', 'overall' => 'success', 'layers' => array( 'disk_assets' => $files( 'success', 1200 ), 'page_cache' => $files( 'success', 0 ), 'cloudflare' => $off ) ) );
+t_ok( array( 'type' => 'success', 'title' => 'Cache cleared', 'rows' => array( array( 'CSS and JavaScript files', '1,200 files removed' ), array( 'Page cache', 'Already empty' ) ) ) === $r, 'success: counts in words, a layer that is off is left out' );
+$r = $sum( array( 'scope' => 'all', 'overall' => 'partial', 'layers' => array( 'disk_assets' => $files( 'partial', 1, 2 ), 'page_cache' => $files( 'failed', 0 ), 'cloudflare' => array( 'status' => 'failed', 'message' => 'CF failed' ) ) ) );
+t_ok( 'warning' === $r['type'] && '1 file removed, 2 files could not be removed' === $r['rows'][0][1] && 'Could not be cleared' === $r['rows'][1][1] && 'CF failed' === $r['rows'][2][1], 'partial: what failed is said, never "Already empty"' );
+$r = $sum( array( 'scope' => 'all', 'overall' => 'failed', 'message' => 'Already being cleared.', 'layers' => array() ) );
+t_ok( 'error' === $r['type'] && 'Already being cleared.' === $r['title'] && array() === $r['rows'], 'the reason of a refused clear is the heading' );
+$r = $sum( array( 'scope' => 'object', 'overall' => 'success', 'layers' => array( 'object_cache' => array( 'status' => 'success', 'message' => 'Object cache cleared.' ) ) ) );
+t_ok( 'Object cache cleared' === $r['title'] && array() === $r['rows'], 'object cache: said once' );
 
 echo "PASS: $n admin bar purge form / deep-link assertions\n";
