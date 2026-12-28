@@ -16,8 +16,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 trait BEPLUSPB_Admin_Admin_Bar {
 
 	/**
-	 * Add the "Beplus Performance Booster" menu to the WordPress admin bar: the state of the optimizations, the tools
-	 * for the page being viewed (front end only) and the stored files with the buttons to clear them.
+	 * What the menu says about the optimizations.
+	 *
+	 * @param array $opts Current option values.
+	 * @return array Class suffix, one or two words for the bar, the whole sentence.
+	 */
+	private static function admin_bar_state( $opts ) {
+		if ( empty( $opts['cache_enabled'] ) ) {
+			return array( 'off', __( 'Off', 'beplus-performance-booster' ), __( 'All optimizations are off', 'beplus-performance-booster' ) );
+		}
+		if ( ! empty( $opts['safe_mode_admins_only'] ) ) {
+			return array( 'safe', __( 'Testing', 'beplus-performance-booster' ), __( 'Safe testing: visitors see the original site', 'beplus-performance-booster' ) );
+		}
+		return array( 'on', __( 'On', 'beplus-performance-booster' ), __( 'Optimizations are on', 'beplus-performance-booster' ) );
+	}
+
+	/**
+	 * Add the plugin's menu to the WordPress admin bar: the state of the optimizations, the stored files with the
+	 * buttons to clear them, the tools for the page being viewed (front end only) and the settings.
 	 *
 	 * @param WP_Admin_Bar $wp_admin_bar Admin bar object.
 	 */
@@ -26,25 +42,19 @@ trait BEPLUSPB_Admin_Admin_Bar {
 			return;
 		}
 
-		$opts = bepluspb_get_options();
-		if ( empty( $opts['cache_enabled'] ) ) {
-			$state      = 'off';
-			$state_text = __( 'All optimizations are off', 'beplus-performance-booster' );
-		} elseif ( ! empty( $opts['safe_mode_admins_only'] ) ) {
-			$state      = 'safe';
-			$state_text = __( 'Safe testing: visitors see the original site', 'beplus-performance-booster' );
-		} else {
-			$state      = 'on';
-			$state_text = __( 'Optimizations are on', 'beplus-performance-booster' );
-		}
-		$dot = '<span class="bepluspb-ab-dot is-' . $state . '" aria-hidden="true"></span>';
+		$opts     = bepluspb_get_options();
+		$state    = self::admin_bar_state( $opts );
+		$name     = __( 'Beplus Performance Booster', 'beplus-performance-booster' );
+		$settings = admin_url( 'options-general.php?page=beplus-performance-booster' );
+		$bypass   = ! is_admin() && bepluspb_is_bypass_request();
 
+		// The bar has room for a short name only: screen readers get the whole one with the state in words.
 		$wp_admin_bar->add_node(
 			array(
 				'id'    => 'bepluspb-cache',
-				'title' => $dot . esc_html__( 'Beplus Performance Booster', 'beplus-performance-booster' )
-					. ( ! empty( $opts['safe_mode_admins_only'] ) ? ' <span class="bepluspb-ab-preview">(' . esc_html__( 'Safe testing', 'beplus-performance-booster' ) . ')</span>' : '' ),
-				'href'  => admin_url( 'options-general.php?page=beplus-performance-booster' ),
+				'title' => '<span class="bepluspb-ab-short is-' . $state[0] . '" aria-hidden="true"><span class="bepluspb-ab-bolt"></span><span class="bepluspb-ab-text">Beplus</span><span class="bepluspb-ab-pill">' . esc_html( $state[1] ) . '</span></span>'
+					. '<span class="screen-reader-text">' . esc_html( $name . ': ' . $state[2] ) . '</span>',
+				'href'  => $settings,
 				'meta'  => array( 'class' => 'bepluspb-adminbar-root' ),
 			)
 		);
@@ -52,27 +62,37 @@ trait BEPLUSPB_Admin_Admin_Bar {
 			array(
 				'id'     => 'bepluspb-state',
 				'parent' => 'bepluspb-cache',
-				'title'  => $dot . esc_html( $state_text ),
+				'title'  => '<span class="bepluspb-ab-bolt" aria-hidden="true"></span><span class="bepluspb-ab-about"><strong>' . esc_html( $name ) . '</strong><span class="bepluspb-ab-state is-' . $state[0] . '">' . esc_html( $state[2] ) . '</span>'
+					. ( $bypass ? '<span>' . esc_html__( 'This page is shown without optimizations', 'beplus-performance-booster' ) . '</span>' : '' ) . '</span>',
 				'href'   => false,
 			)
 		);
 
-		// Compare the page with and without the optimizations (front end only).
-		if ( ! is_admin() ) {
-			$off_url = bepluspb_is_bypass_request() ? remove_query_arg( 'bepluspb_off' ) : add_query_arg( 'bepluspb_off', '1' );
-			$wp_admin_bar->add_node(
-				array(
-					'id'     => 'bepluspb-off',
-					'parent' => 'bepluspb-cache',
-					'title'  => bepluspb_is_bypass_request() ? esc_html__( 'Back to the optimized page', 'beplus-performance-booster' ) : esc_html__( 'View without optimizations', 'beplus-performance-booster' ),
-					'href'   => esc_url( $off_url ),
-					'meta'   => array( 'title' => esc_attr__( 'Load this page once without the front-end optimizations, to compare or to find out which one breaks something', 'beplus-performance-booster' ) ),
-				)
-			);
-		}
+		// Stored files and the buttons to clear them.
+		$wp_admin_bar->add_node(
+			array(
+				'id'     => 'bepluspb-cache-panel',
+				'parent' => 'bepluspb-cache',
+				'title'  => self::build_adminbar_panel( $opts ),
+				'href'   => false,
+				'meta'   => array( 'class' => 'bepluspb-adminbar-panel-node' ),
+			)
+		);
 
-		// LCP Analyzer: only meaningful on a front-end page (it measures the page being viewed).
+		// Tools for the page being viewed: only on the front end.
 		if ( ! is_admin() ) {
+			// With everything off there is nothing to compare with.
+			if ( $bypass || 'off' !== $state[0] ) {
+				$wp_admin_bar->add_node(
+					array(
+						'id'     => 'bepluspb-off',
+						'parent' => 'bepluspb-cache',
+						'title'  => $bypass ? esc_html__( 'Back to the optimized page', 'beplus-performance-booster' ) : esc_html__( 'View without optimizations', 'beplus-performance-booster' ),
+						'href'   => esc_url( $bypass ? remove_query_arg( 'bepluspb_off' ) : add_query_arg( 'bepluspb_off', '1' ) ),
+						'meta'   => array( 'title' => esc_attr__( 'Load this page once without the front-end optimizations, to compare or to find out which one breaks something', 'beplus-performance-booster' ) ),
+					)
+				);
+			}
 			$wp_admin_bar->add_node(
 				array(
 					'id'     => 'bepluspb-lcp',
@@ -85,9 +105,6 @@ trait BEPLUSPB_Admin_Admin_Bar {
 					),
 				)
 			);
-		}
-
-		if ( ! is_admin() ) {
 			$wp_admin_bar->add_node(
 				array(
 					'id'     => 'bepluspb-ccss',
@@ -102,20 +119,19 @@ trait BEPLUSPB_Admin_Admin_Bar {
 			);
 		}
 
-		// Stored files and the buttons to clear them.
+		// On a touch screen and with the keyboard the item in the bar only opens the menu, so the settings need their own link.
 		$wp_admin_bar->add_node(
 			array(
-				'id'     => 'bepluspb-cache-panel',
+				'id'     => 'bepluspb-settings',
 				'parent' => 'bepluspb-cache',
-				'title'  => self::build_adminbar_panel( $opts ),
-				'href'   => false,
-				'meta'   => array( 'class' => 'bepluspb-adminbar-panel-node' ),
+				'title'  => esc_html__( 'Settings', 'beplus-performance-booster' ),
+				'href'   => $settings,
 			)
 		);
 	}
 
 	/**
-	 * The lower part of the menu: what is stored, and the buttons to clear it.
+	 * The buttons that clear the cache, and what is stored.
 	 *
 	 * Core resets the size and padding of everything in the bar (#wpadminbar *), so every rule for this in admin.css
 	 * starts with #wpadminbar.
@@ -132,17 +148,19 @@ trait BEPLUSPB_Admin_Admin_Bar {
 			$files = BEPLUSPB_Minify::human_filesize( $stats['size'] ) . ' · ' . sprintf( _n( '%s file', '%s files', $count, 'beplus-performance-booster' ), number_format_i18n( $count ) );
 		}
 		// On or off only: counting the stored pages would walk the whole cache folder on every page.
-		$pages = ! empty( $opts['cache_enabled'] ) && ! empty( $opts['page_cache_enabled'] ) && empty( $opts['safe_mode_admins_only'] );
+		$pages = __( 'Off', 'beplus-performance-booster' );
+		if ( ! empty( $opts['cache_enabled'] ) && ! empty( $opts['page_cache_enabled'] ) ) {
+			$pages = empty( $opts['safe_mode_admins_only'] ) ? __( 'On', 'beplus-performance-booster' ) : __( 'Paused', 'beplus-performance-booster' );
+		}
+		$rows = array(
+			array( __( 'CSS and JavaScript', 'beplus-performance-booster' ), $files ),
+			array( __( 'Page cache', 'beplus-performance-booster' ), $pages ),
+		);
+		if ( ! empty( $opts['cloudflare_enabled'] ) ) {
+			$rows[] = array( 'Cloudflare', __( 'On', 'beplus-performance-booster' ) );
+		}
 
 		$html = '<div class="bepluspb-ab-panel">';
-		foreach (
-			array(
-				array( __( 'CSS and JavaScript', 'beplus-performance-booster' ), $files ),
-				array( __( 'Page cache', 'beplus-performance-booster' ), $pages ? __( 'On', 'beplus-performance-booster' ) : __( 'Off', 'beplus-performance-booster' ) ),
-			) as $row
-		) {
-			$html .= '<p class="bepluspb-ab-row"><span>' . esc_html( $row[0] ) . '</span><strong>' . esc_html( $row[1] ) . '</strong></p>';
-		}
 
 		$html .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="bepluspb-ab-purge-form bepluspb-purge-form" data-confirm="' . esc_attr__( 'Clear all cache (CSS/JS files, Page cache and Cloudflare where enabled)? Pages will be rebuilt on the next visits.', 'beplus-performance-booster' ) . '">'
 			. '<input type="hidden" name="action" value="bepluspb_purge_all_cache">'
@@ -150,6 +168,9 @@ trait BEPLUSPB_Admin_Admin_Bar {
 			. self::return_url_field()
 			. '<button type="submit">' . esc_html__( 'Clear all cache', 'beplus-performance-booster' ) . '</button>'
 			. '</form>';
+		foreach ( $rows as $row ) {
+			$html .= '<p class="bepluspb-ab-row"><span>' . esc_html( $row[0] ) . '</span><strong>' . esc_html( $row[1] ) . '</strong></p>';
+		}
 		$html .= self::render_object_cache_purge_control( 'admin-bar' );
 
 		$html .= '</div>'; // .bepluspb-ab-panel

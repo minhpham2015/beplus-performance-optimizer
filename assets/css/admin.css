@@ -1,22 +1,43 @@
 /*
  * Admin bar menu. Core resets everything in the bar with "#wpadminbar *" (size, padding, font), so every rule here
- * needs #wpadminbar in front. Its own colours, because the menu's background depends on the user's colour scheme.
+ * needs #wpadminbar in front. The item itself takes its colour from the user's colour scheme, the menu has its own.
+ * Icons are masks, so they have the colour of the text and no CSS of the theme for svg reaches them.
  */
-#wpadminbar .bepluspb-ab-dot {
-	display: inline-block;
-	width: 8px;
-	height: 8px;
-	margin-inline-end: 7px;
-	border-radius: 50%;
-	background: #e5645f;
-	vertical-align: 1px;
-}
-#wpadminbar .bepluspb-ab-dot.is-on { background: #2fb765; }
-#wpadminbar .bepluspb-ab-dot.is-safe { background: #e8a713; }
+#wp-admin-bar-bepluspb-cache { --bepluspb-icon: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3L5 14h6l-1 7 8-11h-6z'/%3E%3C/svg%3E" ); }
+#wp-admin-bar-bepluspb-cache .bepluspb-ab-short.is-off { --bepluspb-icon: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.8 7.4L13 3l-1 7h6l-2.8 3.9M12.6 17.4L10 21l1-7H5l2.2-3M4 4l16 16'/%3E%3C/svg%3E" ); }
+#wp-admin-bar-bepluspb-off { --bepluspb-icon: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'/%3E%3C/svg%3E" ); }
+#wp-admin-bar-bepluspb-lcp { --bepluspb-icon: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 15a8 8 0 0 1 16 0M12 15l4-4M4 19h16'/%3E%3C/svg%3E" ); }
+#wp-admin-bar-bepluspb-ccss { --bepluspb-icon: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6l-5 6 5 6M16 6l5 6-5 6'/%3E%3C/svg%3E" ); }
+#wp-admin-bar-bepluspb-settings { --bepluspb-icon: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0'/%3E%3C/svg%3E" ); }
 
+#wpadminbar #wp-admin-bar-bepluspb-cache .bepluspb-ab-bolt,
+#wpadminbar #wp-admin-bar-bepluspb-cache :is( #wp-admin-bar-bepluspb-off, #wp-admin-bar-bepluspb-lcp, #wp-admin-bar-bepluspb-ccss, #wp-admin-bar-bepluspb-settings ) > .ab-item::before {
+	content: "";
+	flex: none;
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	padding: 0;
+	background: currentcolor;
+	color: inherit;
+	-webkit-mask: var( --bepluspb-icon ) center / contain no-repeat;
+	mask: var( --bepluspb-icon ) center / contain no-repeat;
+}
+
+/* The item in the bar: icon, short name and the state in a word. */
+#wpadminbar .bepluspb-ab-short { display: flex; align-items: center; gap: 6px; height: 32px; color: inherit; }
+#wpadminbar .bepluspb-ab-text { color: inherit; line-height: 32px; }
+#wpadminbar .bepluspb-ab-pill { padding: 0 6px; border-radius: 8px; background: #0f7a43; color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; }
+#wpadminbar .is-off .bepluspb-ab-pill { background: #b3261e; }
+#wpadminbar .is-safe .bepluspb-ab-pill { background: #ffc94d; color: #3a2400; }
+
+/* The menu. */
 #wpadminbar #wp-admin-bar-bepluspb-cache .ab-sub-wrapper { width: 316px; background: #121a33; }
 #wpadminbar #wp-admin-bar-bepluspb-cache .ab-submenu { padding: 0; background: transparent; }
 #wpadminbar #wp-admin-bar-bepluspb-cache .ab-submenu .ab-item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
 	height: auto;
 	min-width: 0;
 	padding: 7px 16px;
@@ -27,61 +48,45 @@
 }
 #wpadminbar #wp-admin-bar-bepluspb-cache .ab-submenu a.ab-item:hover,
 #wpadminbar #wp-admin-bar-bepluspb-cache .ab-submenu a.ab-item:focus { background: #1f2a4d; color: #fff; }
+#wpadminbar #wp-admin-bar-bepluspb-cache .ab-submenu a.ab-item:focus { outline: 2px solid #fff; outline-offset: -3px; }
 
-#wpadminbar #wp-admin-bar-bepluspb-cache #wp-admin-bar-bepluspb-state > .ab-item {
-	margin-bottom: 6px;
-	padding-block: 12px;
-	border-bottom: 1px solid #2c3860;
-	color: #fff;
-	font-weight: 600;
-}
+#wpadminbar #wp-admin-bar-bepluspb-cache #wp-admin-bar-bepluspb-state > .ab-item { align-items: flex-start; gap: 8px; padding-block: 14px 12px; }
+#wpadminbar #wp-admin-bar-bepluspb-cache #wp-admin-bar-bepluspb-state .bepluspb-ab-bolt { width: 22px; height: 22px; margin-inline-start: -2px; color: #ff4903; }
+#wpadminbar .bepluspb-ab-about { flex: 1; min-width: 0; }
+#wpadminbar .bepluspb-ab-about > * { all: unset; display: block; color: #b4bdd3; font-size: 13px; line-height: 20px; }
+#wpadminbar .bepluspb-ab-about strong { color: #fff; font-size: 14px; font-weight: 600; }
+#wpadminbar .bepluspb-ab-about .is-on { color: #7fdba6; }
+#wpadminbar .bepluspb-ab-about .is-safe { color: #ffc94d; }
+#wpadminbar .bepluspb-ab-about .is-off { color: #ffa79f; }
 
-/* Tools for this page: an icon in front (mask, so it takes the colour of the text). */
-#wpadminbar #wp-admin-bar-bepluspb-cache :is( #wp-admin-bar-bepluspb-off, #wp-admin-bar-bepluspb-lcp, #wp-admin-bar-bepluspb-ccss ) > .ab-item { display: flex; align-items: center; gap: 10px; }
-#wpadminbar #wp-admin-bar-bepluspb-cache :is( #wp-admin-bar-bepluspb-off, #wp-admin-bar-bepluspb-lcp, #wp-admin-bar-bepluspb-ccss ) > .ab-item::before {
-	content: "";
-	flex: none;
-	width: 18px;
-	height: 18px;
-	margin: 0;
-	padding: 0;
-	background: currentcolor;
-	color: inherit;
-	-webkit-mask: var( --bepluspb-icon ) center / 18px no-repeat;
-	mask: var( --bepluspb-icon ) center / 18px no-repeat;
-}
-#wp-admin-bar-bepluspb-off { --bepluspb-icon: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'/%3E%3C/svg%3E" ); }
-#wp-admin-bar-bepluspb-lcp { --bepluspb-icon: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 15a8 8 0 0 1 16 0M12 15l4-4M4 19h16'/%3E%3C/svg%3E" ); }
-#wp-admin-bar-bepluspb-ccss { --bepluspb-icon: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6l-5 6 5 6M16 6l5 6-5 6'/%3E%3C/svg%3E" ); }
-
-#wpadminbar #wp-admin-bar-bepluspb-cache #wp-admin-bar-bepluspb-cache-panel > .ab-item { padding: 0; }
-#wpadminbar .bepluspb-ab-panel { padding: 12px 16px 16px; }
-#wpadminbar #wp-admin-bar-bepluspb-ccss + #wp-admin-bar-bepluspb-cache-panel .bepluspb-ab-panel { margin-top: 6px; border-top: 1px solid #2c3860; }
-#wpadminbar #wp-admin-bar-bepluspb-state + #wp-admin-bar-bepluspb-cache-panel .bepluspb-ab-panel { padding-top: 6px; }
-#wpadminbar .bepluspb-ab-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; color: #b4bdd3; font-size: 13px; line-height: 20px; }
-#wpadminbar .bepluspb-ab-row :is( span, strong ) { color: inherit; font-size: 13px; line-height: 20px; }
+#wpadminbar #wp-admin-bar-bepluspb-cache #wp-admin-bar-bepluspb-cache-panel > .ab-item { display: block; margin-bottom: 6px; padding: 0 16px 12px; border-bottom: 1px solid #2c3860; }
+/* Themes style bare form, p, strong and button elements: "all: unset" starts from nothing. */
+#wpadminbar .bepluspb-ab-panel button::before,
+#wpadminbar .bepluspb-ab-panel button::after { content: none; }
+#wpadminbar .bepluspb-ab-row { all: unset; display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; color: #b4bdd3; }
+#wpadminbar .bepluspb-ab-row > * { all: unset; color: inherit; font-size: 13px; line-height: 20px; }
 #wpadminbar .bepluspb-ab-row strong { color: #fff; font-weight: 600; }
 
+#wpadminbar #wp-admin-bar-bepluspb-cache :is( #wp-admin-bar-bepluspb-lcp, #wp-admin-bar-bepluspb-ccss ) + #wp-admin-bar-bepluspb-settings { margin-top: 6px; padding-top: 6px; border-top: 1px solid #2c3860; }
+#wpadminbar #wp-admin-bar-bepluspb-cache #wp-admin-bar-bepluspb-settings { padding-bottom: 6px; }
+
 /* The clear buttons are one-click POST forms. */
-#wpadminbar .bepluspb-ab-panel form { margin-top: 10px; }
+#wpadminbar .bepluspb-ab-panel form { all: unset; display: block; margin: 0 0 10px; }
+#wpadminbar .bepluspb-ab-row + .bepluspb-object-purge-control form { margin: 10px 0 0; }
 #wpadminbar .bepluspb-ab-panel button {
+	all: unset;
 	display: block;
 	box-sizing: border-box;
 	width: 100%;
-	height: auto;
 	min-height: 36px;
-	margin: 0;
 	padding: 7px 14px;
 	border: 1px solid #7384a3;
 	border-radius: 6px;
-	background: transparent;
-	box-shadow: none;
 	color: #fff;
 	font-size: 13px;
 	font-weight: 600;
 	line-height: 20px;
 	text-align: center;
-	text-shadow: none;
 	cursor: pointer;
 }
 #wpadminbar .bepluspb-ab-panel button:hover { background: #1f2a4d; }
@@ -89,6 +94,35 @@
 #wpadminbar .bepluspb-ab-panel .bepluspb-ab-purge-form button:hover { border-color: #b83200; background: #b83200; }
 #wpadminbar .bepluspb-ab-panel button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #wpadminbar .bepluspb-ab-panel button:disabled { opacity: .6; cursor: default; }
+
+/* Tablets: the item is near the end of the bar, so the menu opens towards the start and stays on the screen. */
+@media ( min-width: 783px ) and ( max-width: 1100px ) {
+	#wpadminbar #wp-admin-bar-bepluspb-cache > .ab-sub-wrapper { inset-inline-end: 0; }
+}
+/* Phones: core hides every item it does not know and makes the bar 46 px high. Icon only, with a mark for the state. */
+@media ( max-width: 782px ) {
+	#wpadminbar #wp-admin-bar-bepluspb-cache { display: block; position: static; }
+	#wpadminbar .bepluspb-ab-short { position: relative; justify-content: center; width: 52px; height: 46px; }
+	#wpadminbar .bepluspb-ab-text { display: none; }
+	#wpadminbar #wp-admin-bar-bepluspb-cache .bepluspb-ab-short .bepluspb-ab-bolt { width: 28px; height: 28px; }
+	#wpadminbar .bepluspb-ab-pill { position: absolute; inset-block-start: 9px; inset-inline-end: 9px; box-sizing: border-box; width: 11px; height: 11px; padding: 0; font-size: 0; }
+	#wpadminbar :is( .is-on, .is-off ) .bepluspb-ab-pill { display: none; }
+	#wpadminbar #wp-admin-bar-bepluspb-cache .ab-submenu .ab-item { padding: 12px 16px; font-size: 15px; }
+	#wpadminbar .bepluspb-ab-panel button { min-height: 44px; font-size: 15px; }
+}
+/* A network has one more icon (My Sites): on a narrow phone ours would push the account menu
+   to a second line. Core shows the comments from 401 px. */
+@media ( max-width: 363px ), ( min-width: 401px ) and ( max-width: 415px ) {
+	#wpadminbar #wp-admin-bar-my-sites ~ #wp-admin-bar-bepluspb-cache { display: none; }
+}
+@media ( max-width: 600px ) {
+	#wpadminbar #wp-admin-bar-bepluspb-cache > .ab-sub-wrapper { width: 100%; }
+}
+@media ( forced-colors: active ) {
+	#wpadminbar #wp-admin-bar-bepluspb-cache .bepluspb-ab-bolt,
+	#wpadminbar #wp-admin-bar-bepluspb-cache .ab-submenu .ab-item::before { background: CanvasText; }
+	#wpadminbar .bepluspb-ab-pill { border: 1px solid; }
+}
 
 /* ---- Result of "Clear all cache" ------------------------------------------ */
 .notice .bepluspb-purge-rows { margin: 0 0 10px; }

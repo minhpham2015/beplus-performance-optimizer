@@ -192,7 +192,7 @@ serves every page of that type and every language.
 
 **Generate Critical CSS**
 Open a page of your site while logged in as an administrator and choose
-Beplus Performance Booster → "Generate Critical CSS (this page type)" in the admin
+Beplus → "Generate Critical CSS (this page type)" in the admin
 bar. The page is analysed on phone, tablet, desktop and large-screen sized copies (and a little below the first screen) and the
 result is saved for that page type. Everything runs in your browser; nothing is
 sent anywhere except to your own site when you press Save. You can also paste CSS
@@ -221,7 +221,7 @@ page.
 
 **Analyze LCP (admin bar)**
 Open a page while logged in as an administrator and choose
-Beplus Performance Booster → "Analyze LCP (this page)". The plugin finds the LCP
+Beplus → "Analyze LCP (this page)". The plugin finds the LCP
 element for mobile and desktop in your browser, tells you what is wrong with it
 (lazy-loaded, no priority, found late through CSS, or text instead of an image) and
 can add the image to Priority Images for you.
@@ -518,9 +518,10 @@ Shows how many CSS and JS files are currently stored in the cache directory
 (`wp-content/uploads/bepluspb-cache/`). Use the "Clear CSS/JS Cache" button to delete
 all cached files; they are regenerated on the next page load.
 
-The "Beplus Performance Booster" item in the WordPress admin bar (visible to administrators on
-both the front-end and back-end) shows cache size and file count in a dropdown panel
-and provides a one-click button to clear the cache.
+The "Beplus" item in the WordPress admin bar (visible to administrators on both the front-end
+and back-end) shows whether the optimizations are on, off or in Safe testing. Its menu has a
+one-click button to clear the cache, the cache size and file count, the tools for the page you
+are viewing (front-end only) and a link to the settings.
 
 ---
 

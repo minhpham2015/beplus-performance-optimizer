@@ -1569,7 +1569,7 @@ else :
 						</p>
 						<p class="description">
 							<strong><?php esc_html_e( 'Easiest way:', 'beplus-performance-booster' ); ?></strong>
-							<?php esc_html_e( 'open the page as an administrator and choose Beplus Performance Booster → "Analyze LCP (this page)" in the admin bar.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'open the page as an administrator and choose Beplus → "Analyze LCP (this page)" in the admin bar.', 'beplus-performance-booster' ); ?>
 						</p>
 						<?php
 						self::more(
@@ -1698,7 +1698,7 @@ else :
 						</div>
 						<p class="description">
 							<strong><?php esc_html_e( 'Easiest way:', 'beplus-performance-booster' ); ?></strong>
-							<?php esc_html_e( 'open a page of that type as an administrator and choose Beplus Performance Booster → "Generate Critical CSS (this page type)" in the admin bar.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'open a page of that type as an administrator and choose Beplus → "Generate Critical CSS (this page type)" in the admin bar.', 'beplus-performance-booster' ); ?>
 						</p>
 						<?php
 						self::more(

@@ -60,4 +60,48 @@ t_ok( 'error' === $r['type'] && 'Already being cleared.' === $r['title'] && arra
 $r = $sum( array( 'scope' => 'object', 'overall' => 'success', 'layers' => array( 'object_cache' => array( 'status' => 'success', 'message' => 'Object cache cleared.' ) ) ) );
 t_ok( 'Object cache cleared' === $r['title'] && array() === $r['rows'], 'object cache: said once' );
 
+// ---- the menu itself, in every state ----
+function current_user_can( $c ) { return true; }
+function is_admin() { return $GLOBALS['t_admin']; }
+function is_ssl() { return false; }
+function admin_url( $p = '' ) { return 'http://x.test/wp-admin/' . $p; }
+function esc_html( $t ) { return htmlspecialchars( $t, ENT_QUOTES ); }
+function esc_attr( $t ) { return esc_html( $t ); }
+function esc_html__( $t, $d = '' ) { return esc_html( $t ); }
+function esc_attr__( $t, $d = '' ) { return esc_html( $t ); }
+function esc_url( $u ) { return $u; }
+function esc_url_raw( $u ) { return $u; }
+function wp_unslash( $v ) { return $v; }
+function sanitize_text_field( $v ) { return $v; }
+function wp_nonce_field( $a, $name, $r = true, $e = true ) { return '<input type="hidden" name="' . $name . '">'; }
+function add_query_arg( $k, $v ) { return '/page/?' . $k . '=' . $v; }
+function remove_query_arg( $k ) { return '/page/'; }
+function bepluspb_get_options() { return $GLOBALS['t_opts']; }
+function bepluspb_is_bypass_request() { return $GLOBALS['t_bypass']; }
+class BEPLUSPB_Minify { public static function get_cache_stats() { return array( 'count' => 2, 'size' => 2048 ); } public static function human_filesize( $b ) { return '2 KB'; } }
+class BEPLUSPB_Object_Cache { public static function is_managed_here() { return false; } }
+class T_Bar { public $nodes = array(); public function add_node( $a ) { $this->nodes[ $a['id'] ] = $a; } }
+$menu_for = static function ( $opts, $is_admin = false, $bypass = false ) {
+	$GLOBALS['t_opts'] = $opts; $GLOBALS['t_admin'] = $is_admin; $GLOBALS['t_bypass'] = $bypass;
+	$b = new T_Bar();
+	BEPLUSPB_Admin::add_admin_bar_menu( $b );
+	return $b->nodes;
+};
+$on = array( 'cache_enabled' => 1, 'page_cache_enabled' => 1 );
+$m  = $menu_for( $on );
+t_ok( array( 'bepluspb-cache', 'bepluspb-state', 'bepluspb-cache-panel', 'bepluspb-off', 'bepluspb-lcp', 'bepluspb-ccss', 'bepluspb-settings' ) === array_keys( $m ), 'front end: state, clear, tools, settings; the ids the scripts use are kept' );
+t_ok( false !== strpos( $m['bepluspb-cache']['title'], '<span class="screen-reader-text">Beplus Performance Booster: Optimizations are on</span>' ) && false !== strpos( $m['bepluspb-cache']['title'], '>On</span>' ), 'the short item says its state in a word, and everything to screen readers' );
+t_ok( '#bepluspb-lcp' === $m['bepluspb-lcp']['href'] && '#bepluspb-ccss' === $m['bepluspb-ccss']['href'] && '/page/?bepluspb_off=1' === $m['bepluspb-off']['href'], 'links of the tools' );
+$panel = $m['bepluspb-cache-panel']['title'];
+t_ok( false !== strpos( $panel, '2 KB · 2 files' ) && false !== strpos( $panel, '<span>Page cache</span><strong>On</strong>' ) && false === strpos( $panel, 'Cloudflare</span>' ), 'what is stored; Cloudflare only when it is used' );
+$m = $menu_for( $on, true );
+t_ok( array( 'bepluspb-cache', 'bepluspb-state', 'bepluspb-cache-panel', 'bepluspb-settings' ) === array_keys( $m ), 'wp-admin: no page tools' );
+$m = $menu_for( array( 'cache_enabled' => 0, 'safe_mode_admins_only' => 1, 'page_cache_enabled' => 1 ) );
+t_ok( false !== strpos( $m['bepluspb-cache']['title'], 'is-off' ) && ! isset( $m['bepluspb-off'] ) && isset( $m['bepluspb-lcp'] ) && false !== strpos( $m['bepluspb-cache-panel']['title'], '<strong>Off</strong>' ), 'off wins over Safe testing, and there is nothing to compare with' );
+$m = $menu_for( $on + array( 'safe_mode_admins_only' => 1, 'cloudflare_enabled' => 1 ) );
+t_ok( false !== strpos( $m['bepluspb-cache']['title'], '>Testing</span>' ) && false !== strpos( $m['bepluspb-state']['title'], 'visitors see the original site' ) && false !== strpos( $m['bepluspb-cache-panel']['title'], '<strong>Paused</strong>' ) && false !== strpos( $m['bepluspb-cache-panel']['title'], '<span>Cloudflare</span><strong>On</strong>' ), 'Safe testing: said in the bar, page cache paused' );
+$m = $menu_for( $on, false, true );
+t_ok( '/page/' === $m['bepluspb-off']['href'] && false !== strpos( $m['bepluspb-state']['title'], 'This page is shown without optimizations' ), '?bepluspb_off=1: says so and leads back' );
+t_ok( false !== strpos( $menu, '#wpadminbar #wp-admin-bar-bepluspb-cache { display: block;' ), 'shown on phones, where core hides items it does not know' );
+
 echo "PASS: $n admin bar purge form / deep-link assertions\n";
