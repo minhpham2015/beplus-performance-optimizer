@@ -540,9 +540,10 @@ Like other front-end optimisations, this is skipped for logged-in administrators
 Default: empty
 
 Your CDN pull-zone domain — for example, the hostname assigned when you add
-this site as a CDN zone with a provider such as [QUIC.cloud](https://quic.cloud/)
-(e.g. `https://xxxxxxxx.quic.cloud`), BunnyCDN, or KeyCDN, or a custom domain
-CNAME'd to one. This is a generic pull-zone rewriter and works with any CDN
+this site as a CDN zone with a provider such as BunnyCDN
+(e.g. `https://your-zone.b-cdn.net`) or KeyCDN, or a custom domain
+CNAME'd to one. Cloudflare and QUIC.cloud have no such address: they work
+through DNS, so leave the CDN off for them. This is a generic pull-zone rewriter and works with any CDN
 provider — it is not an official integration with any of them.
 
 **File Types**

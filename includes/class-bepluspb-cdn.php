@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Rewrites local static-asset URLs (enqueued CSS/JS, media library images,
  * images/links inside post content, and matching URLs anywhere in the
- * rendered page) to a CDN host — e.g. a pull-zone domain from QUIC.cloud,
+ * rendered page) to a CDN host — e.g. a pull-zone domain from
  * BunnyCDN, KeyCDN, or any other provider, or a custom domain CNAME'd to one.
  *
  * Only same-host URLs whose path ends in an allowed file extension are
@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class BEPLUSPB_CDN {
 
 	/**
-	 * Normalised CDN base, e.g. "https://xxxxxxxx.quic.cloud" (no trailing slash).
+	 * Normalised CDN base, e.g. "https://your-zone.b-cdn.net" (no trailing slash).
 	 *
 	 * @var string
 	 */
