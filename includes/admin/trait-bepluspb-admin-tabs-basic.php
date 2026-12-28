@@ -278,6 +278,7 @@ else :
 		$types   = BEPLUSPB_Delay_Rules::available_page_types();
 		$presets = BEPLUSPB_Delay_Rules::presets();
 		$rules   = isset( $opts['js_delay_rules'] ) && is_array( $opts['js_delay_rules'] ) ? $opts['js_delay_rules'] : array();
+		self::render_delay_skip_row( $opts );
 		?>
 		<!-- Exclude from Delay JS only -->
 				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_js_delay" data-bpb-hint="Has no effect until “Delay JS” is on.">
@@ -475,6 +476,68 @@ else :
 				})();
 				</script>
 
+		<?php
+	}
+
+	/**
+	 * Third-party services and plugins that Delay JS leaves alone on every page.
+	 *
+	 * @param array $opts Options.
+	 */
+	private static function render_delay_skip_row( $opts ) {
+		$name     = BEPLUSPB_OPTIONS_KEY . '[js_delay_skip]';
+		$skip     = BEPLUSPB_Delay_Rules::sanitize_skip( isset( $opts['js_delay_skip'] ) ? $opts['js_delay_skip'] : array() );
+		$services = BEPLUSPB_Delay_Rules::services();
+		$plugins  = BEPLUSPB_Delay_Rules::site_plugins();
+		foreach ( $skip['plugins'] as $slug ) {
+			if ( ! isset( $plugins[ $slug ] ) ) {
+				/* translators: %s: plugin folder. */
+				$plugins[ $slug ] = sprintf( __( '%s (not active)', 'beplus-performance-booster' ), $slug ); // Stays visible, so it can be unticked.
+			}
+		}
+		$keywords = implode( ' ', array_merge( array_column( $services, 1 ), array_values( $plugins ) ) );
+		?>
+				<!-- Services and plugins that are never delayed -->
+				<div class="bepluspb-form-row" data-bpb-requires="bepluspb_js_delay" data-bpb-hint="Has no effect until “Delay JS” is on.">
+					<div class="bepluspb-form-row-label" data-keywords="<?php echo esc_attr( $keywords ); ?>">
+						<label><?php esc_html_e( 'Never delay these services and plugins', 'beplus-performance-booster' ); ?></label>
+						<p class="bepluspb-row-desc"><?php esc_html_e( 'Ticked ones run at once on every page. Tick only what stops working: each one makes the page a little slower.', 'beplus-performance-booster' ); ?></p>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<details class="bepluspb-pick" <?php echo $skip['services'] ? 'open' : ''; ?>>
+							<summary><?php esc_html_e( 'Third-party services', 'beplus-performance-booster' ); ?> <span class="bepluspb-pick-count"></span></summary>
+							<?php foreach ( BEPLUSPB_Delay_Rules::service_groups() as $group => $label ) : ?>
+							<fieldset>
+								<legend><?php echo esc_html( $label ); ?></legend>
+								<?php foreach ( $services as $id => $service ) : ?>
+									<?php if ( $group === $service[0] ) : ?>
+								<label><input type="checkbox" name="<?php echo esc_attr( $name . '[services][' . $id . ']' ); ?>" value="1" <?php checked( in_array( $id, $skip['services'], true ) ); ?>> <span><?php echo esc_html( $service[1] ); ?></span></label>
+									<?php endif; ?>
+								<?php endforeach; ?>
+							</fieldset>
+							<?php endforeach; ?>
+							<p class="description"><?php esc_html_e( 'Payment and CAPTCHA scripts (Automatic exclusions) and cookie banners are not listed: they already run at once.', 'beplus-performance-booster' ); ?></p>
+						</details>
+						<details class="bepluspb-pick" <?php echo $skip['plugins'] ? 'open' : ''; ?>>
+							<summary><?php esc_html_e( 'Plugins on this site', 'beplus-performance-booster' ); ?> <span class="bepluspb-pick-count"></span></summary>
+							<?php if ( $plugins ) : ?>
+							<fieldset>
+								<legend class="screen-reader-text"><?php esc_html_e( 'Plugins on this site', 'beplus-performance-booster' ); ?></legend>
+								<?php foreach ( $plugins as $slug => $label ) : ?>
+								<label><input type="checkbox" name="<?php echo esc_attr( $name . '[plugins][' . $slug . ']' ); ?>" value="1" <?php checked( in_array( (string) $slug, $skip['plugins'], true ) ); ?>> <span><?php echo esc_html( $label ); ?>
+									<?php if ( BEPLUSPB_Delay_Rules::plugin_is_automatic( (string) $slug, $opts ) ) : ?>
+									<em><?php esc_html_e( 'already runs at once', 'beplus-performance-booster' ); ?></em>
+									<?php endif; ?>
+								</span></label>
+								<?php endforeach; ?>
+							</fieldset>
+							<p class="description"><?php esc_html_e( 'Covers the script files in the plugin folder, the libraries they need and their settings.', 'beplus-performance-booster' ); ?></p>
+							<?php else : ?>
+							<p class="description"><?php esc_html_e( 'No other plugin is active.', 'beplus-performance-booster' ); ?></p>
+							<?php endif; ?>
+						</details>
+					</div>
+				</div>
 		<?php
 	}
 

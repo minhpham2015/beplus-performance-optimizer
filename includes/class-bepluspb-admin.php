@@ -357,6 +357,7 @@ class BEPLUSPB_Admin {
 		if ( isset( $input['js_delay_form'] ) ) {
 			$sanitized['js_delay_exclude'] = BEPLUSPB_Delay_Rules::sanitize_text( isset( $input['js_delay_exclude'] ) ? sanitize_textarea_field( $input['js_delay_exclude'] ) : '', $delay_errors );
 			$sanitized['js_delay_rules']   = BEPLUSPB_Delay_Rules::sanitize_rules( isset( $input['js_delay_rules'] ) ? $input['js_delay_rules'] : array(), $delay_errors );
+			$sanitized['js_delay_skip']    = BEPLUSPB_Delay_Rules::sanitize_skip( isset( $input['js_delay_skip'] ) ? $input['js_delay_skip'] : array() );
 			// "Clear list" ticks: forget the scripts seen on debug visits for those page types.
 			if ( isset( $input['js_delay_seen_clear'] ) && is_array( $input['js_delay_seen_clear'] ) ) {
 				BEPLUSPB_Delay_Rules::forget_seen( array_keys( array_filter( $input['js_delay_seen_clear'] ) ) );
@@ -372,6 +373,7 @@ class BEPLUSPB_Admin {
 		} else {
 			$sanitized['js_delay_exclude'] = isset( $delay_saved['js_delay_exclude'] ) ? (string) $delay_saved['js_delay_exclude'] : '';
 			$sanitized['js_delay_rules']   = isset( $delay_saved['js_delay_rules'] ) && is_array( $delay_saved['js_delay_rules'] ) ? $delay_saved['js_delay_rules'] : array();
+			$sanitized['js_delay_skip']    = BEPLUSPB_Delay_Rules::sanitize_skip( isset( $delay_saved['js_delay_skip'] ) ? $delay_saved['js_delay_skip'] : array() );
 		}
 		if ( $delay_errors ) {
 			add_settings_error(

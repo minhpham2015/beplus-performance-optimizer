@@ -19,6 +19,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Object cache, "Install or remove":** space between the notice and the buttons; an older drop-in shows "Installed, needs an update" and an "Update drop-in" button, and the warning goes away once it is updated. Main buttons no longer turn blue when focused.
 
 ### Added
+- **Delay JS: "Never delay these services and plugins"** (`js_delay_skip`, `BEPLUSPB_Delay_Rules::services()`/`site_plugins()`): 33 third-party services and the site's active plugins to tick, for every page. Delay only, not Defer or Minify. Services also match their inline snippet; plugins match by folder.
+- Fix: Delay JS (Simple) with Minify JS on: a Delay-only keyword from the original address (`plugins/name/`) did not match the renamed file. Rules now look at the registered address too.
 - **Settings search** in the header. `admin.js` builds it from the rows on the page (add-on pages included, field contents left out); choosing a result opens its page and collapsed section.
 - **Filter `bepluspb_admin_tab_meta` for add-ons:** menu group, icon, badge and introduction of an added page, or `attach` to show it below a built-in one. Pages of add-ons that do not use it are listed under "Insight".
 - Fix: any switch that saves by itself (All optimizations, Safe testing, Recommended settings) emptied `auto_exclude_off`: `BEPLUSPB_Compat::sanitize_skipped()` did not accept its own stored form. In 1.3.10 and earlier too.

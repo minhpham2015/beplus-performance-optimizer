@@ -2,7 +2,8 @@
 /**
  * Delay JS exclusions that only apply to Delay JS (not to Defer or Minify) and that can depend on the page type.
  *
- * Three sources feed one matcher:
+ * These sources feed one matcher:
+ * - third-party services and plugins ticked for every page (`js_delay_skip`);
  * - the global "Exclude from Delay JS" box (`js_delay_exclude`), which understands `re:<pattern>` lines;
  * - presets (gallery, variations, PPOM, XStore...) ticked for a page type (`js_delay_rules`);
  * - the extra keywords typed for that page type.
@@ -47,7 +48,7 @@ class BEPLUSPB_Delay_Rules {
 	private static $page_type = null;
 
 	/**
-	 * Parsed rules of this request: array( array( 'kind' => 'kw'|'re'|'handle', 'value' => string, 'why' => string, 'user' => typed by the administrator ) ).
+	 * Parsed rules of this request: array( array( 'kind' => 'kw'|'re'|'handle'|'code' (inline code only), 'value' => string, 'why' => string, 'user' => typed by the administrator ) ).
 	 *
 	 * @var array|null
 	 */
@@ -404,6 +405,193 @@ class BEPLUSPB_Delay_Rules {
 	}
 
 	// -------------------------------------------------------------------------
+	// Third-party services and plugins that run at once on every page (`js_delay_skip`)
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Headings of the third-party list.
+	 *
+	 * @return array id => label
+	 */
+	public static function service_groups() {
+		return array(
+			'analytics' => __( 'Analytics', 'beplus-performance-booster' ),
+			'ads'       => __( 'Ads and marketing', 'beplus-performance-booster' ),
+			'chat'      => __( 'Chat', 'beplus-performance-booster' ),
+			'media'     => __( 'Maps, video and embeds', 'beplus-performance-booster' ),
+		);
+	}
+
+	/**
+	 * Third-party services: id => array( group, label (a brand name), URL keywords, keywords of its inline snippet ).
+	 * URL keywords also match inline code, because a snippet that loads the file contains its address.
+	 *
+	 * @return array
+	 */
+	public static function services() {
+		return array(
+			'google_analytics'   => array( 'analytics', 'Google Analytics (gtag.js)', array( 'googletagmanager.com/gtag/', 'google-analytics.com' ), array( 'gtag(' ) ),
+			'google_tag_manager' => array( 'analytics', 'Google Tag Manager', array( 'googletagmanager.com/gtm.js' ), array( 'gtm.start' ) ),
+			'clarity'            => array( 'analytics', 'Microsoft Clarity', array( 'clarity.ms' ), array() ),
+			'hotjar'             => array( 'analytics', 'Hotjar', array( 'static.hotjar.com' ), array( '_hjSettings' ) ),
+			'matomo'             => array( 'analytics', 'Matomo', array( 'matomo.js', 'piwik.js', 'cdn.matomo.cloud' ), array( '_paq.push' ) ),
+			'plausible'          => array( 'analytics', 'Plausible', array( 'plausible.io/js/' ), array() ),
+			'yandex_metrica'     => array( 'analytics', 'Yandex Metrica', array( 'mc.yandex.ru' ), array() ),
+			'ab_testing'         => array( 'analytics', 'A/B testing (VWO, Optimizely)', array( 'visualwebsiteoptimizer.com', 'cdn.optimizely.com' ), array( '_vwo_code' ) ),
+			'facebook_pixel'     => array( 'ads', 'Facebook (Meta) Pixel', array( '/fbevents.js' ), array( 'fbq(' ) ),
+			'google_ads'         => array( 'ads', 'Google Ads and AdSense', array( 'googlesyndication.com', 'googleadservices.com', 'doubleclick.net' ), array( 'adsbygoogle' ) ),
+			'tiktok_pixel'       => array( 'ads', 'TikTok Pixel', array( 'analytics.tiktok.com' ), array( 'ttq.' ) ),
+			'pinterest_tag'      => array( 'ads', 'Pinterest Tag', array( 's.pinimg.com/ct' ), array( 'pintrk(' ) ),
+			'linkedin_insight'   => array( 'ads', 'LinkedIn Insight Tag', array( 'snap.licdn.com' ), array( '_linkedin_partner_id' ) ),
+			'microsoft_ads'      => array( 'ads', 'Microsoft Ads', array( 'bat.bing.com' ), array() ),
+			'x_pixel'            => array( 'ads', 'X (Twitter) Pixel', array( 'static.ads-twitter.com' ), array( 'twq(' ) ),
+			'snapchat_pixel'     => array( 'ads', 'Snapchat Pixel', array( 'sc-static.net/scevent' ), array( 'snaptr(' ) ),
+			'klaviyo'            => array( 'ads', 'Klaviyo', array( 'static.klaviyo.com' ), array( '_learnq' ) ),
+			'mailchimp'          => array( 'ads', 'Mailchimp', array( 'chimpstatic.com', 'list-manage.com' ), array() ),
+			'tawk'               => array( 'chat', 'Tawk.to', array( 'embed.tawk.to' ), array( 'Tawk_API' ) ),
+			'crisp'              => array( 'chat', 'Crisp', array( 'client.crisp.chat' ), array( 'CRISP_WEBSITE_ID' ) ),
+			'intercom'           => array( 'chat', 'Intercom', array( 'widget.intercom.io' ), array( 'intercomSettings' ) ),
+			'tidio'              => array( 'chat', 'Tidio', array( 'code.tidio.co' ), array() ),
+			'zendesk'            => array( 'chat', 'Zendesk', array( 'static.zdassets.com' ), array( 'zESettings' ) ),
+			'livechat'           => array( 'chat', 'LiveChat', array( 'cdn.livechatinc.com' ), array( '__lc.license' ) ),
+			'hubspot'            => array( 'chat', 'HubSpot (chat, forms, tracking)', array( 'js.hs-scripts.com', 'js.hsforms.net', 'js.hs-analytics.net' ), array( 'hbspt.' ) ),
+			'facebook_sdk'       => array( 'chat', 'Facebook SDK (Messenger, page plugin)', array( 're:connect\\.facebook\\.net/[^/]+/sdk' ), array( 'fbAsyncInit' ) ),
+			'zalo'               => array( 'chat', 'Zalo', array( 'sp.zalo.me' ), array() ),
+			'google_maps'        => array( 'media', 'Google Maps', array( 'maps.googleapis.com/maps/api', 'maps.google.com/maps/api' ), array( 'google.maps.' ) ),
+			'youtube'            => array( 'media', 'YouTube player', array( 'youtube.com/iframe_api', 'youtube.com/player_api' ), array( 'YT.Player' ) ),
+			'vimeo'              => array( 'media', 'Vimeo player', array( 'player.vimeo.com/api' ), array( 'Vimeo.Player' ) ),
+			'social_embeds'      => array( 'media', 'Instagram and X (Twitter) embeds', array( 'instagram.com/embed.js', 'platform.twitter.com/widgets.js' ), array() ),
+			'trustpilot'         => array( 'media', 'Trustpilot', array( 'widget.trustpilot.com' ), array() ),
+			'calendly'           => array( 'media', 'Calendly', array( 'assets.calendly.com' ), array( 'Calendly.' ) ),
+		);
+	}
+
+	/**
+	 * Active plugins of this site: folder => name. Single-file plugins have no folder to match and are left out.
+	 *
+	 * @return array
+	 */
+	public static function site_plugins() {
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$active = array_map( 'strval', (array) get_option( 'active_plugins', array() ) );
+		if ( function_exists( 'is_multisite' ) && is_multisite() ) {
+			$active = array_merge( $active, array_map( 'strval', array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) ) );
+		}
+		$out = array();
+		foreach ( get_plugins() as $file => $data ) {
+			$slug = dirname( (string) $file );
+			// Not this plugin or its add-on: they have nothing to keep out.
+			if ( in_array( $file, $active, true ) && self::valid_slug( $slug ) && 0 !== strpos( $slug, 'beplus-performance-' ) ) {
+				$out[ $slug ] = ! empty( $data['Name'] ) ? wp_strip_all_tags( $data['Name'] ) : $slug;
+			}
+		}
+		natcasesort( $out );
+		return $out;
+	}
+
+	/**
+	 * Whether other rules already keep a plugin's scripts out of Delay JS (Automatic exclusions, built-in list).
+	 *
+	 * @param string $slug Plugin folder.
+	 * @param array  $opts Options.
+	 * @return bool
+	 */
+	public static function plugin_is_automatic( $slug, $opts ) {
+		if ( BEPLUSPB_JS::is_builtin_excluded( '/' . $slug . '/' ) ) {
+			return true;
+		}
+		$context = isset( $opts['js_delay_mode'] ) && 'advanced' === $opts['js_delay_mode'] ? 'delay_advanced' : '';
+		foreach ( BEPLUSPB_Compat::automatic( $opts, 'js', $context ) as $keyword ) {
+			if ( 0 === strpos( $keyword, $slug . '/' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * A plugin folder name that may be stored and matched.
+	 *
+	 * @param mixed $slug Folder.
+	 * @return bool
+	 */
+	private static function valid_slug( $slug ) {
+		return self::valid_handle( $slug ) && '' !== trim( $slug, '.' );
+	}
+
+	/**
+	 * Clean the ticked services and plugins.
+	 *
+	 * @param mixed $posted Checkbox names (id => 1) or the stored lists, under `services` and `plugins`.
+	 * @return array{services:string[],plugins:string[]}
+	 */
+	public static function sanitize_skip( $posted ) {
+		$clean = array(
+			'services' => array(),
+			'plugins'  => array(),
+		);
+		foreach ( array_keys( $clean ) as $kind ) {
+			if ( ! is_array( $posted ) || empty( $posted[ $kind ] ) || ! is_array( $posted[ $kind ] ) ) {
+				continue;
+			}
+			foreach ( $posted[ $kind ] as $key => $value ) {
+				// The stored form is a list (0 => id). A folder can be a number too, but its value is then "1".
+				$id = is_int( $key ) && is_string( $value ) && '1' !== $value ? $value : ( $value ? (string) $key : '' );
+				if ( 'services' === $kind ? isset( self::services()[ $id ] ) : self::valid_slug( $id ) ) {
+					$clean[ $kind ][] = $id;
+				}
+			}
+			$clean[ $kind ] = array_slice( array_values( array_unique( $clean[ $kind ] ) ), 0, self::MAX_FILES );
+		}
+		return $clean;
+	}
+
+	/**
+	 * The rules of the ticked services and plugins.
+	 *
+	 * @param mixed $skip Stored `js_delay_skip`.
+	 * @return array
+	 */
+	private static function skip_rules( $skip ) {
+		$skip     = self::sanitize_skip( $skip );
+		$services = self::services();
+		$rules    = array();
+		foreach ( $skip['services'] as $id ) {
+			/* translators: %s: service name. */
+			$why = sprintf( __( 'service %s', 'beplus-performance-booster' ), $services[ $id ][1] );
+			foreach ( $services[ $id ][2] as $url ) {
+				$regex   = 0 === strpos( $url, 're:' );
+				$rules[] = array(
+					'kind'  => $regex ? 're' : 'kw',
+					'value' => $regex ? self::compile_regex( substr( $url, 3 ) ) : $url,
+					'user'  => true,
+					'why'   => $why,
+				);
+			}
+			foreach ( $services[ $id ][3] as $code ) {
+				$rules[] = array(
+					'kind'  => 'code',
+					'value' => $code,
+					'user'  => true,
+					'why'   => $why,
+				);
+			}
+		}
+		$folder = defined( 'WP_PLUGIN_DIR' ) ? basename( WP_PLUGIN_DIR ) : 'plugins';
+		foreach ( $skip['plugins'] as $slug ) {
+			$rules[] = array(
+				'kind'  => 'kw',
+				'value' => '/' . $folder . '/' . $slug . '/',
+				/* translators: %s: plugin folder. */
+				'why'   => sprintf( __( 'plugin %s', 'beplus-performance-booster' ), $slug ),
+			);
+		}
+		return $rules;
+	}
+
+	// -------------------------------------------------------------------------
 	// Parsing, validation and saving
 	// -------------------------------------------------------------------------
 
@@ -583,6 +771,9 @@ class BEPLUSPB_Delay_Rules {
 		if ( ! empty( $opts['js_delay_exclude'] ) ) {
 			self::$rules = self::parse_text( $opts['js_delay_exclude'], __( 'Exclude from Delay JS box', 'beplus-performance-booster' ) );
 		}
+		if ( ! empty( $opts['js_delay_skip'] ) ) {
+			self::$rules = array_merge( self::$rules, self::skip_rules( $opts['js_delay_skip'] ) );
+		}
 		$type = self::page_type();
 		if ( '' !== $type && ! empty( $opts['js_delay_rules'][ $type ] ) && is_array( $opts['js_delay_rules'][ $type ] ) ) {
 			$page    = $opts['js_delay_rules'][ $type ];
@@ -654,9 +845,20 @@ class BEPLUSPB_Delay_Rules {
 	 * @return string Reason for the debug output, '' when no rule matches.
 	 */
 	public static function excluded_reason( $handle, $src ) {
-		$handle = strtolower( substr( (string) $handle, 0, self::MAX_SUBJECT ) );
+		$name   = (string) $handle;
+		$handle = strtolower( substr( $name, 0, self::MAX_SUBJECT ) );
 		$src    = substr( (string) $src, 0, self::MAX_SUBJECT );
-		foreach ( self::rules() as $rule ) {
+		$rules  = self::rules();
+		if ( ! $rules ) {
+			return '';
+		}
+		// Minify JS changed the URL to bepluspb-cache/{handle}-{hash}.js: the registered one still names the plugin.
+		$scripts  = '' !== $handle && function_exists( 'wp_scripts' ) ? wp_scripts() : null;
+		$original = isset( $scripts->registered[ $name ]->src ) && is_string( $scripts->registered[ $name ]->src ) ? substr( $scripts->registered[ $name ]->src, 0, self::MAX_SUBJECT ) : '';
+		foreach ( $rules as $rule ) {
+			if ( 'code' === $rule['kind'] ) {
+				continue;
+			}
 			if ( 'handle' === $rule['kind'] ) {
 				$want   = $rule['value'];
 				$prefix = '*' === substr( $want, -1 );
@@ -665,7 +867,7 @@ class BEPLUSPB_Delay_Rules {
 				}
 				continue;
 			}
-			foreach ( array( $src, $handle ) as $subject ) {
+			foreach ( array_unique( array( $src, $original, $handle ) ) as $subject ) {
 				if ( '' !== $subject && self::subject_matches( $rule, $subject ) ) {
 					return $rule['why'];
 				}
@@ -675,8 +877,8 @@ class BEPLUSPB_Delay_Rules {
 	}
 
 	/**
-	 * Why an inline script is kept out of Delay JS by the keyword/regex rules ('' when it is not). Presets are not
-	 * matched against code, only keywords and regular expressions.
+	 * Why an inline script is kept out of Delay JS by the keyword/regex rules ('' when it is not). Presets and plugins
+	 * are not matched against code, only services, keywords and regular expressions.
 	 *
 	 * @param string $content Inline code.
 	 * @return string

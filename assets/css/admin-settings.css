@@ -296,6 +296,15 @@
 
 /* ---- "Learn more" under a setting ---- */
 .bepluspb-more { margin: 6px 0 0; font-size: 13px; }
+/* Lists of services and plugins to tick. */
+.bepluspb-pick { margin-top: 10px; padding: 10px 14px; border: 1px solid var( --bpb-line ); border-radius: 6px; }
+.bepluspb-pick > summary { font-weight: 600; cursor: pointer; }
+.bepluspb-pick-count { color: var( --bpb-link ); }
+.bepluspb-pick fieldset { display: grid; grid-template-columns: repeat( auto-fill, minmax( 230px, 1fr ) ); gap: 6px 16px; margin-top: 12px; }
+.bepluspb-pick legend { padding: 0 0 6px; color: var( --bpb-muted ); font-size: 13px; font-weight: 600; }
+.bepluspb-pick label { display: flex; align-items: flex-start; gap: 8px; }
+.bepluspb-pick label > input[type="checkbox"] { flex: none; margin: 2px 0 0; }
+.bepluspb-pick label em { display: block; color: var( --bpb-muted ); font-size: 12px; font-style: normal; }
 .bepluspb-more > summary { width: fit-content; color: var( --bpb-link ); cursor: pointer; }
 .bepluspb-more > summary:hover { text-decoration: underline; }
 .bepluspb-more[open] { padding-bottom: 4px; }
