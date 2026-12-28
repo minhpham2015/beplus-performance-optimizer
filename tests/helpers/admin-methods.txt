@@ -58,6 +58,7 @@ render_card_transfer
 render_critical_css_card
 render_delay_debug_row
 render_delay_rules_rows
+render_delay_skip_row
 render_google_fonts_local_status
 render_header
 render_icon

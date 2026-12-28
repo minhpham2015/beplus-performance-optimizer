@@ -278,4 +278,30 @@ $rewrite->invoke( null, $html ); BEPLUSPB_Delay_Rules::save_seen();
 $s = BEPLUSPB_Delay_Rules::seen( 'shop' )['items'];
 t_ok( isset( $s['unrelated-slider'] ) && 'd' === $s['unrelated-slider']['s'] && false !== strpos( $s['unrelated-slider']['u'], 'some-slider/slider.js' ), 'an Advanced visit lists the delayed scripts with their URL' );
 
+
+// --- "Never delay": third-party services and plugins ---
+$DR = 'BEPLUSPB_Delay_Rules';
+$skip = $DR::sanitize_skip( array( 'services' => array( 'google_analytics' => '1', 'clarity' => '0', 'bogus' => '1' ), 'plugins' => array( 'slider' => '1', '../x' => '1', '..' => '1', 'a/b' => '1' ) ) );
+t_ok( array( 'services' => array( 'google_analytics' ), 'plugins' => array( 'slider' ) ) === $skip, 'only known services and plain folder names are kept' );
+t_ok( $skip === $DR::sanitize_skip( $skip ), 'the stored form survives another save' );
+t_ok( array( 'services' => array(), 'plugins' => array() ) === $DR::sanitize_skip( 'x' ), 'not an array' );
+foreach ( $DR::services() as $sid => $service ) {
+	t_ok( 1 === preg_match( '/^[a-z_]+$/D', $sid ) && 4 === count( $service ) && isset( $DR::service_groups()[ $service[0] ] ) && $service[2], "service $sid is complete" );
+	foreach ( $service[2] as $url ) {
+		t_ok( 0 === strpos( $url, 're:' ) ? '' !== $DR::compile_regex( substr( $url, 3 ) ) : strlen( $url ) >= 8, "service $sid: $url is usable and not too general" );
+	}
+}
+$GLOBALS['opts'] = array( 'js_delay_skip' => array( 'services' => array( 'google_analytics', 'facebook_sdk' ), 'plugins' => array( 'slider' ) ) );
+$GLOBALS['page'] = ''; $DR::reset();
+t_ok( '' !== $DR::excluded_reason( 'gtag', 'https://www.googletagmanager.com/gtag/js?id=G-1' ), 'service matched by address on every page' );
+t_ok( '' === $DR::excluded_reason( '', 'https://www.googletagmanager.com/gtm.js?id=GTM-1' ), 'another service of the same host stays delayed' );
+t_ok( '' !== $DR::inline_excluded_reason( "window.dataLayer=[];gtag('js',new Date());" ), 'its inline snippet runs at once' );
+t_ok( '' === $DR::inline_excluded_reason( "fbq('init','1');" ) && '' === $DR::excluded_reason( '', 'https://connect.facebook.net/en_US/fbevents.js' ), 'the pixel is not the SDK' );
+t_ok( '' !== $DR::excluded_reason( '', 'https://connect.facebook.net/vi_VN/sdk.js' ), 'SDK in any language' );
+t_ok( '' === $DR::excluded_reason( 'x', 'https://s.test/gtag(.js' ), 'code keywords are not compared with addresses' );
+t_ok( '' !== $DR::excluded_reason( '', 'https://cdn.test/wp-content/plugins/slider/a.js' ) && '' === $DR::excluded_reason( '', 'https://s.test/wp-content/plugins/my-slider/a.js' ), 'plugin matched by its exact folder' );
+t_ok( '' === $DR::inline_excluded_reason( 'var u="/wp-content/plugins/slider/";' ), 'a plugin is not looked for in code' );
+$GLOBALS['wps']->registered['Slide-JS'] = new WPS_Dep( 'https://s.test/wp-content/plugins/slider/a.js', array() );
+t_ok( '' !== $DR::excluded_reason( 'Slide-JS', 'https://s.test/wp-content/uploads/bepluspb-cache/slide-js-0123456789ab.js' ), 'plugin file renamed by Minify JS' );
+
 echo "PASS: Delay JS rules assertions ($n)\n";

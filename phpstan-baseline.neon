@@ -63,7 +63,7 @@ parameters:
 
 		-
 			message: '#^Action callback returns int but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 2
 			path: includes/class-bepluspb-ucss.php
 
@@ -75,13 +75,13 @@ parameters:
 
 		-
 			message: '#^Action callback returns array\{status\: string, matched\: int, deleted\: int, failed\: int\} but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 3
 			path: includes/class-bepluspb-page-cache.php
 
 		-
 			message: '#^Action callback returns int but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 2
 			path: includes/class-bepluspb-page-cache.php
 

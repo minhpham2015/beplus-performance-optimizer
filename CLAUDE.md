@@ -108,6 +108,8 @@ checking whether it would break the SVN slug binding).
   handles (jquery...) into the Advanced rules, and never add `to_do`/`done` to the dependency cache signature
   (they change per printed script and made it rebuild once per tag).
 - `includes/class-bepluspb-delay-rules.php` (`BEPLUSPB_Delay_Rules`) — Delay-ONLY exclusions (never Defer/Minify): the
+  "Never delay" list of third-party services and plugins (`js_delay_skip`: static `services()` list with URL and inline
+  keywords, plugins matched by folder; the Pro add-on adds to it per page through the option), the
   `js_delay_exclude` box, per page type presets/keywords (`js_delay_rules`, types product/shop/home from
   `page_type()`, resolved at `template_redirect` for Advanced) and the admin-only debug report. Match script HANDLE too
   (Minify renames files to `{handle}-{hash}.js`; Advanced reads it from the tag id). `re:` lines are compiled through

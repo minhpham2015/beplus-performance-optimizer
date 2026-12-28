@@ -470,6 +470,17 @@
 		if (delayModeRow) { delayModeRow.addEventListener('change', toggleDelaySubRows); }
 	}
 
+	// "Never delay": how many are ticked in each list.
+	document.querySelectorAll('.bepluspb-pick').forEach(function (box) {
+		var count = box.querySelector('.bepluspb-pick-count');
+		function show() {
+			var ticked = box.querySelectorAll('input:checked').length;
+			count.textContent = ticked ? '(' + ticked + ')' : '';
+		}
+		box.addEventListener('change', show);
+		show();
+	});
+
 	// Release-delay presets: the select fills the number field; "Custom" shows it.
 	var rdelayPreset = document.getElementById('bepluspb_js_delay_rdelay_preset');
 	var rdelayInput  = document.getElementById('bepluspb_js_delay_rdelay');

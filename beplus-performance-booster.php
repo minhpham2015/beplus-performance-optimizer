@@ -71,6 +71,7 @@ function bepluspb_default_options() {
 		'js_exclude'                         => '',
 		'js_delay_exclude'                   => '', // Exclude from Delay JS only (not Defer/Minify): keywords, `re:<pattern>` for a regular expression.
 		'js_delay_rules'                     => array(), // Per page type (product/shop/home): array( 'presets' => ids, 'keywords' => text ).
+		'js_delay_skip'                      => array(), // Never delayed on any page: array( 'services' => ids, 'plugins' => folders ).
 		'js_delay_debug'                     => 0,   // Administrators: ?bepluspb-delay-debug=1 prints which scripts are delayed/kept.
 		'js_ignore_optout'                   => '', // Keywords: delay matching scripts even if they carry data-cfasync="false", data-no-optimize... (e.g. gtm.start).
 

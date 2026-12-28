@@ -220,6 +220,13 @@
 .bepluspb-settings-wrap textarea { width: 100%; padding: 8px 12px; }
 
 .bepluspb-settings-wrap .bepluspb-form-row-field > .notice { margin: 12px 0 0 !important; }
+.bepluspb-settings-wrap .bepluspb-form-row-field > .notice:not( :last-child ) { margin-bottom: 16px !important; }
+.bepluspb-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.notice + .bepluspb-buttons { margin-top: 0; }
+.bepluspb-oc-result:not( :empty ) { margin-top: 10px; font-weight: 600; }
+.bepluspb-form-row-field > .bepluspb-oc-result + .description { margin-top: 10px; }
+.bepluspb-oc-restore { margin-top: 18px; }
+.bepluspb-form-row-field .bepluspb-check-label:not( :first-child ) > input[type="checkbox"] { flex: none; margin: 3px 0 0; }
 .bepluspb-warn { margin: 6px 0 0; color: var( --bpb-bad ); }
 .bepluspb-notice-warning { margin: 18px 0; padding: 8px 14px; }
 .bepluspb-dep-off .bepluspb-form-row-label > :not( .bepluspb-dep-hint ),
@@ -289,6 +296,15 @@
 
 /* ---- "Learn more" under a setting ---- */
 .bepluspb-more { margin: 6px 0 0; font-size: 13px; }
+/* Lists of services and plugins to tick. */
+.bepluspb-pick { margin-top: 10px; padding: 10px 14px; border: 1px solid var( --bpb-line ); border-radius: 6px; }
+.bepluspb-pick > summary { font-weight: 600; cursor: pointer; }
+.bepluspb-pick-count { color: var( --bpb-link ); }
+.bepluspb-pick fieldset { display: grid; grid-template-columns: repeat( auto-fill, minmax( 230px, 1fr ) ); gap: 6px 16px; margin-top: 12px; }
+.bepluspb-pick legend { padding: 0 0 6px; color: var( --bpb-muted ); font-size: 13px; font-weight: 600; }
+.bepluspb-pick label { display: flex; align-items: flex-start; gap: 8px; }
+.bepluspb-pick label > input[type="checkbox"] { flex: none; margin: 2px 0 0; }
+.bepluspb-pick label em { display: block; color: var( --bpb-muted ); font-size: 12px; font-style: normal; }
 .bepluspb-more > summary { width: fit-content; color: var( --bpb-link ); cursor: pointer; }
 .bepluspb-more > summary:hover { text-decoration: underline; }
 .bepluspb-more[open] { padding-bottom: 4px; }
@@ -346,7 +362,7 @@
 .bepluspb-settings-wrap .button { min-height: 40px; padding: 4px 16px; border-color: var( --bpb-control ); border-radius: 6px; background: #fff; color: var( --bpb-ink ); font-size: 14px; font-weight: 600; line-height: 30px; }
 .bepluspb-settings-wrap .button:hover { border-color: var( --bpb-ink ); background: var( --bpb-page ); color: var( --bpb-ink ); }
 .bepluspb-settings-wrap .button-primary { border-color: var( --bpb-accent ); background: var( --bpb-accent ); color: #fff; }
-.bepluspb-settings-wrap .button-primary:hover { border-color: var( --bpb-link ); background: var( --bpb-link ); color: #fff; }
+.bepluspb-settings-wrap .button-primary:is( :hover, :focus, :active ) { border-color: var( --bpb-link ); background: var( --bpb-link ); color: #fff; }
 .bepluspb-settings-wrap .button:disabled { border-color: var( --bpb-line ) !important; background: var( --bpb-page ) !important; color: var( --bpb-muted ) !important; }
 .bepluspb-link-button { min-height: 40px; padding: 0; border: 0; background: none; color: var( --bpb-link ); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .bepluspb-tip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin: 0 0 20px; padding: 8px 20px; border: 1px solid var( --bpb-line ); border-radius: 8px; background: #fff; }
