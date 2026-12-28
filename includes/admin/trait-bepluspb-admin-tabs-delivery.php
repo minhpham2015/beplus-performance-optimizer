@@ -468,13 +468,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 			<div class="bepluspb-card-header">
 				<h2><?php esc_html_e( 'Custom CDN (Pull Zone)', 'beplus-performance-booster' ); ?></h2>
 				<p>
-					<?php
-					printf(
-						/* translators: %s: link to quic.cloud */
-						esc_html__( 'Serve CSS, JS, images and fonts from a CDN. Create a zone with a provider such as %s, point it at this site, and paste its domain below.', 'beplus-performance-booster' ),
-						'<a href="https://quic.cloud/" target="_blank" rel="noopener noreferrer">QUIC.cloud</a>'
-					);
-					?>
+					<?php esc_html_e( 'Serve CSS, JavaScript, images and fonts from a CDN that gives you its own address (a "pull zone"), such as BunnyCDN or KeyCDN. Create a zone for this site there and paste its address below.', 'beplus-performance-booster' ); ?>
 				</p>
 			</div>
 			<div class="bepluspb-card-body">
@@ -504,13 +498,13 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 							name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[cdn_url]"
 							value="<?php echo esc_attr( $opts['cdn_url'] ); ?>"
 							class="large-text code"
-							placeholder="https://xxxxxxxx.quic.cloud">
+							placeholder="https://your-zone.b-cdn.net">
 						<p class="description">
-							<?php esc_html_e( 'Your CDN pull-zone domain (e.g. from QUIC.cloud, BunnyCDN, KeyCDN, etc.), or any custom domain CNAME\'d to one.', 'beplus-performance-booster' ); ?>
+							<?php esc_html_e( 'The address of your pull zone, or your own subdomain that points to it.', 'beplus-performance-booster' ); ?><br>
+							<?php esc_html_e( 'Cloudflare and QUIC.cloud have no such address: they work through DNS. Keep "Enable CDN" off for them.', 'beplus-performance-booster' ); ?>
 						</p>
 						<?php
 						self::more(
-							__( 'Works with any pull-zone CDN; it is not an official QUIC.cloud integration.', 'beplus-performance-booster' ),
 							__( 'Applies to enqueued CSS/JS, media library images (including responsive srcset), matching URLs inside post content and widgets, and any other matching URL in the rendered page (including root-relative paths written directly into theme or page-builder markup). It is skipped for logged-in administrators, same as other front-end optimisations.', 'beplus-performance-booster' )
 						);
 						?>

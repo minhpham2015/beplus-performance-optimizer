@@ -20,6 +20,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Admin bar menu, LCP Analyzer, Critical CSS Generator and the "cache cleared" message** redesigned. The old menu panel was collapsed by core's `#wpadminbar *` reset: ring, spacing and status dot were 0 px wide. The two tools share `assets/js/panel.js`; the LCP time is rated with Google's limits (2.5 s, 4 s), the generator shows its progress per screen size. The clear result (`purge_summary()`) is in words and leaves out what is switched off.
 
+- CDN: QUIC.cloud is no longer given as an example. It works through DNS and has no address to paste; the page now says to leave the CDN off for it and for Cloudflare.
+
 ### Added
 - **Delay JS: "Never delay these services and plugins"** (`js_delay_skip`, `BEPLUSPB_Delay_Rules::services()`/`site_plugins()`): 33 third-party services and the site's active plugins to tick, for every page. Delay only, not Defer or Minify. Services also match their inline snippet; plugins match by folder.
 - Fix: Delay JS (Simple) with Minify JS on: a Delay-only keyword from the original address (`plugins/name/`) did not match the renamed file. Rules now look at the registered address too.

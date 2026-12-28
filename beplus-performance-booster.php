@@ -183,7 +183,7 @@ function bepluspb_default_options() {
 
 		// --- CDN (custom pull-zone rewriter) ---
 		'cdn_enabled'                        => 0,
-		'cdn_url'                            => '',  // e.g. https://xxxxxxxx.quic.cloud or a CNAME'd custom domain.
+		'cdn_url'                            => '',  // e.g. https://your-zone.b-cdn.net or a CNAME'd custom domain.
 		'cdn_file_types'                     => BEPLUSPB_CDN::default_file_types(),
 		'cdn_exclude'                        => '',
 		'cdn_webp_avif'                      => 0,  // Serve a sibling .webp/.avif file instead of .jpg/.jpeg/.png when one exists and the browser supports it.
