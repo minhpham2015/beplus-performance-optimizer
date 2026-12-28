@@ -26,19 +26,17 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 		$on        = ! empty( $opts['cache_enabled'] );
 		$pages_on  = ! empty( $pc_status['enabled'] );
 		$object_on = (bool) wp_using_ext_object_cache();
-		$assets_on = $on && ( ! empty( $opts['minify_css_files'] ) || ! empty( $opts['minify_js_files'] ) || ! empty( $opts['js_defer'] ) || ! empty( $opts['js_delay'] ) || ! empty( $opts['html_minify'] ) );
-		$images_on = $on && ! empty( $opts['lazy_load'] );
 		$cdn_on    = $on && ! empty( $opts['cdn_enabled'] ) && ! empty( $opts['cdn_url'] );
 
-		// The way of a request from the server to the visitor: page id, name, on, text when on, text when off.
-		$steps    = array(
-			array( 'object_cache', __( 'Object cache', 'beplus-performance-booster' ), $object_on, __( 'Database answers are kept in memory', 'beplus-performance-booster' ), __( 'Redis or Memcached is not connected', 'beplus-performance-booster' ) ),
-			array( 'page_cache', __( 'Page cache', 'beplus-performance-booster' ), $pages_on, __( 'Serves a stored copy of each page', 'beplus-performance-booster' ), __( 'Every page is built for every visit', 'beplus-performance-booster' ) ),
-			array( 'javascript', __( 'HTML, CSS, JavaScript', 'beplus-performance-booster' ), $assets_on, __( 'Smaller files, scripts wait their turn', 'beplus-performance-booster' ), __( 'Files are sent as they are', 'beplus-performance-booster' ) ),
-			array( 'images', __( 'Images', 'beplus-performance-booster' ), $images_on, __( 'Load when they come into view', 'beplus-performance-booster' ), __( 'All load at once', 'beplus-performance-booster' ) ),
-			array( 'cdn', __( 'CDN', 'beplus-performance-booster' ), $cdn_on, __( 'Files come from the CDN', 'beplus-performance-booster' ), __( 'Files come from your own server', 'beplus-performance-booster' ) ),
+		$detected = BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() );
+		$report   = self::health_report( $opts, $pc_status, $detected );
+
+		// Not every site needs these, so they do not count: page id, icon, name, on, text when on, text when off.
+		$extras = array(
+			array( 'object_cache', 'database', __( 'Object cache', 'beplus-performance-booster' ), $object_on, __( 'Database answers are kept in memory', 'beplus-performance-booster' ), __( 'For shops and busy sites. Needs Redis or Memcached', 'beplus-performance-booster' ) ),
+			array( 'cdn', 'globe', __( 'CDN', 'beplus-performance-booster' ), $cdn_on, __( 'Files come from the CDN', 'beplus-performance-booster' ), __( 'For visitors far away from your server', 'beplus-performance-booster' ) ),
+			array( 'cloudflare', 'cloud', __( 'Cloudflare', 'beplus-performance-booster' ), $on && ! empty( $opts['cloudflare_enabled'] ), __( 'Its cache is cleared together with yours', 'beplus-performance-booster' ), __( 'Only when your domain uses Cloudflare', 'beplus-performance-booster' ) ),
 		);
-		$steps_on = count( array_filter( array_column( $steps, 2 ) ) );
 
 		$attention = array();
 		if ( ! $stats['writable'] ) {
@@ -58,22 +56,7 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 		?>
 
 		<div class="bepluspb-card bepluspb-hero">
-			<div>
-				<h2 id="bepluspb-hero-title" data-on="<?php esc_attr_e( 'Your site is being optimized', 'beplus-performance-booster' ); ?>" data-off="<?php esc_attr_e( 'Optimizations are off', 'beplus-performance-booster' ); ?>"><?php $on ? esc_html_e( 'Your site is being optimized', 'beplus-performance-booster' ) : esc_html_e( 'Optimizations are off', 'beplus-performance-booster' ); ?></h2>
-				<p id="bepluspb-hero-steps"<?php echo $on ? '' : ' hidden'; ?>>
-					<?php
-					echo esc_html(
-						sprintf(
-							/* translators: 1: number of steps that are on, 2: number of steps. */
-							__( '%1$d of %2$d steps are on.', 'beplus-performance-booster' ),
-							$steps_on,
-							count( $steps )
-						)
-					);
-					?>
-					<?php esc_html_e( 'Administrators see the original pages.', 'beplus-performance-booster' ); ?>
-				</p>
-			</div>
+			<div class="bepluspb-hero-score" id="bepluspb-health-score" data-due="<?php echo $report['due'] ? 1 : 0; ?>"><?php self::render_health_score( $report ); ?></div>
 			<div class="bepluspb-hero-switch">
 				<label for="bepluspb-cache-enabled-toggle"><?php esc_html_e( 'All optimizations', 'beplus-performance-booster' ); ?></label>
 				<input type="checkbox" role="switch" class="bepluspb-switch" id="bepluspb-cache-enabled-toggle" <?php checked( $on ); ?>>
@@ -81,71 +64,69 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 			<p class="bepluspb-warn bepluspb-cache-disabled-notice" id="bepluspb-cache-disabled-notice" role="status"<?php echo $on ? ' hidden' : ''; ?>><?php esc_html_e( 'All performance optimizations are currently disabled. Your site is running without any caching, minification, lazy loading, or cleanup features.', 'beplus-performance-booster' ); ?></p>
 		</div>
 
+		<?php if ( $attention ) : ?>
+		<div class="bepluspb-card">
+			<div class="bepluspb-card-header"><h2><?php esc_html_e( 'Needs attention', 'beplus-performance-booster' ); ?></h2></div>
+			<div class="bepluspb-card-body">
+				<?php foreach ( $attention as $item ) : ?>
+				<p class="bepluspb-attention"><?php echo esc_html( $item[0] ); ?>
+					<?php if ( '' !== $item[1] ) : ?>
+					<code><?php echo esc_html( $item[1] ); ?></code>
+					<?php endif; ?>
+					<a class="bepluspb-rec-link" href="#bepluspb-tab-<?php echo esc_attr( $item[2] ); ?>"><?php esc_html_e( 'Show me', 'beplus-performance-booster' ); ?></a></p>
+				<?php endforeach; ?>
+			</div>
+		</div>
+		<?php endif; ?>
+
+		<div class="bepluspb-card bepluspb-health" id="bepluspb-health-list"><?php self::render_health_list( $report ); ?></div>
+
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
-				<h2><?php esc_html_e( 'How a visitor gets your page', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Each step is one place to save time. Choose a step to change it.', 'beplus-performance-booster' ); ?></p>
+				<h2><?php esc_html_e( 'Extras', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Not every site needs these, so they do not count in the score.', 'beplus-performance-booster' ); ?></p>
 			</div>
-			<ol class="bepluspb-steps">
-				<?php foreach ( $steps as $step ) : ?>
-				<li><a class="bepluspb-rec-link bepluspb-step<?php echo $step[2] ? ' is-on' : ''; ?>" href="#bepluspb-tab-<?php echo esc_attr( $step[0] ); ?>">
-					<span class="bepluspb-step-state"><?php $step[2] ? esc_html_e( 'On', 'beplus-performance-booster' ) : esc_html_e( 'Off', 'beplus-performance-booster' ); ?></span>
-					<strong><?php echo esc_html( $step[1] ); ?></strong>
-					<span><?php echo esc_html( $step[2] ? $step[3] : $step[4] ); ?></span>
+			<ul class="bepluspb-steps">
+				<?php foreach ( $extras as $extra ) : ?>
+				<li><a class="bepluspb-rec-link bepluspb-step<?php echo $extra[3] ? ' is-on' : ''; ?>" href="#bepluspb-tab-<?php echo esc_attr( $extra[0] ); ?>">
+					<span class="bepluspb-step-head"><?php self::render_icon( $extra[1] ); ?><strong><?php echo esc_html( $extra[2] ); ?></strong><span class="bepluspb-step-state"><?php $extra[3] ? esc_html_e( 'On', 'beplus-performance-booster' ) : esc_html_e( 'Off', 'beplus-performance-booster' ); ?></span></span>
+					<span><?php echo esc_html( $extra[3] ? $extra[4] : $extra[5] ); ?></span>
 				</a></li>
 				<?php endforeach; ?>
-			</ol>
+			</ul>
 		</div>
 
-		<div class="bepluspb-two-col<?php echo $attention ? '' : ' is-single'; ?>">
-
-			<div class="bepluspb-card" id="bepluspb-cache-actions">
-				<div class="bepluspb-card-header">
-					<h2><?php esc_html_e( 'Stored on this server', 'beplus-performance-booster' ); ?></h2>
-				</div>
-				<div class="bepluspb-card-body">
-					<section class="bepluspb-cache-action-section" aria-label="<?php esc_attr_e( 'Generated cache statistics', 'beplus-performance-booster' ); ?>">
-						<dl class="bepluspb-cache-metrics">
-							<?php if ( $pages_on ) : ?>
-							<div class="bepluspb-cache-metric"><dt><?php esc_html_e( 'Cached pages', 'beplus-performance-booster' ); ?></dt><dd><?php echo esc_html( number_format_i18n( $pc_status['stats']['files'] ) . ( $pc_status['stats']['truncated'] ? '+' : '' ) . ' (' . BEPLUSPB_Minify::human_filesize( $pc_status['stats']['bytes'] ) . ')' ); ?></dd></div>
-							<?php endif; ?>
-							<div class="bepluspb-cache-metric"><dt><?php esc_html_e( 'CSS and JavaScript files', 'beplus-performance-booster' ); ?></dt><dd><?php echo esc_html( number_format_i18n( $stats['count'] ) . ' (' . ( $stats['size'] > 0 ? BEPLUSPB_Minify::human_filesize( $stats['size'] ) : '0 B' ) . ')' ); ?></dd></div>
-							<?php if ( $stats['newest'] ) : ?>
-							<div class="bepluspb-cache-metric"><dt><?php esc_html_e( 'Last cached', 'beplus-performance-booster' ); ?></dt><dd><?php echo esc_html( date_i18n( get_option( 'date_format' ), $stats['newest'] ) ); ?></dd></div>
-							<?php endif; ?>
-						</dl>
-						<p class="description"><?php esc_html_e( '"Clear all cache" removes these and, when connected, the Cloudflare cache.', 'beplus-performance-booster' ); ?></p>
-						<?php
-						self::more(
-							__( 'It does not touch the object cache, WordPress transients or caches of your host.', 'beplus-performance-booster' )
-						);
-						?>
-					</section>
-					<section class="bepluspb-cache-action-section" aria-labelledby="bepluspb-object-cache-title">
-						<h3 id="bepluspb-object-cache-title"><?php esc_html_e( 'Object cache', 'beplus-performance-booster' ); ?></h3>
-						<?php if ( $object_on || ! empty( $opts['object_cache_enabled'] ) ) : ?>
-							<?php echo self::render_object_cache_purge_control( 'dashboard' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- helper escapes all dynamic output. ?>
-						<?php else : ?>
-						<p class="description"><?php esc_html_e( 'Not in use.', 'beplus-performance-booster' ); ?> <a class="bepluspb-rec-link" href="#bepluspb-tab-object_cache"><?php esc_html_e( 'Connect Redis or Memcached', 'beplus-performance-booster' ); ?></a></p>
-						<?php endif; ?>
-					</section>
-				</div>
+		<div class="bepluspb-card" id="bepluspb-cache-actions">
+			<div class="bepluspb-card-header">
+				<h2><?php esc_html_e( 'Stored on this server', 'beplus-performance-booster' ); ?></h2>
 			</div>
-
-			<?php if ( $attention ) : ?>
-			<div class="bepluspb-card">
-				<div class="bepluspb-card-header"><h2><?php esc_html_e( 'Needs attention', 'beplus-performance-booster' ); ?></h2></div>
-				<div class="bepluspb-card-body">
-					<?php foreach ( $attention as $item ) : ?>
-					<p class="bepluspb-attention"><?php echo esc_html( $item[0] ); ?>
-						<?php if ( '' !== $item[1] ) : ?>
-						<code><?php echo esc_html( $item[1] ); ?></code>
+			<div class="bepluspb-card-body">
+				<section class="bepluspb-cache-action-section" aria-label="<?php esc_attr_e( 'Generated cache statistics', 'beplus-performance-booster' ); ?>">
+					<dl class="bepluspb-cache-metrics">
+						<?php if ( $pages_on ) : ?>
+						<div class="bepluspb-cache-metric"><dt><?php esc_html_e( 'Cached pages', 'beplus-performance-booster' ); ?></dt><dd><?php echo esc_html( number_format_i18n( $pc_status['stats']['files'] ) . ( $pc_status['stats']['truncated'] ? '+' : '' ) . ' (' . BEPLUSPB_Minify::human_filesize( $pc_status['stats']['bytes'] ) . ')' ); ?></dd></div>
 						<?php endif; ?>
-						<a class="bepluspb-rec-link" href="#bepluspb-tab-<?php echo esc_attr( $item[2] ); ?>"><?php esc_html_e( 'Show me', 'beplus-performance-booster' ); ?></a></p>
-					<?php endforeach; ?>
-				</div>
+						<div class="bepluspb-cache-metric"><dt><?php esc_html_e( 'CSS and JavaScript files', 'beplus-performance-booster' ); ?></dt><dd><?php echo esc_html( number_format_i18n( $stats['count'] ) . ' (' . ( $stats['size'] > 0 ? BEPLUSPB_Minify::human_filesize( $stats['size'] ) : '0 B' ) . ')' ); ?></dd></div>
+						<?php if ( $stats['newest'] ) : ?>
+						<div class="bepluspb-cache-metric"><dt><?php esc_html_e( 'Last cached', 'beplus-performance-booster' ); ?></dt><dd><?php echo esc_html( date_i18n( get_option( 'date_format' ), $stats['newest'] ) ); ?></dd></div>
+						<?php endif; ?>
+					</dl>
+					<p class="description"><?php esc_html_e( '"Clear all cache" removes these and, when connected, the Cloudflare cache.', 'beplus-performance-booster' ); ?></p>
+					<?php
+					self::more(
+						__( 'It does not touch the object cache, WordPress transients or caches of your host.', 'beplus-performance-booster' )
+					);
+					?>
+				</section>
+				<section class="bepluspb-cache-action-section" aria-labelledby="bepluspb-object-cache-title">
+					<h3 id="bepluspb-object-cache-title"><?php esc_html_e( 'Object cache', 'beplus-performance-booster' ); ?></h3>
+					<?php if ( $object_on || ! empty( $opts['object_cache_enabled'] ) ) : ?>
+						<?php echo self::render_object_cache_purge_control( 'dashboard' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- helper escapes all dynamic output. ?>
+					<?php else : ?>
+					<p class="description"><?php esc_html_e( 'Not in use.', 'beplus-performance-booster' ); ?> <a class="bepluspb-rec-link" href="#bepluspb-tab-object_cache"><?php esc_html_e( 'Connect Redis or Memcached', 'beplus-performance-booster' ); ?></a></p>
+					<?php endif; ?>
+				</section>
 			</div>
-			<?php endif; ?>
 		</div>
 
 			<!-- Recommended settings -->
@@ -159,7 +140,6 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 			 */
 			if ( apply_filters( 'bepluspb_show_recommendations', true ) ) :
 				// The plan is always the one that fits this site; there is nothing to choose.
-				$detected       = BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() );
 				$saved_row      = (array) get_option( BEPLUSPB_OPTIONS_KEY, array() );
 				$diff           = BEPLUSPB_Recommendations::diff( $saved_row, BEPLUSPB_Recommendations::keep_own_choices( $saved_row, $detected['plan'] ) );
 				$profile_labels = array(

@@ -16,7 +16,7 @@ $n = 0;
 function t_ok( $c, $m ) { global $n; ++$n; if ( ! $c ) { fwrite( STDERR, "FAIL: $m\n" ); exit( 1 ); } }
 
 BEPLUSPB_Admin::init();
-t_ok( 35 === count( $GLOBALS['hooks'] ), 'init() registers hooks (' . count( $GLOBALS['hooks'] ) . ')' );
+t_ok( 36 === count( $GLOBALS['hooks'] ), 'init() registers hooks (' . count( $GLOBALS['hooks'] ) . ')' );
 foreach ( $GLOBALS['hooks'] as list( $type, $tag, $cb, $priority, $accepted_args ) ) {
 	t_ok( is_array( $cb ) && 'BEPLUSPB_Admin' === $cb[0] && method_exists( 'BEPLUSPB_Admin', $cb[1] ), "$tag callback {$cb[1]} exists" );
 	t_ok( ( new ReflectionMethod( 'BEPLUSPB_Admin', $cb[1] ) )->isPublic(), "$tag callback {$cb[1]} is public" );
@@ -29,7 +29,7 @@ t_ok( array( 'action', 'admin_bar_menu', array( 'BEPLUSPB_Admin', 'add_admin_bar
 
 // Every AJAX/admin-post handler still present, and nonce-before-capability order preserved in AJAX handlers.
 $ref = new ReflectionClass( 'BEPLUSPB_Admin' );
-$expected_traits = 14;
+$expected_traits = 15;
 t_ok( $expected_traits === count( $ref->getTraitNames() ), 'class uses all ' . $expected_traits . ' traits' );
 $src = '';
 foreach ( glob( dirname( __DIR__ ) . '/includes/admin/*.php' ) as $f ) { $src .= file_get_contents( $f ); }

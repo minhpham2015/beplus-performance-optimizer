@@ -109,7 +109,7 @@ The optional "Rebuild the cache automatically" (Page cache) only requests your o
 
 == Screenshots ==
 
-1. **Overview** — Which optimizations are on, what is stored, what needs attention, and the recommended settings for your site.
+1. **Overview** — A score in percent, what works, what you can still improve, what is stored, and the recommended settings for your site.
 2. **Page cache** — Full-page caching: lifespan, preload, bypass cookies, phones, and browser caching.
 3. **System status** — PHP, WordPress and server report with recommendations.
 4. **Cloudflare** — API token setup, cache purge, and Development Mode without leaving wp-admin.
@@ -122,7 +122,7 @@ The optional "Rebuild the cache automatically" (Page cache) only requests your o
 
 = 2.0.0 =
 * New: a redesigned settings page. A menu with one page per topic replaces the tabs, rarely used settings are collapsed, and descriptions are short, with "Learn more" for the details. Your settings are kept, and links to the old tabs still work.
-* New: the Overview shows which optimizations are on, what is stored and what needs attention.
+* New: the Overview shows how well your site is optimized in percent, what works and what you can still improve. It opens your home page like a visitor to see whether the optimizations really work.
 * New: a bar shows how many changes are not saved yet, with a Discard button.
 * New: a search box in the header finds any setting by name or description and opens it.
 * New: Safe Testing and "Clear all cache" are at the top of every settings page.

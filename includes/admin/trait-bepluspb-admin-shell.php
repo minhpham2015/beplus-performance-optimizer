@@ -99,6 +99,7 @@ trait BEPLUSPB_Admin_Shell {
 			'trash'    => 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',
 			'ban'      => 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M6 6l12 12',
 			'check'    => 'M4 12l5 5L20 6',
+			'plus'     => 'M12 5v14M5 12h14',
 			'alert'    => 'M12 4l9 16H3zM12 10v4M12 17v.01',
 			'chart'    => 'M4 19V9M10 19V5M16 19v-7M21 19H3',
 			'mail'     => 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 7l8 6 8-6',

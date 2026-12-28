@@ -328,6 +328,7 @@ require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-object-cache.php';
 require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-dropin-workflow.php';
 require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-recommendations.php';
 require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-utils.php';
+require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-health.php';
 require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-admin.php';
 require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-font-preload.php';
 require_once BEPLUSPB_PLUGIN_DIR . 'includes/class-bepluspb-htaccess.php';

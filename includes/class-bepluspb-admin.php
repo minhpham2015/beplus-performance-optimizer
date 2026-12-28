@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/admin/trait-bepluspb-admin-tabs-basic.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-tabs-delivery.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-tabs-status.php';
+require_once __DIR__ . '/admin/trait-bepluspb-admin-health.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-tabs-misc.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-tabs-object-cache.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-admin-bar.php';
@@ -53,6 +54,7 @@ class BEPLUSPB_Admin {
 	use BEPLUSPB_Admin_Ajax_Critical_Css;
 	use BEPLUSPB_Admin_Ajax_Google_Fonts;
 	use BEPLUSPB_Admin_Shell;
+	use BEPLUSPB_Admin_Health;
 
 	// =========================================================================
 	// Bootstrap
@@ -91,6 +93,7 @@ class BEPLUSPB_Admin {
 		// AJAX handler for the master cache on/off toggle on the Dashboard tab.
 		add_action( 'wp_ajax_bepluspb_toggle_cache', array( __CLASS__, 'handle_ajax_toggle_cache' ) );
 		add_action( 'wp_ajax_bepluspb_toggle_safe_mode', array( __CLASS__, 'handle_ajax_toggle_safe_mode' ) );
+		add_action( 'wp_ajax_bepluspb_health', array( __CLASS__, 'handle_ajax_health' ) );
 		add_action( 'wp_ajax_bepluspb_toggle_recommended', array( __CLASS__, 'handle_ajax_toggle_recommended' ) );
 
 		// Object Cache AJAX handlers.
@@ -198,6 +201,9 @@ class BEPLUSPB_Admin {
 					/* translators: %d: number of search results. */
 					'searchMany'     => __( '%d results', 'beplus-performance-booster' ),
 					'toggleNonce'    => wp_create_nonce( 'bepluspb_toggle_cache' ),
+					'healthNonce'    => wp_create_nonce( 'bepluspb_health' ),
+					'checking'       => __( 'Checking the site…', 'beplus-performance-booster' ),
+					'checkFailed'    => __( 'The check did not finish. Try again in a moment.', 'beplus-performance-booster' ),
 					'recToggleNonce' => wp_create_nonce( 'bepluspb_toggle_recommended' ),
 					'recActive'      => __( 'Active', 'beplus-performance-booster' ),
 					'recInactive'    => __( 'Inactive', 'beplus-performance-booster' ),

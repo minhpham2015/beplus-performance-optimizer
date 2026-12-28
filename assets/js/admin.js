@@ -444,7 +444,7 @@
 			};
 			fetch(bepluspbAdmin.ajaxUrl, { method: 'POST', body: data })
 				.then(function (r) { return r.json(); })
-				.then(function (json) { if (json.success) { safeBox.defaultChecked = on; } else { undo(); } })
+				.then(function (json) { if (json.success) { safeBox.defaultChecked = on; refreshScore(false); } else { undo(); } })
 				.catch(undo);
 		});
 	}
@@ -686,8 +686,67 @@
 
 	var toggle  = document.getElementById('bepluspb-cache-enabled-toggle');
 	var notice  = document.getElementById('bepluspb-cache-disabled-notice');
-	var title   = document.getElementById('bepluspb-hero-title');
-	var steps   = document.getElementById('bepluspb-hero-steps');
+	var score   = document.getElementById('bepluspb-health-score');
+	// Markup from this plugin's own server code, read by an inert parser: nothing in it can run.
+	function show(box, markup) {
+		var doc = new DOMParser().parseFromString(markup, 'text/html');
+		box.replaceChildren.apply(box, Array.prototype.slice.call(doc.body.childNodes));
+	}
+	var checkNo = 0; // Only the answer to the newest question is shown.
+
+	/**
+	 * Draw the score again; with a new check of the site when asked for.
+	 *
+	 * @param {boolean} check Open the home page as a visitor first.
+	 */
+	function refreshScore(check) {
+		if (!score || typeof bepluspbAdmin === 'undefined') { return; }
+		var mine   = ++checkNo;
+		var button = document.getElementById('bepluspb-health-check');
+		var focus  = !!button && document.activeElement === button;
+		var line   = score.querySelector('.bepluspb-check-line');
+		var data   = new FormData();
+		data.append('action', 'bepluspb_health');
+		data.append('nonce', bepluspbAdmin.healthNonce);
+		data.append('check', check ? 1 : 0);
+		if (check) {
+			score.setAttribute('aria-busy', 'true');
+			if (line) { line.textContent = bepluspbAdmin.checking; }
+			if (button) { button.setAttribute('aria-disabled', 'true'); }
+		}
+		fetch(bepluspbAdmin.ajaxUrl, { method: 'POST', body: data })
+			.then(function (r) { return r.json(); })
+			.then(function (json) {
+				if (mine !== checkNo) { return; }
+				if (!json || !json.success) { throw new Error('health'); }
+				score.removeAttribute('aria-busy');
+				show(score, json.data.score);
+				show(document.getElementById('bepluspb-health-list'), json.data.list);
+				button = document.getElementById('bepluspb-health-check');
+				if (focus && button) { button.focus(); }
+				if (!check && json.data.due) { refreshScore(true); }
+			})
+			.catch(function () {
+				if (mine !== checkNo) { return; }
+				score.removeAttribute('aria-busy');
+				if (button) { button.removeAttribute('aria-disabled'); }
+				if (line) { line.textContent = bepluspbAdmin.checkFailed; }
+			});
+	}
+
+	if (score) {
+		score.addEventListener('click', function (e) {
+			var button = e.target.closest('#bepluspb-health-check');
+			if (button && button.getAttribute('aria-disabled') !== 'true') { refreshScore(true); }
+		});
+		// Settings changed or the last check is old: check by itself, once the Overview is on screen.
+		if (score.getAttribute('data-due') === '1' && 'IntersectionObserver' in window) {
+			var seen = new IntersectionObserver(function (entries) {
+				if (entries.some(function (entry) { return entry.isIntersecting; })) { seen.disconnect(); refreshScore(true); }
+			});
+			seen.observe(score);
+		}
+	}
 
 	if (toggle && typeof bepluspbAdmin !== 'undefined') {
 		toggle.addEventListener('change', function () {
@@ -709,7 +768,9 @@
 						// Revert on failure.
 						updateToggleUI(enabled ? 0 : 1);
 						toggle.checked = !toggle.checked;
+						return;
 					}
+					refreshScore(false);
 				})
 				.catch(function () {
 					// Revert on network error.
@@ -784,6 +845,7 @@
 						input.disabled = false;
 						recSay(option, bepluspbAdmin.recSaved || 'Saved.', false);
 						storeInForm(option, !!enabled);
+						refreshScore(false);
 					} else {
 						revert(json && json.data && json.data.message ? String(json.data.message) : '');
 					}
@@ -793,14 +855,12 @@
 	});
 
 	/**
-	 * Show the state of the master switch: title and warning (both translated by the server).
+	 * Show the state of the master switch: the warning. The score follows once the server has saved it.
 	 *
 	 * @param {number} enabled 1 = on, 0 = off.
 	 */
 	function updateToggleUI(enabled) {
-		if (title) { title.textContent = title.getAttribute(enabled ? 'data-on' : 'data-off'); }
 		if (notice) { notice.hidden = !!enabled; }
-		if (steps) { steps.hidden = !enabled; }
 	}
 
 	// -------------------------------------------------------------------------

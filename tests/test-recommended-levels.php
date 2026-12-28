@@ -95,7 +95,7 @@ foreach ( array( array(), array( 'elementor' ) ) as $b ) {
 
 // Admin wiring: preview and apply both use the detected plan; nothing about the plan comes from the request.
 $src = bepluspb_admin_source();
-t_ok( 2 === substr_count( $src, 'BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() )' ), 'preview and apply detect the plan the same way' );
+t_ok( 3 === substr_count( $src, 'BEPLUSPB_Recommendations::infer_profile( BEPLUSPB_Recommendations::local_signals() )' ), 'preview, score and apply detect the plan the same way' );
 t_ok( false !== strpos( $src, "snapshot( \$saved, \$detected['profile'], get_current_user_id(), time() )" ), 'the snapshot stores the detected profile' );
 t_ok( 2 === substr_count( $src, 'BEPLUSPB_Recommendations::keep_own_choices( ' ), 'preview and apply both keep Delay JS' );
 foreach ( array( 'bepluspb_profile', 'bepluspb_level', "_POST['profile']", "_POST['level']", 'name="profile"', 'name="level"' ) as $needle ) {
