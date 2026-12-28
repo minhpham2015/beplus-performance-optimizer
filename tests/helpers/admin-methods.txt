@@ -24,6 +24,7 @@ handle_ajax_cf_purge
 handle_ajax_cf_test_connection
 handle_ajax_gf_clear
 handle_ajax_gf_download
+handle_ajax_health
 handle_ajax_install_oc
 handle_ajax_lcp_apply
 handle_ajax_preflight_oc_replace
@@ -39,6 +40,8 @@ handle_purge_all_cache
 handle_purge_object_cache
 handle_quick_enable
 handle_recommendation_action
+health_check_text
+health_report
 init
 lcp_analyzer_strings
 maybe_show_cleared_notice
@@ -63,6 +66,8 @@ render_delay_rules_rows
 render_delay_skip_row
 render_google_fonts_local_status
 render_header
+render_health_list
+render_health_score
 render_icon
 render_menu
 render_meta_box

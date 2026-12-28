@@ -20,6 +20,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Admin bar menu, LCP Analyzer, Critical CSS Generator and the "cache cleared" message** redesigned. The old menu panel was collapsed by core's `#wpadminbar *` reset: ring, spacing and status dot were 0 px wide. The two tools share `assets/js/panel.js`; the LCP time is rated with Google's limits (2.5 s, 4 s), the generator shows its progress per screen size. The clear result (`purge_summary()`) is in words and leaves out what is switched off.
 
+- **Overview: optimization score** (`BEPLUSPB_Health`). Percent, verdict and a list of what is left and what works. Only optimizations that fit the site count (the recommended plan); object cache, CDN and Cloudflare are "Extras" outside the score. A check opens the home page twice as a visitor and reads page cache hit, compression, browser cache and missing files of the plugin; it runs by itself after a settings change or once a day, only while the Overview is open. Stored in `bepluspb_health` (not autoloaded). Not a PageSpeed score.
+
 - CDN: QUIC.cloud is no longer given as an example. It works through DNS and has no address to paste; the page now says to leave the CDN off for it and for Cloudflare.
 
 ### Added

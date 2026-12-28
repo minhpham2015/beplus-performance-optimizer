@@ -30,6 +30,10 @@ checking whether it would break the SVN slug binding).
   source must use `bepluspb_admin_source()` (`tests/helpers/admin-source.php`),
   and `tests/test-admin-class-split.php` guards the method inventory — update
   `tests/helpers/admin-methods.txt` when you add/remove a method.
+- Overview score: `BEPLUSPB_Health` (`evaluate()` is pure; `check()` requests only the home page of this site and up to
+  `MAX_FILES` of the plugin's own files in it, no redirects, no address from a request, only from the administrator's
+  Overview). Never count an optimization the recommended plan leaves off, and never call the site broken because the
+  loopback request was refused. Drawn by `includes/admin/trait-bepluspb-admin-health.php`. `admin.js` never uses `innerHTML`.
 - Settings page frame: `includes/admin/trait-bepluspb-admin-shell.php` (header, grouped menu, page titles, collapsed
   sections, the informational "Beplus Pro" page). One menu entry = one panel `#bepluspb-tab-{id}`; panels of built-in
   settings share ONE form (`#bepluspb-settings-form`), so every option must have its field in it exactly once
