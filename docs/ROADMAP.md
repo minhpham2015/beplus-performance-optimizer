@@ -223,7 +223,7 @@ The automated test uses a fake core `cache.php`; O1–O5 were run on real WordPr
 
 - **S1** Dashboard → Recommended Settings: choose Safe/Balanced/Strong, click Preview: the change table differs per level; Apply, then Restore Previous Settings returns the exact old values (including `css_non_blocking`, `js_delay`). Elementor site: Strong does not turn on Delay JS / Non-Render-Blocking CSS.
 - **S2** Strong on a real blog site: browse a few pages (menu, slider, form), no Console errors, no FOUC. If there are any, record them so the Strong level can be adjusted.
-- **S3** Turn on Safe Testing, save: `advanced-cache.php` and `.bepluspb_pc.php` disappear, cached pages are purged. Incognito window: the original page (unminified CSS/JS, no `bepluspb-cache/`). Log in as admin: the optimized page. The admin bar shows "(Safe Testing)".
+- **S3** Turn on Safe Testing, save: `advanced-cache.php` and `.bepluspb_pc.php` disappear, cached pages are purged. Incognito window: the original page (unminified CSS/JS, no `bepluspb-cache/`). Log in as admin: the optimized page. The admin bar shows "Testing".
 - **S4** Turn off Safe Testing, save: Page Cache works again (HIT after the second load), visitors see the optimized page.
 - **S5** `?bepluspb_off=1` (anonymous and admin): the original page, no-cache headers (`Cache-Control: no-cache`), no `X-Beplus-Page-Cache: HIT`; removing the parameter returns the optimized/HIT version. The "View without optimizations" button on the admin bar has the right URL, and "Back to the optimized page" goes back.
 - **S6** Safe Testing + Cloudflare/CDN: confirm the CDN does not rewrite URLs for visitors during testing.

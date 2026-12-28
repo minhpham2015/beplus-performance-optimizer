@@ -1,4 +1,5 @@
 add_admin_bar_menu
+admin_bar_state
 add_settings_page
 authorize_dropin_action
 build_adminbar_panel

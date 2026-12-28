@@ -126,7 +126,8 @@ The optional "Rebuild the cache automatically" (Page cache) only requests your o
 * New: a bar shows how many changes are not saved yet, with a Discard button.
 * New: a search box in the header finds any setting by name or description and opens it.
 * New: Safe Testing and "Clear all cache" are at the top of every settings page.
-* New: a clearer admin bar menu, LCP Analyzer and Critical CSS Generator, and a "Cache cleared" message in plain words.
+* New: the admin bar menu is shorter and shows at a glance whether the optimizations are on, off or in Safe testing. It has a link to the settings and also works on phones.
+* New: a clearer LCP Analyzer and Critical CSS Generator, and a "Cache cleared" message in plain words.
 * New: Delay JS: tick the third-party services (Google Analytics, Facebook Pixel, chat, maps...) and the plugins that must never be delayed; no keywords to look up.
 * Changed: Recommended Settings picks one plan for your site by itself; there is no site type or level to choose. If Delay JS is already on, applying the plan leaves it on.
 * Changed: settings are easier to find: exclusions of a page are together in one section, Remove unused CSS sits with the main CSS switches, and names are shorter and say the same thing everywhere ("Clear" instead of "Purge").
