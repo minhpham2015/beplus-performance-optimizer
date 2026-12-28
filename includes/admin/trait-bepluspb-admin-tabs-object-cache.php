@@ -209,7 +209,11 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 					</div>
 					<div class="bepluspb-form-row-field">
 						<?php if ( $dropin_active ) : ?>
-							<span class="bepluspb-status-badge bepluspb-status-ok"><?php esc_html_e( 'Installed', 'beplus-performance-booster' ); ?></span>
+							<?php if ( ! empty( $status['dropin_outdated'] ) ) : ?>
+								<span class="bepluspb-status-badge bepluspb-status-warn" id="bepluspb-oc-state" data-done="<?php esc_attr_e( 'Installed', 'beplus-performance-booster' ); ?>"><?php esc_html_e( 'Installed, needs an update', 'beplus-performance-booster' ); ?></span>
+							<?php else : ?>
+								<span class="bepluspb-status-badge bepluspb-status-ok"><?php esc_html_e( 'Installed', 'beplus-performance-booster' ); ?></span>
+							<?php endif; ?>
 							<p class="description"><code><?php echo esc_html( WP_CONTENT_DIR . '/object-cache.php' ); ?></code></p>
 						<?php elseif ( $alien_dropin ) : ?>
 							<span class="bepluspb-status-badge bepluspb-status-warn"><?php esc_html_e( 'Different drop-in present', 'beplus-performance-booster' ); ?></span>
@@ -258,7 +262,7 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 						<button type="button" class="button button-secondary" id="bepluspb-oc-test-btn">
 							<?php esc_html_e( 'Test connection', 'beplus-performance-booster' ); ?>
 						</button>
-						<div id="bepluspb-oc-test-result" style="margin-top:6px;display:none;"></div>
+						<div id="bepluspb-oc-test-result" class="bepluspb-oc-result" role="status" style="display:none;"></div>
 						<p class="description"><?php esc_html_e( 'Uses the values above, saved or not.', 'beplus-performance-booster' ); ?></p>
 					</div>
 				</div>
@@ -269,39 +273,46 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 						<?php esc_html_e( 'Install or remove', 'beplus-performance-booster' ); ?>
 					</div>
 					<div class="bepluspb-form-row-field">
+						<?php $outdated = ! empty( $status['dropin_outdated'] ); ?>
 						<?php if ( $alien_dropin ) : ?>
-							<div class="notice notice-warning bepluspb-notice-warning inline" style="margin:0 0 10px;">
+							<div class="notice notice-warning bepluspb-notice-warning inline">
 								<p><?php esc_html_e( 'A different object-cache drop-in is installed. Safety checks must pass before replacement; replacing a host-managed cache may break the site.', 'beplus-performance-booster' ); ?></p>
+							</div>
+							<label class="bepluspb-check-label"><input type="checkbox" id="bepluspb-oc-replace-ack"> <?php esc_html_e( 'I understand this may cause downtime and require manual recovery.', 'beplus-performance-booster' ); ?></label>
+							<div class="bepluspb-buttons">
 								<button type="button" class="button" id="bepluspb-oc-replace-btn"><?php esc_html_e( 'Back up and replace…', 'beplus-performance-booster' ); ?></button>
-								<label><input type="checkbox" id="bepluspb-oc-replace-ack"> <?php esc_html_e( 'I understand this may cause downtime and require manual recovery.', 'beplus-performance-booster' ); ?></label>
-								<span id="bepluspb-oc-dropin-result"></span>
 							</div>
 						<?php else : ?>
-							<?php if ( ! empty( $status['dropin_outdated'] ) ) : ?>
-							<div class="notice notice-warning bepluspb-notice-warning inline" style="margin:0 0 10px;">
-								<p><?php esc_html_e( 'The installed object-cache.php is an older Beplus build. It stops the whole site if its configuration is ever disabled or missing. Click "Install drop-in" to update it; your settings are kept.', 'beplus-performance-booster' ); ?></p>
+							<?php if ( $outdated ) : ?>
+							<div class="notice notice-warning bepluspb-notice-warning inline" id="bepluspb-oc-outdated">
+								<p><?php esc_html_e( 'The installed object-cache.php is an older Beplus build. It stops the whole site if its configuration is ever disabled or missing. Click "Update drop-in"; your settings are kept.', 'beplus-performance-booster' ); ?></p>
 							</div>
 							<?php endif; ?>
-							<button type="button" class="button button-primary" id="bepluspb-oc-install-btn">
-								<?php esc_html_e( 'Install drop-in', 'beplus-performance-booster' ); ?>
-							</button>
-							&nbsp;
-							<button type="button" class="button" id="bepluspb-oc-remove-btn">
-								<?php esc_html_e( 'Remove drop-in', 'beplus-performance-booster' ); ?>
-							</button>
-							<span id="bepluspb-oc-dropin-result" style="margin-left:10px;"></span>
-							<p class="description" style="margin-top:6px;">
+							<div class="bepluspb-buttons">
+								<button type="button" class="button button-primary" id="bepluspb-oc-install-btn">
+									<?php echo esc_html( $outdated ? __( 'Update drop-in', 'beplus-performance-booster' ) : __( 'Install drop-in', 'beplus-performance-booster' ) ); ?>
+								</button>
+								<button type="button" class="button" id="bepluspb-oc-remove-btn">
+									<?php esc_html_e( 'Remove drop-in', 'beplus-performance-booster' ); ?>
+								</button>
+							</div>
+						<?php endif; ?>
+						<div id="bepluspb-oc-dropin-result" class="bepluspb-oc-result" role="status"></div>
+						<?php if ( ! $alien_dropin ) : ?>
+							<p class="description">
 								<?php
-								printf(
-									/* translators: %s: target file path */
-									esc_html__( 'The drop-in is one file that WordPress loads first: %s', 'beplus-performance-booster' ),
-									esc_html( WP_CONTENT_DIR . '/object-cache.php' )
-								);
+								esc_html_e( 'The drop-in is one file that WordPress loads first.', 'beplus-performance-booster' );
+								if ( ! $dropin_active ) { // Otherwise the Status row above names it.
+									echo ' <code>' . esc_html( WP_CONTENT_DIR . '/object-cache.php' ) . '</code>';
+								}
 								?>
 							</p>
 						<?php endif; ?>
 						<?php if ( is_file( WP_CONTENT_DIR . '/bepluspb-backups/restore-manifest.json' ) ) : ?>
-						<p><button type="button" class="button" id="bepluspb-oc-restore-btn"><?php esc_html_e( 'Restore previous drop-in…', 'beplus-performance-booster' ); ?></button> <label><input type="checkbox" id="bepluspb-oc-restore-ack"> <?php esc_html_e( 'I understand restore may require manual recovery.', 'beplus-performance-booster' ); ?></label></p>
+							<label class="bepluspb-check-label bepluspb-oc-restore"><input type="checkbox" id="bepluspb-oc-restore-ack"> <?php esc_html_e( 'I understand restore may require manual recovery.', 'beplus-performance-booster' ); ?></label>
+							<div class="bepluspb-buttons">
+								<button type="button" class="button" id="bepluspb-oc-restore-btn"><?php esc_html_e( 'Restore previous drop-in…', 'beplus-performance-booster' ); ?></button>
+							</div>
 						<?php endif; ?>
 					</div>
 				</div>
@@ -357,7 +368,7 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 					fetch(ajaxUrl, { method: 'POST', body: data })
 						.then(function(r){ return r.json(); })
 						.then(function(res){
-							testResult.style.color = res.success ? '#46b450' : '#dc3232';
+							testResult.style.color = res.success ? '#0a6e38' : '#b3261e';
 							testResult.textContent = (res.data && res.data.message) ? res.data.message : '—';
 						})
 						.catch(function(){ testResult.textContent = 'Request failed.'; });
@@ -375,7 +386,7 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 				fetch(ajaxUrl, { method: 'POST', body: data })
 					.then(function(r){ return r.json(); })
 					.then(function(res){
-						resultEl.style.color = res.success ? '#46b450' : '#dc3232';
+						resultEl.style.color = res.success ? '#0a6e38' : '#b3261e';
 						resultEl.textContent = (res.data && res.data.message) ? res.data.message : '—';
 						if ( res.success && onSuccess ) { onSuccess(res); }
 					})
@@ -390,7 +401,12 @@ trait BEPLUSPB_Admin_Tabs_Object_Cache {
 				installBtn.addEventListener('click', function(){
 					// The drop-in is written with the saved settings, not with what is typed here.
 					if ( window.bepluspbUnsaved && window.bepluspbUnsaved() ) { dropinResult.textContent = '<?php echo esc_js( __( 'Save your changes first, then try again.', 'beplus-performance-booster' ) ); ?>'; return; }
-					dropinAction('bepluspb_install_oc_dropin', installNonce, 'Installing…', dropinResult);
+					dropinAction('bepluspb_install_oc_dropin', installNonce, 'Installing…', dropinResult, function(){
+						// The file is current now: the warning no longer holds.
+						var old = document.getElementById('bepluspb-oc-outdated'), state = document.getElementById('bepluspb-oc-state');
+						if ( old ) { old.remove(); }
+						if ( state ) { state.textContent = state.getAttribute('data-done'); state.classList.replace('bepluspb-status-warn', 'bepluspb-status-ok'); }
+					});
 				});
 			}
 			if ( removeBtn && dropinResult ) {
