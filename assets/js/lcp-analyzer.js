@@ -22,7 +22,9 @@
 	var WINDOWS = { mobile: { w: 390, h: 844 }, desktop: { w: 1366, h: 768 } };
 	var PROBE_SETTLE_MS = 1500;
 	var PROBE_TIMEOUT_MS = 15000;
-	var SLOW_MS = 2500;
+	/** Google's limits for the LCP: good up to the first, poor above the second. */
+	var GOOD_MS = 2500;
+	var POOR_MS = 4000;
 
 	function t(key) { return (cfg.i18n && cfg.i18n[key]) || key; }
 
@@ -208,57 +210,23 @@
 	}
 
 	// ---------------------------------------------------------------------------------
-	// Panel (closed shadow root, so the theme's CSS cannot touch it and ours cannot leak)
+	// Panel (assets/js/panel.js draws the frame)
 	// ---------------------------------------------------------------------------------
 
-	var CSS = [
-		':host{all:initial}',
-		'p,h2,h3,dt,dd,li,button,a,span,label{unicode-bidi:plaintext}',
-		'.card{box-sizing:border-box;position:fixed;inset-block-end:16px;inset-inline-end:16px;z-index:2147483000;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:#fff;color:#1d2327;border:1px solid #c3c4c7;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.25);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:14px 16px}',
-		'h2{margin:0 0 8px;font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:center}',
-		'.note{color:#50575e;font-size:12px;margin:0 0 10px}',
-		'section{border-top:1px solid #dcdcde;padding:10px 0}',
-		'h3{margin:0 0 4px;font-size:13px;font-weight:600}',
-		'dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px}',
-		'dt{color:#50575e}dd{margin:0;word-break:break-all}',
-		'ul{margin:6px 0 0;padding-inline-start:18px}li{margin:2px 0}',
-		'.warn{color:#8a4b00}.ok{color:#007017}.err{color:#b32d2e}',
-		'button,a.btn{font:inherit;cursor:pointer;border:1px solid #2271b1;background:#2271b1;color:#fff;border-radius:4px;padding:5px 12px;text-decoration:none;display:inline-block}',
-		'button.secondary,a.btn.secondary{background:#fff;color:#2271b1}',
-		'button[disabled]{opacity:.6;cursor:default}',
-		'select{font:inherit;padding:3px 6px;margin-inline-end:6px}',
-		'.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}'
+	var PANEL_CSS = [
+		'.view{display:grid;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:8px}',
+		'.top{display:flex;align-items:center;gap:10px}.top svg{color:var(--muted)}.top h3{flex:1}',
+		'.time{display:flex;align-items:baseline;gap:8px}.time strong{font-size:22px;font-weight:700;line-height:1.3}',
+		'.rate{padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600}',
+		'dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:13px}dt{color:var(--muted)}dd{overflow-wrap:anywhere}',
+		'.tips{display:grid;gap:8px}'
 	].join('');
 
-	var host = null;
-	var root = null;
-	var state = { results: {}, pending: null };
+	var ui = window.bepluspbPanel;
+	var panel = null;
+	var state = { results: {} };
 
-	function el(tag, props, children) {
-		var node = document.createElement(tag);
-		if (props) {
-			Object.keys(props).forEach(function (k) {
-				if (k === 'text') { node.textContent = props[k]; } else if (k === 'class') { node.className = props[k]; } else { node.setAttribute(k, props[k]); }
-			});
-		}
-		(children || []).forEach(function (c) { if (c) { node.appendChild(c); } });
-		return node;
-	}
-
-	function ensurePanel() {
-		if (host && host.isConnected) { return; }
-		host = document.createElement('div');
-		host.id = 'bepluspb-lcp-panel';
-		root = host.attachShadow({ mode: 'closed' });
-		root.appendChild(el('style', { text: CSS }));
-		document.body.appendChild(host);
-	}
-
-	function closePanel() {
-		if (host && host.parentNode) { host.parentNode.removeChild(host); }
-		host = null;
-		root = null;
-	}
+	function el(tag, props, children) { return ui.el(tag, props, children); }
 
 	function kindLabel(kind) {
 		return { img: t('kindImg'), bg: t('kindBg'), video: t('kindVideo'), text: t('kindText'), other: t('kindOther') }[kind] || kind;
@@ -268,41 +236,42 @@
 
 	function advice(r) {
 		var lines = [];
-		if (r.kind === 'text') { lines.push({ cls: 'warn', text: t('textLcp') }); return lines; }
+		if (r.kind === 'text') { lines.push({ cls: r.time > GOOD_MS ? 'warn' : '', text: t('textLcp') }); return lines; }
 		if (r.prioritized) { lines.push({ cls: 'ok', text: t('prioritized') }); }
 		if (r.kind === 'img') {
 			if (r.lazy) { lines.push({ cls: 'warn', text: t('lazy') }); }
 			if (r.fetchpriority !== 'high' && !r.prioritized) { lines.push({ cls: 'warn', text: t('noPriority') }); }
 		}
 		if (r.kind === 'bg' || r.kind === 'video') { lines.push({ cls: 'warn', text: t('lateBg') }); }
-		if (r.time > SLOW_MS) { lines.push({ cls: 'warn', text: t('slow') }); }
 		return lines;
 	}
 
+	function rating(ms) {
+		var level = ms <= GOOD_MS ? ['ok', 'good'] : (ms <= POOR_MS ? ['warn', 'medium'] : ['err', 'poor']);
+		return el('span', { class: 'rate ' + level[0], text: t(level[1]) });
+	}
+
 	function viewportSection(device, r) {
-		var children = [el('h3', { text: t(device) })];
-		if (r === 'pending') {
+		var pending = r === 'pending';
+		var children = [el('div', { class: 'top' }, [ui.icon(device), el('h3', { text: t(device) }), pending ? el('span', { class: 'spin' }) : null])];
+		if (pending) {
 			children.push(el('p', { class: 'note', text: t('measuring') }));
 		} else if (r && r.blocked) {
-			children.push(el('p', { class: 'warn', text: t('popupBlocked') }));
-		} else if (!r || r.failed) {
-			children.push(el('p', { class: 'note', text: t('notMeasured') }));
-		} else if (r.unsupported) {
-			children.push(el('p', { class: 'err', text: t('unsupported') }));
-		} else if (r.none) {
+			children.push(ui.message('warn', t('popupBlocked')));
+		} else if (r && r.unsupported) {
+			children.push(ui.message('err', t('unsupported')));
+		} else if (!r || r.failed || r.none) {
 			children.push(el('p', { class: 'note', text: t('notMeasured') }));
 		} else {
-			var dl = el('dl', null, [
+			children.push(el('p', { class: 'time' }, [el('strong', { text: (r.time / 1000).toFixed(2) + ' s' }), rating(r.time)]));
+			children.push(el('dl', null, [
 				el('dt', { text: t('element') }), el('dd', { text: kindLabel(r.kind) + (r.label ? ' — ' + r.label : '') }),
-				r.url ? el('dt', { text: t('image') }) : null, r.url ? el('dd', { text: r.url }) : null,
-				el('dt', { text: t('time') }), el('dd', { text: r.time + ' ms' })
-			]);
-			children.push(dl);
-			var list = el('ul');
-			advice(r).forEach(function (a) { list.appendChild(el('li', { class: a.cls, text: a.text })); });
-			if (list.childNodes.length) { children.push(list); }
+				r.url ? el('dt', { text: t('image') }) : null, r.url ? el('dd', { text: r.url }) : null
+			]));
+			var tips = advice(r);
+			if (tips.length) { children.push(el('div', { class: 'tips' }, tips.map(function (a) { return a.cls ? ui.message(a.cls, a.text) : el('p', { class: 'note', text: a.text }); }))); }
 		}
-		return el('section', null, children);
+		return el('section', { class: 'view' }, children);
 	}
 
 	function sameImage(a, b) { return a.url === b.url && a.srcset === b.srcset && a.sizes === b.sizes; }
@@ -325,10 +294,15 @@
 		return list;
 	}
 
+	/** Show how saving went. */
+	function say(status, type, text) {
+		status.hidden = false;
+		status.replaceChildren(type ? ui.message(type, text) : el('p', { class: 'note', text: text }));
+	}
+
 	function save(entries, status, button) {
 		button.disabled = true;
-		status.className = 'note';
-		status.textContent = t('applying');
+		say(status, '', t('applying'));
 		var body = new FormData();
 		body.append('action', 'bepluspb_lcp_apply');
 		body.append('nonce', cfg.nonce);
@@ -337,22 +311,26 @@
 			.then(function (response) { return response.json().catch(function () { return { success: false, data: { message: String(response.status) } }; }); })
 			.then(function (json) {
 				if (json && json.success) {
-					status.className = 'ok';
-					status.textContent = (json.data && json.data.message ? json.data.message + ' ' : '') + t('applied');
+					say(status, 'ok', (json.data && json.data.message ? json.data.message + ' ' : '') + t('applied'));
 				} else {
-					status.className = 'err';
-					status.textContent = t('error') + ' ' + (json && json.data && json.data.message ? json.data.message : '');
+					say(status, 'err', t('error') + ' ' + (json && json.data && json.data.message ? json.data.message : ''));
 					button.disabled = false;
 				}
 			})
 			.catch(function (e) {
-				status.className = 'err';
-				status.textContent = t('error') + ' ' + (e && e.message ? e.message : '');
+				say(status, 'err', t('error') + ' ' + (e && e.message ? e.message : ''));
 				button.disabled = false;
 			});
 	}
 
+	/** Footer: add the image to Priority images (when there is one), measure again, settings. */
 	function actions() {
+		var again = el('button', { type: 'button', class: 'link', text: t('again') });
+		again.addEventListener('click', start);
+		var settings = el('a', { class: 'link', href: cfg.settingsUrl, target: '_blank', rel: 'noopener', text: t('settings') });
+		var links = el('div', { class: 'links' }, [again, settings]);
+		if (!usable(state.results.mobile) && !usable(state.results.desktop)) { return [el('p', { class: 'note', text: t('noImage') }), links]; }
+
 		var scopes = cfg.isHome
 			? [['home', t('scopeHome')], ['all', t('scopeAll')]]
 			: [[cfg.path, t('scopeThis')], ['all', t('scopeAll')]];
@@ -360,44 +338,27 @@
 		if (!cfg.isHome && cfg.pageType) { scopes.splice(1, 0, [cfg.pageType, t('scopeType') + ' (' + cfg.pageType + ')']); }
 		var select = el('select', { 'aria-label': t('scopeThis') });
 		scopes.forEach(function (s) { select.appendChild(el('option', { value: s[0], text: s[1] })); });
-		var status = el('p', { class: 'note' });
-		var apply = el('button', { type: 'button', text: t('apply') });
+		var status = el('div', { role: 'status', hidden: 'hidden' });
+		var apply = el('button', { type: 'button', class: 'btn main', text: t('apply') });
 		apply.addEventListener('click', function () {
 			var entries = buildEntries(select.value);
-			if (!entries.length) { status.className = 'warn'; status.textContent = t('noImage'); return; }
+			if (!entries.length) { say(status, 'warn', t('noImage')); return; }
 			save(entries, status, apply);
 		});
-		var again = el('button', { type: 'button', class: 'secondary', text: t('again') });
-		again.addEventListener('click', start);
-		var settings = el('a', { class: 'btn secondary', href: cfg.settingsUrl, target: '_blank', rel: 'noopener', text: t('settings') });
-
-		var box = el('div', null, [
-			el('p', { class: 'note', text: t('replaceNote') }),
-			el('div', { class: 'row' }, [select, apply]),
-			status,
-			el('div', { class: 'row' }, [again, settings])
-		]);
-		return usable(state.results.mobile) || usable(state.results.desktop)
-			? box
-			: el('div', null, [el('p', { class: 'warn', text: t('noImage') }), el('div', { class: 'row' }, [again, settings])]);
+		return [el('p', { class: 'note', text: t('replaceNote') }), status, el('div', { class: 'row' }, [select, apply]), links];
 	}
 
 	function render() {
-		ensurePanel();
-		var close = el('button', { type: 'button', class: 'secondary', 'aria-label': t('close'), text: '×' });
-		close.addEventListener('click', closePanel);
+		if (!panel || !panel.isOpen()) { return; }
 		var current = state.current;
 		var other = current === 'desktop' ? 'mobile' : 'desktop';
-		var card = el('div', { class: 'card', role: 'dialog', 'aria-label': t('title') }, [
-			el('h2', null, [el('span', { text: t('title') }), close]),
+		var results = [state.results[current], state.results[other]];
+		var done = results.indexOf('pending') === -1;
+		panel.show([
 			el('p', { class: 'note', text: cfg.optimized ? t('measuredOptimized') : t('measuredOriginal') }),
-			viewportSection(current, state.results[current]),
-			viewportSection(other, state.results[other])
-		]);
-		if (state.results[current] !== 'pending' && state.results[other] !== 'pending') { card.appendChild(actions()); }
-		// Replace the previous card (keep the <style> first child).
-		while (root.childNodes.length > 1) { root.removeChild(root.lastChild); }
-		root.appendChild(card);
+			viewportSection(current, results[0]),
+			viewportSection(other, results[1])
+		], done ? actions() : []);
 	}
 
 	// ---------------------------------------------------------------------------------
@@ -405,11 +366,12 @@
 	// ---------------------------------------------------------------------------------
 
 	function start() {
-		state.current = deviceOfWidth(window.innerWidth);
-		var other = state.current === 'desktop' ? 'mobile' : 'desktop';
-		state.results = {};
-		state.results[state.current] = 'pending';
-		state.results[other] = 'pending';
+		if (!panel || !panel.isOpen()) { panel = ui.open({ id: 'bepluspb-lcp-panel', title: t('title'), close: t('close'), css: PANEL_CSS }); }
+		var run = { results: {}, current: deviceOfWidth(window.innerWidth) };
+		var other = run.current === 'desktop' ? 'mobile' : 'desktop';
+		state = run;
+		run.results[run.current] = 'pending';
+		run.results[other] = 'pending';
 
 		// Opened right here, inside the click, so the browser lets it through; it measures
 		// while this window does.
@@ -419,17 +381,17 @@
 		whenLoaded(function () {
 			window.setTimeout(function () {
 				readLcp(function (result) {
-					state.results[state.current] = result;
+					run.results[run.current] = result;
 					render();
 					if (result.unsupported) {
 						if (probe) { try { probe.win.close(); } catch (e) { /* ignore */ } }
-						state.results[other] = result;
+						run.results[other] = result;
 						render();
 						return;
 					}
 					waitProbe(probe, function (otherResult) {
-						state.results[other] = otherResult;
-						render();
+						run.results[other] = otherResult;
+						if (state === run) { render(); }
 					});
 				});
 			}, 300);
@@ -438,13 +400,12 @@
 
 	function bind() {
 		var link = document.querySelector('#wp-admin-bar-bepluspb-lcp > a');
-		if (!link) { return; }
+		if (!link || !ui) { return; }
 		link.addEventListener('click', function (event) {
 			event.preventDefault();
 			start();
 		});
 	}
 
-	document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && host) { closePanel(); } });
 	bind();
 })();

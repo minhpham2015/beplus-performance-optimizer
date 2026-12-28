@@ -18,6 +18,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - System status is shorter: PHP and WordPress side by side, extensions in a grid, folders, server, plugin and active plugins in collapsed sections that say how many rows need a look.
 - **Object cache, "Install or remove":** space between the notice and the buttons; an older drop-in shows "Installed, needs an update" and an "Update drop-in" button, and the warning goes away once it is updated. Main buttons no longer turn blue when focused.
 
+- **Admin bar menu, LCP Analyzer, Critical CSS Generator and the "cache cleared" message** redesigned. The old menu panel was collapsed by core's `#wpadminbar *` reset: ring, spacing and status dot were 0 px wide. The two tools share `assets/js/panel.js`; the LCP time is rated with Google's limits (2.5 s, 4 s), the generator shows its progress per screen size. The clear result (`purge_summary()`) is in words and leaves out what is switched off.
+
 ### Added
 - **Delay JS: "Never delay these services and plugins"** (`js_delay_skip`, `BEPLUSPB_Delay_Rules::services()`/`site_plugins()`): 33 third-party services and the site's active plugins to tick, for every page. Delay only, not Defer or Minify. Services also match their inline snippet; plugins match by folder.
 - Fix: Delay JS (Simple) with Minify JS on: a Delay-only keyword from the original address (`plugins/name/`) did not match the renamed file. Rules now look at the registered address too.
@@ -34,6 +36,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Safe Testing is saved at once (`wp_ajax_bepluspb_toggle_safe_mode`, nonce, then `manage_options`).
 
 ### Fixed
+- "Clear all cache" pressed twice in a row showed an error without the reason. Closing an analyzer panel while it was working opened it again.
 - System status no longer calls multisite unsupported (fixed in 1.3.9); the browser caching switch says that a network shares one `.htaccess`.
 - A switch used in Recommended Settings was reverted by the next "Save" on the same screen.
 

@@ -25,6 +25,7 @@ function wp_enqueue_script( ...$a ) { $GLOBALS['enqueued'] = $a; } function wp_l
 function wp_unslash( $v ) { return $v; } function sanitize_text_field( $v ) { return trim( (string) $v ); }
 function sanitize_key( $k ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $k ) ); }
 function bepluspb_get_options() { return $GLOBALS['opts']; }
+function bepluspb_asset_version( $f ) { return '1'; }
 function get_option( $k, $d = false ) { return $GLOBALS['db'][ $k ] ?? $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['log'][] = 'update'; $GLOBALS['db'][ $k ] = $v; return true; }
 function is_rtl() { return false; } function is_front_page() { return $GLOBALS['q']['front']; } function is_home() { return false; } function is_singular() { return false; } function get_post_type() { return 'post'; } function is_search() { return false; } function is_archive() { return false; }
@@ -46,6 +47,7 @@ function call_h( $name ) { try { BEPLUSPB_Admin::$name(); } catch ( Done $e ) { 
 // ---- generator script -----------------------------------------------------------------------
 reset_ctx(); BEPLUSPB_Admin::enqueue_ccss_generator();
 t_ok( 'bepluspb-ccss-generator' === $GLOBALS['enqueued'][0] && 'https://ex.com/wp-content/plugins/beplus/assets/js/critical-css-generator.js' === $GLOBALS['enqueued'][1] && true === $GLOBALS['enqueued'][4], 'administrator on the front end: generator enqueued in the footer' );
+t_ok( array( 'bepluspb-panel' ) === $GLOBALS['enqueued'][2], 'it needs the shared panel' );
 $c = $GLOBALS['localized'][2];
 t_ok( 'bepluspbCcss' === $GLOBALS['localized'][1] && 'nonce-for-bepluspb_ccss_save' === $c['nonce'] && 'front' === $c['key'] && 'Front page' === $c['label'] && 0 === $c['storedBytes'] && true === $c['enabled'] && false === $c['inlineAll'] && 250000 === $c['maxBytes'], 'config: nonce, current page type, flags, limit' );
 t_ok( ! empty( $c['i18n']['save'] ), 'texts provided' );

@@ -11,6 +11,7 @@ enqueue_adminbar_script
 enqueue_adminbar_styles
 enqueue_ccss_generator
 enqueue_lcp_analyzer
+enqueue_panel_script
 fold_close
 fold_open
 format_recommendation_value
@@ -46,6 +47,7 @@ maybe_show_object_cache_warning
 menu_meta
 more
 pro_url
+purge_summary
 redirect_after_purge
 register_meta_box
 register_settings

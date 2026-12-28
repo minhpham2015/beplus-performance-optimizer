@@ -36,7 +36,8 @@ trait BEPLUSPB_Admin_Ajax_Critical_Css {
 		$key     = BEPLUSPB_Critical_CSS::current_key();
 		$entries = BEPLUSPB_Critical_CSS::all();
 
-		wp_enqueue_script( 'bepluspb-ccss-generator', BEPLUSPB_PLUGIN_URL . 'assets/js/critical-css-generator.js', array(), BEPLUSPB_VERSION, true );
+		self::enqueue_panel_script();
+		wp_enqueue_script( 'bepluspb-ccss-generator', BEPLUSPB_PLUGIN_URL . 'assets/js/critical-css-generator.js', array( 'bepluspb-panel' ), bepluspb_asset_version( 'assets/js/critical-css-generator.js' ), true );
 		$config = array(
 			'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
 			'nonce'       => wp_create_nonce( 'bepluspb_ccss_save' ),
@@ -144,12 +145,14 @@ trait BEPLUSPB_Admin_Ajax_Critical_Css {
 	private static function ccss_generator_strings() {
 		return array(
 			'title'              => __( 'Critical CSS Generator', 'beplus-performance-booster' ),
-			'working'            => __( 'Analysing the page on phone, tablet, desktop and large-screen sized copies…', 'beplus-performance-booster' ),
+			/* translators: 1: number of the screen size being analysed, 2: how many there are. */
+			'working'            => __( 'Analysing screen size %1$d of %2$d…', 'beplus-performance-booster' ),
+			'waiting'            => __( 'Waiting', 'beplus-performance-booster' ),
 			'mobile'             => __( 'Mobile', 'beplus-performance-booster' ),
 			'tablet'             => __( 'Tablet', 'beplus-performance-booster' ),
 			'desktop'            => __( 'Desktop', 'beplus-performance-booster' ),
 			'large'              => __( 'Large screen', 'beplus-performance-booster' ),
-			'extraArea'          => __( 'Also cover the area just below the first screen (recommended; applies from the next analysis)', 'beplus-performance-booster' ),
+			'extraArea'          => __( 'Also cover the area just below the first screen (recommended). Applies from the next analysis.', 'beplus-performance-booster' ),
 			'failed'             => __( 'Could not analyse this screen size.', 'beplus-performance-booster' ),
 			'nothing'            => __( 'Nothing could be analysed. The technical details below say why.', 'beplus-performance-booster' ),
 			/* translators: %d: seconds waited. */
@@ -175,7 +178,7 @@ trait BEPLUSPB_Admin_Ajax_Critical_Css {
 			'trimmed1'           => __( 'The CSS was over the size limit, so files embedded in it (data: URIs of 1 KB or more) and the @font-face rules that hold them were left out. They still load with the full stylesheet.', 'beplus-performance-booster' ),
 			'trimmed2'           => __( 'The CSS was over the size limit, so embedded files, all @font-face rules and all @keyframes were left out. They still load with the full stylesheet; text may use a fallback font for a moment.', 'beplus-performance-booster' ),
 			'tooBig'             => __( 'This is over the size limit and cannot be saved.', 'beplus-performance-booster' ),
-			'optimizedNote'      => __( 'Generated from the original stylesheets (the plugin\'s optimisations are off for administrators).', 'beplus-performance-booster' ),
+			'optimizedNote'      => __( 'The CSS the first screen needs, taken from the original stylesheets.', 'beplus-performance-booster' ),
 			'needEnable'         => __( 'The "Critical CSS" switch is off in Settings: nothing is printed until you turn it on.', 'beplus-performance-booster' ),
 			'inlineAll'          => __( 'Critical CSS is not used while "Inline all CSS" is on.', 'beplus-performance-booster' ),
 			'save'               => __( 'Save Critical CSS', 'beplus-performance-booster' ),
@@ -185,7 +188,7 @@ trait BEPLUSPB_Admin_Ajax_Critical_Css {
 			'preview'            => __( 'Show the CSS', 'beplus-performance-booster' ),
 			'recovered'          => __( 'The script inside the measuring frame did not report (or the page had not finished loading), so this window analysed the frame itself: the page\'s CSS and first screen were ready, so the result is usable.', 'beplus-performance-booster' ),
 			'again'              => __( 'Analyse again', 'beplus-performance-booster' ),
-			'here'               => __( 'Analyse this window only (no frames)', 'beplus-performance-booster' ),
+			'here'               => __( 'Analyse this window only', 'beplus-performance-booster' ),
 			/* translators: %s: Mobile or Desktop. */
 			'hereDone'           => __( 'Analysed this window only (%s size). To cover the other size, resize the window (or use the browser\'s device mode) and press "Analyse this window only" again: the results are merged.', 'beplus-performance-booster' ),
 			'settings'           => __( 'Open settings', 'beplus-performance-booster' ),

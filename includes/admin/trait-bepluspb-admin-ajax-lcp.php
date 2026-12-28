@@ -33,7 +33,8 @@ trait BEPLUSPB_Admin_Ajax_Lcp {
 			return;
 		}
 
-		wp_enqueue_script( 'bepluspb-lcp-analyzer', BEPLUSPB_PLUGIN_URL . 'assets/js/lcp-analyzer.js', array(), BEPLUSPB_VERSION, true );
+		self::enqueue_panel_script();
+		wp_enqueue_script( 'bepluspb-lcp-analyzer', BEPLUSPB_PLUGIN_URL . 'assets/js/lcp-analyzer.js', array( 'bepluspb-panel' ), bepluspb_asset_version( 'assets/js/lcp-analyzer.js' ), true );
 		wp_localize_script(
 			'bepluspb-lcp-analyzer',
 			'bepluspbLcp',
@@ -99,8 +100,8 @@ trait BEPLUSPB_Admin_Ajax_Lcp {
 		return array(
 			'title'             => __( 'LCP Analyzer', 'beplus-performance-booster' ),
 			'measuring'         => __( 'Measuring…', 'beplus-performance-booster' ),
-			'measuredOriginal'  => __( 'Measured on the original page: the plugin\'s optimisations are off for administrators, so times are slower than visitors see. The LCP element is the same.', 'beplus-performance-booster' ),
-			'measuredOptimized' => __( 'Measured with the plugin\'s optimisations on.', 'beplus-performance-booster' ),
+			'measuredOriginal'  => __( 'Measured without the optimizations, as administrators see the page. Visitors usually get it faster; the element is the same.', 'beplus-performance-booster' ),
+			'measuredOptimized' => __( 'Measured with the optimizations on.', 'beplus-performance-booster' ),
 			'mobile'            => __( 'Mobile', 'beplus-performance-booster' ),
 			'desktop'           => __( 'Desktop', 'beplus-performance-booster' ),
 			'notMeasured'       => __( 'Could not measure this screen size (the measuring window was closed, or it took too long).', 'beplus-performance-booster' ),
@@ -113,12 +114,13 @@ trait BEPLUSPB_Admin_Ajax_Lcp {
 			'kindOther'         => __( 'Other', 'beplus-performance-booster' ),
 			'element'           => __( 'Element', 'beplus-performance-booster' ),
 			'image'             => __( 'Image', 'beplus-performance-booster' ),
-			'time'              => __( 'Time', 'beplus-performance-booster' ),
 			'lazy'              => __( 'It is lazy-loaded, so the browser delays the most important image.', 'beplus-performance-booster' ),
 			'noPriority'        => __( 'It has no fetchpriority="high".', 'beplus-performance-booster' ),
 			'lateBg'            => __( 'It is set in CSS, so the browser only finds it after the stylesheet has loaded: a preload helps.', 'beplus-performance-booster' ),
-			'textLcp'           => __( 'The LCP is text, so Priority images will not help. Check fonts (Google Fonts), render-blocking CSS and the server response time.', 'beplus-performance-booster' ),
-			'slow'              => __( 'Slower than 2.5 s.', 'beplus-performance-booster' ),
+			'textLcp'           => __( 'The largest element is text, so Priority images cannot help. Look at the fonts, the CSS that blocks rendering and the server response time.', 'beplus-performance-booster' ),
+			'good'              => __( 'Good', 'beplus-performance-booster' ),
+			'medium'            => __( 'Needs improvement', 'beplus-performance-booster' ),
+			'poor'              => __( 'Poor', 'beplus-performance-booster' ),
 			'prioritized'       => __( 'Already prioritized by Priority images.', 'beplus-performance-booster' ),
 			'noImage'           => __( 'There is no image to prioritize.', 'beplus-performance-booster' ),
 			'scopeThis'         => __( 'This page only', 'beplus-performance-booster' ),
