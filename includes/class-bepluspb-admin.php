@@ -188,12 +188,14 @@ class BEPLUSPB_Admin {
 					'resetDone'      => __( 'Set back: %d. Nothing is saved until you press "Save changes".', 'beplus-performance-booster' ),
 					'resetNone'      => __( 'This page already has the default settings.', 'beplus-performance-booster' ),
 					/* translators: %d: number of settings. */
-					'importDone'     => __( 'Settings changed: %d. Look through the pages, then press "Save changes".', 'beplus-performance-booster' ),
+					'importDone'     => __( 'Settings changed: %d. Nothing is saved yet.', 'beplus-performance-booster' ),
+					'importNext'     => __( 'Check them, then press "Save changes" in the bar at the bottom. "Discard" undoes everything that is not saved.', 'beplus-performance-booster' ),
 					'importNone'     => __( 'The file has the same settings as this site. Nothing to change.', 'beplus-performance-booster' ),
 					/* translators: %s: names of settings. */
 					'importSkipped'  => __( 'Left out, because this site cannot use them now: %s.', 'beplus-performance-booster' ),
 					'importOff'      => __( '"All optimizations" is off on this site: switch it on in Overview, or the settings do nothing.', 'beplus-performance-booster' ),
 					'importBad'      => __( 'This is not a settings file of Beplus Performance Booster.', 'beplus-performance-booster' ),
+					'importBig'      => __( 'This file is too large to be a settings file.', 'beplus-performance-booster' ),
 					'importNewer'    => __( 'This file comes from a newer version of the plugin. Update the plugin on this site first.', 'beplus-performance-booster' ),
 					'safeNonce'      => wp_create_nonce( 'bepluspb_toggle_safe_mode' ),
 					'oneChange'      => __( '1 change not saved', 'beplus-performance-booster' ),
@@ -676,6 +678,7 @@ class BEPLUSPB_Admin {
 			'object_cache' => __( 'Object cache', 'beplus-performance-booster' ),
 			'cleanup'      => __( 'Clean-up', 'beplus-performance-booster' ),
 			'exclusions'   => __( 'Exclusions', 'beplus-performance-booster' ),
+			'transfer'     => __( 'Export & import', 'beplus-performance-booster' ),
 			'status'       => __( 'System status', 'beplus-performance-booster' ),
 		);
 
@@ -819,7 +822,14 @@ class BEPLUSPB_Admin {
 					<?php
 					self::render_page_title( __( 'System status', 'beplus-performance-booster' ), __( 'What this server offers and what could be better.', 'beplus-performance-booster' ) );
 					self::render_section_status();
-					self::render_card_transfer();
+					?>
+				</div>
+
+				<!-- Export & import: no option of its own, so outside the settings form -->
+				<div id="bepluspb-tab-transfer" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-transfer">
+					<?php
+					self::render_page_title( __( 'Export & import', 'beplus-performance-booster' ), __( 'Keep a copy of your settings, or use them on another site.', 'beplus-performance-booster' ) );
+					self::render_section_transfer();
 					?>
 				</div>
 

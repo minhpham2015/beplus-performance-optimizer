@@ -645,6 +645,22 @@ rather than trusting a locally cached state.
 
 ---
 
+= Export & import =
+
+Under "Site care" in the menu. Both parts work in the browser: nothing is uploaded, and importing saves nothing by itself.
+
+**Export settings** downloads the saved settings as `beplus-performance-settings.json`. Changes that are not saved yet
+are not in it. Never in the file: passwords and tokens, Object cache, Cloudflare, "Enable CDN" and the CDN address,
+priority images, fonts to preload, saved Critical CSS, "All optimizations", Safe testing, the settings of a single page
+or post, and the settings of add-ons.
+
+**Import settings** takes a file you choose or drop on the page (1 MB at most) and fills in the settings pages. The
+changed settings are listed by page, with a link to each page. **Save changes** in the bar at the bottom saves them,
+**Discard** undoes everything that is not saved. Settings that this site cannot use are left out and named. A file from
+a newer file format is refused.
+
+---
+
 = Per-Page Cache Disable (Meta Box) =
 
 Every post and page edit screen includes a "Beplus Performance Booster" meta box in the sidebar.

@@ -60,7 +60,6 @@ render_card_auto_exclude
 render_card_browser_cache
 render_card_heartbeat
 render_card_resource_hints
-render_card_transfer
 render_critical_css_card
 render_delay_debug_row
 render_delay_rules_rows
@@ -89,6 +88,7 @@ render_section_object_cache
 render_section_page_cache
 render_section_predictive_navigation
 render_section_status
+render_section_transfer
 render_settings_page
 render_status_recommendations
 render_webp_tip

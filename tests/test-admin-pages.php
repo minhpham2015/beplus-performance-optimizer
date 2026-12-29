@@ -55,6 +55,7 @@ $pages = array(
 	'cleanup'      => array( 'render_section_cleanup_all' ),
 	'exclusions'   => array( 'render_section_exclusions' ),
 	'status'       => array( 'render_section_status' ),
+	'transfer'     => array( 'render_section_transfer' ),
 	'ai_optimizer' => array( 'render_section_ai_optimizer' ),
 );
 preg_match( '/\$tabs = array\((.*?)\n\t\t\);/s', $admin, $tab_list );
