@@ -46,6 +46,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Safe Testing is saved at once (`wp_ajax_bepluspb_toggle_safe_mode`, nonce, then `manage_options`).
 
 ### Fixed
+- **Lazy load ("WordPress Core" method) removed the lazy loading it should manage.** For images in post content WordPress 6.4+ passes `loading`, `fetchpriority` and `decoding` as `null` when the tag does not have them; `BEPLUSPB_Images::filter_attributes()` took `null` for the author's own value (`array_key_exists()`), so `loading="lazy"`, `fetchpriority="high"` and `decoding="async"` all disappeared and the page loaded more images than without the plugin. Now `isset()`. Test: `tests/test-lazy-load-v2.php`.
+- **Lazy load ("WordPress Core" method): "Exclude by CSS class" and "Exclude by element ID" had no effect on images in post content.** Core does not pass their class and id to that filter; they are now read from the tag in `wp_img_tag_add_loading_attr` (`filter_content_loading()`), which Core only runs when the author set no `loading` attribute.
 - Saving the settings on nginx, or with a locked `.htaccess`, switched "Enable browser caching" off and removed its rules, because the form had no such field. Only a form that offers the switch (marker `cache_headers_form`) can switch it off.
 - "Clear all cache" pressed twice in a row showed an error without the reason. Closing an analyzer panel while it was working opened it again.
 - System status no longer calls multisite unsupported (fixed in 1.3.9); the browser caching switch says that a network shares one `.htaccess`.

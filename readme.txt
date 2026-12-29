@@ -144,6 +144,7 @@ The optional "Rebuild the cache automatically" (Page cache) only requests your o
 * Changed: Preloading is one short section, Images shows only the settings of the chosen lazy load method, Cloudflare starts with the API Token, and Exclusions lists the rules for the plugins you use first.
 * Changed: System Status is shorter, with technical details in collapsed sections.
 * Fix: the configuration lines for Nginx are new. If you pasted the old ones, replace them: they could open files that your configuration blocks and remove security headers.
+* Fix: lazy loading with the "WordPress Core" method no longer removes the lazy loading of images in post content, and its class and ID exclusions work there.
 * Fix: saving the settings on Nginx no longer switches "Enable browser caching" off.
 * Fix: a switch used in Recommended Settings was put back by the next save on the same screen.
 * Fix: System Status said the plugin is not made for multisite; it is since 1.3.9.
