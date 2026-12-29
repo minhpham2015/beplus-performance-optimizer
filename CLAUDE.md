@@ -22,7 +22,7 @@ checking whether it would break the SVN slug binding).
   `sanitize_options()` and `render_settings_page()`. The rest of the class
   lives in PHP **traits** under `includes/admin/` (one file per concern:
   `tabs-basic`, `tabs-delivery`, `tabs-status`, `tabs-misc`,
-  `tabs-object-cache`, `admin-bar`, `actions` (admin-post handlers, master
+  `tabs-object-cache`, `browser-cache`, `admin-bar`, `actions` (admin-post handlers, master
   toggle, purge, notices), `meta-box`, `ajax-object-cache`,
   `ajax-cloudflare`). Traits (not separate classes) keep `self::`/visibility
   and `array( __CLASS__, '…' )` hook callbacks unchanged. New admin code goes
@@ -34,6 +34,12 @@ checking whether it would break the SVN slug binding).
   `MAX_FILES` of the plugin's own files in it (or one WordPress file), no redirects, no address from a request, only from the administrator's
   Overview). Never count an optimization the recommended plan leaves off, and never call the site broken because the
   loopback request was refused. Drawn by `includes/admin/trait-bepluspb-admin-health.php`. `admin.js` never uses `innerHTML`.
+- Browser cache card (`trait-bepluspb-admin-browser-cache.php`, measured by `BEPLUSPB_Health::check_files()`): the answer
+  of the server counts, `SERVER_SOFTWARE` is only a guess. Fixed list of WordPress files, no address from a request; the
+  AJAX handler takes header text from the administrator's browser, nothing else. The lines for nginx must never contain a
+  `location` or `add_header` (a regex location opens files the site blocks); try changes with a real nginx.
+  A field that some servers do not show needs a marker field (`cache_headers_form`), or saving there resets it.
+  Test: `tests/test-browser-cache-check.php`.
 - Settings page frame: `includes/admin/trait-bepluspb-admin-shell.php` (header, grouped menu, page titles, collapsed
   sections, the informational "Beplus Pro" page). One menu entry = one panel `#bepluspb-tab-{id}`; panels of built-in
   settings share ONE form (`#bepluspb-settings-form`), so every option must have its field in it exactly once

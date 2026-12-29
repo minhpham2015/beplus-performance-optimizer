@@ -748,6 +748,99 @@
 		}
 	}
 
+	// -------------------------------------------------------------------------
+	// Browser cache: what the server really sends with CSS, JavaScript, images and fonts
+	// -------------------------------------------------------------------------
+
+	var fileBox    = document.getElementById('bepluspb-browser-cache');
+	var fileButton = document.getElementById('bepluspb-browser-cache-check');
+	var fileLine   = document.getElementById('bepluspb-browser-cache-line');
+	var fileWhen   = document.getElementById('bepluspb-browser-cache-when');
+
+	/** Open the files the server named, on this address only and without cookies, and collect their headers. */
+	function lookAtFiles(files) {
+		var data  = new FormData();
+		var found = false;
+		return Promise.all(Object.keys(files).map(function (kind) {
+			var url = new URL(files[kind], document.baseURI);
+			if (url.host !== location.host) { return null; }
+			var get = function (credentials) { return fetch(url.pathname, { cache: 'no-store', credentials: credentials, redirect: 'error' }); };
+			return get('omit')
+				.then(function (r) { return r.status === 401 ? get('same-origin') : r; }) // A site behind a password.
+				.then(function (r) {
+					if (r.status !== 200) { return; }
+					found = true;
+					data.append('seen[' + kind + '][code]', r.status);
+					[['control', 'cache-control'], ['expires', 'expires'], ['encoding', 'content-encoding'], ['server', 'server']].forEach(function (h) {
+						data.append('seen[' + kind + '][' + h[0] + ']', r.headers.get(h[1]) || '');
+					});
+				})
+				.catch(function () { /* This file stays unknown. */ });
+		})).then(function () { return found ? data : null; });
+	}
+
+	function askBrowserCache(data) {
+		data.append('action', 'bepluspb_browser_cache');
+		data.append('nonce', bepluspbAdmin.browserNonce);
+		return fetch(bepluspbAdmin.ajaxUrl, { method: 'POST', body: data })
+			.then(function (r) { return r.json(); })
+			.then(function (json) {
+				if (!json || !json.success) { throw new Error('browser cache'); }
+				return json.data;
+			});
+	}
+
+	function checkBrowserCache() {
+		if (fileButton.getAttribute('aria-disabled') === 'true') { return; }
+		fileButton.setAttribute('aria-disabled', 'true');
+		fileLine.textContent = bepluspbAdmin.checking;
+		fileWhen.textContent = '';
+		askBrowserCache(new FormData())
+			.then(function (first) {
+				// The server could not see everything visitors get: this browser looks too.
+				return first.ask ? lookAtFiles(first.ask).then(function (data) { return data ? askBrowserCache(data) : first; }) : first;
+			})
+			.then(function (result) {
+				show(document.getElementById('bepluspb-browser-cache-result'), result.html);
+				fileLine.textContent   = result.line;
+				fileWhen.textContent   = result.when;
+				fileButton.textContent = result.button;
+				refreshScore(false);
+			})
+			.catch(function () { fileLine.textContent = bepluspbAdmin.checkFailed; })
+			.then(function () { fileButton.removeAttribute('aria-disabled'); });
+	}
+
+	if (fileBox && fileButton && typeof bepluspbAdmin !== 'undefined') {
+		fileButton.addEventListener('click', checkBrowserCache);
+		fileBox.addEventListener('click', function (e) {
+			var button = e.target.closest('[data-bpb-copy]');
+			if (!button) { return; }
+			var code = document.getElementById(button.getAttribute('data-bpb-copy'));
+			var say  = button.parentNode.querySelector('[role="status"]');
+			var done = function () { say.textContent = button.getAttribute('data-done'); };
+			// navigator.clipboard only exists on HTTPS; without it the text is selected.
+			var byHand = function () {
+				var copied = false;
+				window.getSelection().selectAllChildren(code);
+				try { copied = document.execCommand('copy'); } catch (err) { copied = false; }
+				if (copied) { done(); } else { say.textContent = button.getAttribute('data-failed'); }
+			};
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				navigator.clipboard.writeText(code.textContent).then(done, byHand);
+			} else {
+				byHand();
+			}
+		});
+		// No result yet, or an old one: check by itself, once the card is on screen.
+		if (fileBox.getAttribute('data-due') === '1' && 'IntersectionObserver' in window) {
+			var fileSeen = new IntersectionObserver(function (entries) {
+				if (entries.some(function (entry) { return entry.isIntersecting; })) { fileSeen.disconnect(); checkBrowserCache(); }
+			});
+			fileSeen.observe(fileBox);
+		}
+	}
+
 	if (toggle && typeof bepluspbAdmin !== 'undefined') {
 		toggle.addEventListener('change', function () {
 			var enabled = toggle.checked ? 1 : 0;

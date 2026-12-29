@@ -23,7 +23,8 @@ trait BEPLUSPB_Admin_Health {
 	 */
 	private static function health_report( $opts, $pc_status, $detected ) {
 		$live   = BEPLUSPB_Health::last( $opts );
-		$server = isset( $_SERVER['SERVER_SOFTWARE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ) ) : '';
+		$files  = BEPLUSPB_Health::last_files( $opts );
+		$text   = BEPLUSPB_Health::judge_files( $files )['rows']['text']['state'];
 		$report = BEPLUSPB_Health::evaluate(
 			$opts,
 			$detected['plan'],
@@ -31,7 +32,8 @@ trait BEPLUSPB_Admin_Health {
 				'pages_on'    => ! empty( $pc_status['enabled'] ),
 				'pages_error' => ! empty( $pc_status['errors'] ),
 				'writable'    => ! empty( BEPLUSPB_Minify::get_cache_stats()['writable'] ),
-				'nginx'       => false !== stripos( $server, 'nginx' ),
+				'nginx'       => self::server_is_nginx(),
+				'kept'        => $files && 'unknown' !== $text && ( ! $live || $files['time'] >= $live['time'] ) ? 'on' === $text : null,
 			),
 			$live
 		);
