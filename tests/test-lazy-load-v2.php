@@ -42,6 +42,24 @@ $out=call_user_func($cb,array('loading'=>'lazy','decoding'=>'async'),'img',array
 ok(array('loading'=>'eager','decoding'=>'async')===$out,'explicit attribute does not leak ordinary HTML attributes or discard other Core attributes');
 $out=call_user_func($cb,array('loading'=>'lazy','fetchpriority'=>'high'),'img',array('src'=>'x'),'the_content');
 ok(!isset($out['loading']) && 'high'===$out['fetchpriority'],'lazy plus high conflict prevented');
+// Core (wp_img_tag_add_loading_optimization_attrs()) passes null for attributes a post content image does not have.
+$content=array('src'=>'/x.jpg','width'=>900,'height'=>600,'loading'=>null,'fetchpriority'=>null,'decoding'=>null);
+$out=call_user_func($cb,array('loading'=>'lazy','decoding'=>'async'),'img',$content,'the_content');
+ok(array('loading'=>'lazy','decoding'=>'async')===$out,'null attributes keep the lazy loading Core chose');
+$out=call_user_func($cb,array('fetchpriority'=>'high','decoding'=>'async'),'img',$content,'the_content');
+ok(array('fetchpriority'=>'high','decoding'=>'async')===$out,'null attributes keep the fetchpriority="high" Core chose');
+$out=call_user_func($cb,array('loading'=>'lazy','decoding'=>'async'),'img',array_merge($content,array('loading'=>'eager')),'the_content');
+ok('eager'===$out['loading'] && 'async'===$out['decoding'],'null next to an explicit value: only the explicit one wins');
+$out=call_user_func($cb,array('loading'=>'lazy','decoding'=>'async'),'img',array_merge($content,array('src'=>'/hero.jpg')),'the_content');
+ok(!isset($out['loading']) && 'async'===$out['decoding'],'filename exclusion works with null attributes');
+$out=call_user_func($cb,array('loading'=>'lazy'),'img',array('src'=>'x','loading'=>false),'wp_get_attachment_image');
+ok(false===$out['loading'],'loading=false (a theme switching lazy off) is still an explicit value');
+// Class and id of post content images are only known to the wp_img_tag_add_loading_attr filter.
+ok(isset($GLOBALS['hooks']['wp_img_tag_add_loading_attr']) && 2===$GLOBALS['hooks']['wp_img_tag_add_loading_attr'][0][2],'content image exclusion registered');
+$tag_cb=$GLOBALS['hooks']['wp_img_tag_add_loading_attr'][0][0];
+foreach(array('<img class="a hero-image b" src="/x.jpg">'=>'class',"<img src='/x.jpg' class='no-lazy'/>"=>'single-quoted class','<img src="/x.jpg" class=no-lazy>'=>'unquoted class','<img src="/x.jpg" ID="site-logo">'=>'id') as $tag=>$what){ok(false===call_user_func($tag_cb,'lazy',$tag),'content image excluded by '.$what);}
+foreach(array('<img class="hero-image-2" src="/x.jpg">','<img alt=\'class="no-lazy"\' src="/x.jpg">','<img data-class="no-lazy" data-id="site-logo" src="/x.jpg">','<img src="/x.jpg">') as $tag){ok('lazy'===call_user_func($tag_cb,'lazy',$tag),'content image stays lazy: '.$tag);}
+ok(false===call_user_func($tag_cb,false,'<img src="/x.jpg">'),'nothing is added when Core adds nothing');
 $html='<picture><source srcset="a.webp 1x"><img alt="a > b" srcset="a.jpg 1x"></picture>';
 ok($html===BEPLUSPB_Images::process_html($html),'HTML/picture/srcset/malformed-compatible content is untouched');
 ok(3===BEPLUSPB_Images::filter_threshold(3),'safe default leaves Core threshold unchanged');
@@ -61,4 +79,4 @@ ok(false!==strpos($admin,'WordPress 6.4 or newer'),'admin UI identifies the conf
 ok(false!==strpos($admin,'WordPress 5.5 through 6.3 retains its native behavior'),'admin UI honestly describes the legacy path');
 ok(false!==strpos($readme,'WordPress 6.4 or newer'),'readme identifies the configurable compatibility floor');
 ok(false!==strpos($ci,'for test in tests/test-*.php'),'CI discovers every standalone PHP test');
-echo "PASS: Lazy Load v2 behavior (27 assertions)\n";
+echo "PASS: Lazy Load v2 behavior (42 assertions)\n";

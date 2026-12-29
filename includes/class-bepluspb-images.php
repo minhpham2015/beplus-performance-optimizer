@@ -24,6 +24,7 @@ class BEPLUSPB_Images {
 
 		if ( version_compare( (string) $wp_version, '6.4', '>=' ) ) {
 			add_filter( 'wp_get_loading_optimization_attributes', array( __CLASS__, 'filter_attributes' ), 10, 4 );
+			add_filter( 'wp_img_tag_add_loading_attr', array( __CLASS__, 'filter_content_loading' ), 10, 2 );
 			add_filter( 'wp_omit_loading_attr_threshold', array( __CLASS__, 'filter_threshold' ) );
 			return;
 		}
@@ -78,9 +79,11 @@ class BEPLUSPB_Images {
 			return $loading_attrs;
 		}
 
-		$explicit_loading = array_key_exists( 'loading', $attr );
+		// For images in post content Core passes these three keys with a null value when the tag does not
+		// have them: null means "not set", so isset() and never array_key_exists().
+		$explicit_loading = isset( $attr['loading'] );
 		foreach ( array( 'loading', 'fetchpriority', 'decoding' ) as $explicit ) {
-			if ( array_key_exists( $explicit, $attr ) ) {
+			if ( isset( $attr[ $explicit ] ) ) {
 				$loading_attrs[ $explicit ] = $attr[ $explicit ];
 			}
 		}
@@ -96,6 +99,42 @@ class BEPLUSPB_Images {
 			unset( $loading_attrs['loading'] );
 		}
 		return $loading_attrs;
+	}
+
+	/**
+	 * Class and id exclusions for images in post content. Core does not pass the class or id of those images to
+	 * filter_attributes(), but this filter gets the whole tag, and only when the author set no loading attribute.
+	 *
+	 * @param string|bool $value Loading value Core is about to add.
+	 * @param string      $image The <img> tag.
+	 * @return string|bool
+	 */
+	public static function filter_content_loading( $value, $image ) {
+		if ( ! $value || ! self::is_excluded( self::tag_attributes( (string) $image ) ) ) {
+			return $value;
+		}
+		return false;
+	}
+
+	/**
+	 * Attributes of a tag (lower-case name => raw value). Quoted values are consumed whole, so text such as
+	 * alt='class="x"' is not taken for an attribute; the first occurrence of a name wins, as in browsers.
+	 *
+	 * @param string $tag Tag text.
+	 * @return array
+	 */
+	private static function tag_attributes( $tag ) {
+		$out = array();
+		if ( ! preg_match_all( '#\s([^\s"\'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+)))?#', $tag, $matches, PREG_SET_ORDER ) ) {
+			return $out;
+		}
+		foreach ( $matches as $m ) {
+			$name = strtolower( $m[1] );
+			if ( ! isset( $out[ $name ] ) ) {
+				$out[ $name ] = implode( '', array_slice( $m, 2 ) ); // Only one of the three value groups is filled.
+			}
+		}
+		return $out;
 	}
 
 	/**
