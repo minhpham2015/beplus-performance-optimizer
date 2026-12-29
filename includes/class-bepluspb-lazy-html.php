@@ -203,16 +203,22 @@ class BEPLUSPB_Lazy_HTML {
 
 		$bg_urls = array();
 		if ( $cfg['bg'] && $use_js ) {
-			$with_bg = preg_replace_callback(
-				'#<(?!img\b|picture\b|iframe\b|body\b|html\b)[a-z][a-z0-9-]*+\b(?:[^>"\']++|"[^"]*+"|\'[^\']*+\')*+>#i',
-				function ( $m ) use ( &$state, &$bg_urls, $cfg ) {
-					return false === stripos( $m[0], 'url(' ) ? $m[0] : self::convert_background( $m[0], $state, $bg_urls, $cfg );
-				},
-				$safe
-			);
-			if ( null !== $with_bg ) {
-				$safe = $with_bg;
+			// A background after the first lazy image is not at the top of the page, so none is kept eager from there on.
+			$cut = strpos( $safe, '<img ' . self::ATTR_SRC . '=' );
+			$cut = false === $cut ? strlen( $safe ) : $cut;
+			$out = '';
+			foreach ( array( array( substr( $safe, 0, $cut ), $cfg['skip'] ), array( substr( $safe, $cut ), 0 ) ) as $part ) {
+				$bg_cfg  = array_merge( $cfg, array( 'skip' => $part[1] ) );
+				$with_bg = preg_replace_callback(
+					'#<(?!img\b|picture\b|iframe\b|body\b|html\b)[a-z][a-z0-9-]*+\b(?:[^>"\']++|"[^"]*+"|\'[^\']*+\')*+>#i',
+					function ( $m ) use ( &$state, &$bg_urls, $bg_cfg ) {
+						return false === stripos( $m[0], 'url(' ) ? $m[0] : self::convert_background( $m[0], $state, $bg_urls, $bg_cfg );
+					},
+					$part[0]
+				);
+				$out .= null === $with_bg ? $part[0] : $with_bg;
 			}
+			$safe = $out;
 		}
 
 		$rest = strtr( $safe, $map );
@@ -301,6 +307,9 @@ class BEPLUSPB_Lazy_HTML {
 			return $tag;
 		}
 		if ( self::is_skipped( $attrs, $src, $cfg ) ) {
+			if ( isset( $attrs['fetchpriority'] ) && 'high' === strtolower( trim( $attrs['fetchpriority']['value'] ) ) ) {
+				++$state['seen']; // The priority image is one of the "first images": extra eager ones would compete with it.
+			}
 			return $tag;
 		}
 		/**

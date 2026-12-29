@@ -1365,7 +1365,7 @@ else :
 							<option value="html" <?php selected( $opts['lazy_engine'], 'html' ); ?>><?php esc_html_e( 'Rewrite the page HTML (works with Elementor and other page builders)', 'beplus-performance-booster' ); ?></option>
 						</select>
 						<?php
-						$other_lazy = ( isset( $opts['lazy_engine'] ) && 'html' === $opts['lazy_engine'] ) ? BEPLUSPB_Lazy_HTML::conflicting_plugins() : array();
+						$other_lazy = ! empty( $opts['lazy_load'] ) ? BEPLUSPB_Lazy_HTML::conflicting_plugins() : array(); // Both methods: another loader also rewrites what Core printed.
 						if ( $other_lazy ) :
 							?>
 							<div class="notice notice-warning bepluspb-notice-warning inline" style="margin:0 0 8px;">
@@ -1383,7 +1383,7 @@ else :
 						<?php
 						self::more(
 							__( 'Browsers load natively lazy images long before they are visible. "Rewrite the page HTML" uses a small script that loads each image about 300 px before it is seen, <picture> included.', 'beplus-performance-booster' ),
-							__( 'Turn off other lazy-load plugins (such as Lazy Load by WP Rocket) when you use it.', 'beplus-performance-booster' ),
+							__( 'Turn off other lazy-load plugins (such as Lazy Load by WP Rocket), whichever method you use.', 'beplus-performance-booster' ),
 							__( 'It falls back to Core\'s native loading when a Content-Security-Policy blocks inline scripts.', 'beplus-performance-booster' ),
 							__( 'For developers: each loaded image gets the class lazyloaded and fires a lazyloaded event (masonry or gallery scripts can re-measure then). A script that reads an image\'s src as soon as the page starts (some lightboxes) sees the placeholder: give those images the class skip-lazy.', 'beplus-performance-booster' )
 						);
@@ -1406,7 +1406,8 @@ else :
 						</p>
 						<?php
 						self::more(
-							__( 'Images marked loading="eager", fetchpriority="high" (Priority images) or with the class skip-lazy / no-lazy are always skipped.', 'beplus-performance-booster' )
+							__( 'Images marked loading="eager", fetchpriority="high" (Priority images) or with the class skip-lazy / no-lazy are always skipped.', 'beplus-performance-booster' ),
+							__( 'An image with fetchpriority="high" counts as one of the first images.', 'beplus-performance-booster' )
 						);
 						?>
 					</div>

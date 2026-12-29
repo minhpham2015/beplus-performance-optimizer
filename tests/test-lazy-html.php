@@ -207,11 +207,30 @@ $t( '16x9' === $view( '/wp-content/uploads/2026/photo.png?filter=1' ), 'size: th
 $GLOBALS['size_filter'] = null;
 @unlink( $GLOBALS['uploads'] . '/2026/link.png' ); @unlink( $GLOBALS['uploads'] . '/2026/photo.png' ); @unlink( dirname( $GLOBALS['uploads'] ) . '/bpb-secret-' . getmypid() . '.png' ); @rmdir( $GLOBALS['uploads'] . '/2026' ); @rmdir( $GLOBALS['uploads'] );
 
+// ---- the priority image is one of the first images ----------------------------------------------------------------------
+$lazy = function ( $body, $skip ) use ( $page, $base ) { preg_match_all( '#data-bpb-src="/(\w+)\.jpg"#', BEPLUSPB_Lazy_HTML::process( $page( $body ), array_merge( $base, array( 'lazy_html_skip_first' => $skip ) ) ), $m ); return implode( ',', $m[1] ); };
+$abc = '<img src="/a.jpg"><img src="/b.jpg"><img src="/c.jpg">';
+$t( 'b,c' === $lazy( '<img src="/hi.jpg" fetchpriority="high">' . $abc, 2 ), 'skip first: a fetchpriority="high" image uses one place' );
+$t( 'a,b,c' === $lazy( '<img src="/hi.jpg" fetchpriority="HIGH">' . $abc, 1 ), 'skip first: with 1, only the priority image stays eager' );
+$t( 'b,c' === $lazy( '<picture><source srcset="/hi.webp"><img src="/hi.jpg" fetchpriority="high"></picture>' . $abc, 2 ), 'skip first: a priority <picture> uses one place, not two' );
+$t( 'a,b,c' === $lazy( $abc . '<img src="/hi.jpg" fetchpriority="high">', 0 ), 'skip first: the priority image itself is never lazy, wherever it is' );
+$t( 'c' === $lazy( '<img src="/e.jpg" loading="eager"><img src="/s.jpg" class="skip-lazy"><img src="/lo.jpg" fetchpriority="low" class="no-lazy">' . $abc, 2 ), 'skip first: other excluded images use no place' );
+
+// ---- a background below the first images is not kept eager --------------------------------------------------------------
+$bg  = function ( $n ) { return '<div style="background-image:url(/' . $n . '.jpg)">x</div>'; };
+$bgs = function ( $body, $skip ) use ( $page, $base ) { preg_match_all( '# data-bpb-bg="/(\w+)\.jpg"#', BEPLUSPB_Lazy_HTML::process( $page( $body ), array_merge( $base, array( 'lazy_html_bg' => 1, 'lazy_html_skip_first' => $skip ) ) ), $m ); return implode( ',', $m[1] ); };
+$t( 'low1,low2' === $bgs( $abc . $bg( 'low1' ) . $bg( 'low2' ), 2 ), 'background: lazy after the first lazy image' );
+$t( 'low' === $bgs( $bg( 'hero' ) . $abc . $bg( 'low' ), 2 ), 'background: a hero above the images stays eager' );
+$t( '' === $bgs( '<img src="/a.jpg">' . $bg( 'hero' ) . '<img src="/b.jpg"><img src="/c.jpg">', 2 ), 'background: eager while no image before it is lazy' );
+$t( 'three' === $bgs( $bg( 'one' ) . $bg( 'two' ) . $bg( 'three' ), 2 ), 'background: without images the first N stay eager as before' );
+
 // ---- other lazy-load plugins are reported, not fought ------------------------------------------------------------------
 $t( array() === BEPLUSPB_Lazy_HTML::conflicting_plugins(), 'conflicts: none reported when no other lazy-load plugin is active' );
 function is_plugin_active( $file ) { return in_array( $file, $GLOBALS['active_plugins'] ?? array(), true ); }
 $GLOBALS['active_plugins'] = array( 'rocket-lazy-load/rocket-lazy-load.php', 'akismet/akismet.php' );
 $t( array( 'Lazy Load by WP Rocket' ) === BEPLUSPB_Lazy_HTML::conflicting_plugins(), 'conflicts: an active Lazy Load by WP Rocket is reported (and unrelated plugins are not)' );
+require_once __DIR__ . '/helpers/admin-source.php';
+$t( false !== strpos( bepluspb_admin_source(), '$other_lazy = ! empty( $opts[\'lazy_load\'] ) ? BEPLUSPB_Lazy_HTML::conflicting_plugins()' ), 'conflicts: the notice depends on lazy loading being on, not on the method' );
 $GLOBALS['active_plugins'] = array();
 $out = BEPLUSPB_Lazy_HTML::process( $page( '<img src="/a.jpg"><img src="/b.jpg"><img src="/c.jpg">' ), $base );
 $t( false !== strpos( $out, "function ok(t){if(t.classList)t.classList.add('lazyloaded')" ) && false !== strpos( $out, "ev(t,'bepluspb-lazyloaded')" ), 'loader: adds the class "lazyloaded" and fires lazyloaded / bepluspb-lazyloaded events' );

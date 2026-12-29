@@ -339,7 +339,8 @@ background images are not changed (inline ones: see *Lazy Load Background Images
   `bepluspb-lazyloaded` events, for masonry/gallery scripts that must re-measure.
 * A script that reads an image's `src` as soon as the page starts (some lightboxes)
   sees the placeholder: give those images the class `skip-lazy`.
-* A notice appears next to the setting when another lazy-load plugin is active
+* With either method, a notice appears next to the setting when lazy loading is on and
+  another lazy-load plugin is active
   (filter `bepluspb_lazy_conflicting_plugins`).
 
 **Skip the First Images**
@@ -347,7 +348,8 @@ Default: 2
 
 Only for "Rewrite the page HTML": the first N images of the page stay normal so the
 top of the page shows at once. Images with `loading="eager"`, `fetchpriority="high"`
-(Priority Images) or the class `skip-lazy` / `no-lazy` are always skipped.
+(Priority Images) or the class `skip-lazy` / `no-lazy` are always skipped. An image
+with `fetchpriority="high"` counts as one of the N; the others do not.
 
 **Lazy Load Iframes**
 Default: on
@@ -365,7 +367,8 @@ Only for "Rewrite the page HTML": an element with an inline
 (same margin as images). Only a plain `background-image` declaration with one URL of
 ordinary characters is handled (not the `background` shorthand, gradients, several
 layers, `!important` or backgrounds set in CSS files; Elementor lazy loads its own).
-The first N set in *Skip the First Images* stay normal, and `skip-lazy` / `no-lazy` /
+The first N set in *Skip the First Images* stay normal, unless a lazy image comes before
+them on the page, and `skip-lazy` / `no-lazy` /
 `data-no-lazy` are honoured. Without JavaScript a `<noscript>` rule puts them back.
 Off by default because a hero banner that appears late is worse than a slow one:
 test the top of your pages first. Filter: `bepluspb_lazy_html_skip_background`.
