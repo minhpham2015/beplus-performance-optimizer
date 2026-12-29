@@ -158,61 +158,6 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 	}
 
 	/**
-	 * Render the "Export & import" page.
-	 *
-	 * Both work in the browser (assets/js/admin.js): the file is made from the settings form, and an imported file only
-	 * fills that form in. Saving goes through sanitize_options() like any other change, so nothing here accepts a file.
-	 */
-	private static function render_section_transfer() {
-		?>
-		<div class="bepluspb-card" id="bepluspb-transfer">
-			<div class="bepluspb-card-header">
-				<h2 data-keywords="backup download copy move transfer"><?php esc_html_e( 'Export settings', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Download the saved settings as a file. Keep it as a backup, or import it on another site.', 'beplus-performance-booster' ); ?></p>
-			</div>
-			<div class="bepluspb-card-body">
-				<dl class="bepluspb-transfer">
-					<div>
-						<dt><?php esc_html_e( 'In the file', 'beplus-performance-booster' ); ?></dt>
-						<dd><?php esc_html_e( 'Page cache, JavaScript, CSS, images, fonts, preloading, clean-up and exclusions.', 'beplus-performance-booster' ); ?></dd>
-					</div>
-					<div>
-						<dt><?php esc_html_e( 'Never in the file', 'beplus-performance-booster' ); ?></dt>
-						<dd><?php esc_html_e( 'Passwords and tokens, Object cache, Cloudflare, and the CDN address.', 'beplus-performance-booster' ); ?></dd>
-					</div>
-				</dl>
-				<button type="button" class="button button-primary" id="bepluspb-export"><?php esc_html_e( 'Export settings', 'beplus-performance-booster' ); ?></button>
-				<?php
-				self::more(
-					__( 'Also left out, because it belongs to one site: priority images, fonts to preload, saved Critical CSS, the settings of a single page or post, and the settings of add-ons.', 'beplus-performance-booster' ),
-					__( '"All optimizations" and Safe testing stay as they are on each site.', 'beplus-performance-booster' ),
-					__( 'Changes that you have not saved yet are not in the file.', 'beplus-performance-booster' )
-				);
-				?>
-			</div>
-		</div>
-
-		<div class="bepluspb-card">
-			<div class="bepluspb-card-header">
-				<h2 data-keywords="restore upload copy move transfer backup"><?php esc_html_e( 'Import settings', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Fills in the settings pages from a file. Nothing changes on your site until you save.', 'beplus-performance-booster' ); ?></p>
-			</div>
-			<div class="bepluspb-card-body">
-				<div class="bepluspb-drop" id="bepluspb-drop">
-					<label for="bepluspb-import"><?php esc_html_e( 'Choose a settings file, or drop it here', 'beplus-performance-booster' ); ?></label>
-					<input type="file" id="bepluspb-import" accept=".json,application/json">
-				</div>
-				<div class="bepluspb-import-result" id="bepluspb-import-result">
-					<div id="bepluspb-transfer-status" role="status"></div>
-					<ul id="bepluspb-import-list"></ul>
-				</div>
-				<?php self::more( __( 'The file is read in your browser and is not uploaded. What this site cannot use, for example a WooCommerce setting without WooCommerce, is left out and named here.', 'beplus-performance-booster' ) ); ?>
-			</div>
-		</div>
-		<?php
-	}
-
-	/**
 	 * Render the "Browser Cache" card (Page cache page).
 	 *
 	 * @param array $opts Current option values.
@@ -424,6 +369,61 @@ gzip_min_length 1024;'
 			<?php endforeach; ?>
 			</tbody>
 		</table>
+		<?php
+	}
+
+	/**
+	 * Render the "Export & import" page.
+	 *
+	 * Both work in the browser (assets/js/admin.js): the file is made from the settings form, and an imported file only
+	 * fills that form in. Saving goes through sanitize_options() like any other change, so nothing here accepts a file.
+	 */
+	private static function render_section_transfer() {
+		?>
+		<div class="bepluspb-card" id="bepluspb-transfer">
+			<div class="bepluspb-card-header">
+				<h2 data-keywords="backup download copy move transfer"><?php esc_html_e( 'Export settings', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Download the saved settings as a file. Keep it as a backup, or import it on another site.', 'beplus-performance-booster' ); ?></p>
+			</div>
+			<div class="bepluspb-card-body">
+				<dl class="bepluspb-transfer">
+					<div>
+						<dt><?php esc_html_e( 'In the file', 'beplus-performance-booster' ); ?></dt>
+						<dd><?php esc_html_e( 'Page cache, JavaScript, CSS, images, fonts, preloading, clean-up and exclusions.', 'beplus-performance-booster' ); ?></dd>
+					</div>
+					<div>
+						<dt><?php esc_html_e( 'Never in the file', 'beplus-performance-booster' ); ?></dt>
+						<dd><?php esc_html_e( 'Passwords and tokens, Object cache, Cloudflare, and the CDN address.', 'beplus-performance-booster' ); ?></dd>
+					</div>
+				</dl>
+				<button type="button" class="button button-primary" id="bepluspb-export"><?php esc_html_e( 'Export settings', 'beplus-performance-booster' ); ?></button>
+				<?php
+				self::more(
+					__( 'Also left out, because it belongs to one site: priority images, fonts to preload, saved Critical CSS, the settings of a single page or post, and the settings of add-ons.', 'beplus-performance-booster' ),
+					__( '"All optimizations" and Safe testing stay as they are on each site.', 'beplus-performance-booster' ),
+					__( 'Changes that you have not saved yet are not in the file.', 'beplus-performance-booster' )
+				);
+				?>
+			</div>
+		</div>
+
+		<div class="bepluspb-card">
+			<div class="bepluspb-card-header">
+				<h2 data-keywords="restore upload copy move transfer backup"><?php esc_html_e( 'Import settings', 'beplus-performance-booster' ); ?></h2>
+				<p><?php esc_html_e( 'Fills in the settings pages from a file. Nothing changes on your site until you save.', 'beplus-performance-booster' ); ?></p>
+			</div>
+			<div class="bepluspb-card-body">
+				<div class="bepluspb-drop" id="bepluspb-drop">
+					<label for="bepluspb-import"><?php esc_html_e( 'Choose a settings file, or drop it here', 'beplus-performance-booster' ); ?></label>
+					<input type="file" id="bepluspb-import" accept=".json,application/json">
+				</div>
+				<div class="bepluspb-import-result" id="bepluspb-import-result">
+					<div id="bepluspb-transfer-status" role="status"></div>
+					<ul id="bepluspb-import-list"></ul>
+				</div>
+				<?php self::more( __( 'The file is read in your browser and is not uploaded. What this site cannot use, for example a WooCommerce setting without WooCommerce, is left out and named here.', 'beplus-performance-booster' ) ); ?>
+			</div>
+		</div>
 		<?php
 	}
 }
