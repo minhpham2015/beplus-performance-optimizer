@@ -216,7 +216,7 @@ class BEPLUSPB_Lazy_HTML {
 					},
 					$part[0]
 				);
-				$out .= null === $with_bg ? $part[0] : $with_bg;
+				$out    .= null === $with_bg ? $part[0] : $with_bg;
 			}
 			$safe = $out;
 		}
