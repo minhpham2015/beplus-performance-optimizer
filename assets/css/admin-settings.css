@@ -272,6 +272,12 @@
 
 /* ---- Choices shown as cards ---- */
 .bepluspb-choices { display: grid; grid-template-columns: repeat( auto-fit, minmax( 200px, 1fr ) ); gap: 12px; margin-top: 4px; }
+/* Three choices: side by side in the whole card, or below each other. Never two and one. */
+.bepluspb-form-row-field:has( > .bepluspb-predictive-mode-fieldset ) { max-width: none; }
+.bepluspb-predictive-mode-fieldset { container-type: inline-size; }
+@container ( max-width: 623px ) {
+	.bepluspb-predictive-mode-fieldset .bepluspb-choices { grid-template-columns: 1fr; }
+}
 .bepluspb-choice { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border: 2px solid var( --bpb-line ); border-radius: 8px; cursor: pointer; }
 .bepluspb-choice:hover { border-color: var( --bpb-control ); }
 .bepluspb-choice:has( input:checked ) { border-color: var( --bpb-accent ); background: var( --bpb-tint ); }
