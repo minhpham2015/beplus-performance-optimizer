@@ -23,6 +23,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Overview: optimization score** (`BEPLUSPB_Health`). Percent, verdict and a list of what is left and what works. Only optimizations that fit the site count (the recommended plan); object cache, CDN and Cloudflare are "Extras" outside the score. A check opens the home page twice as a visitor and reads page cache hit, compression, browser cache and missing files of the plugin; it runs by itself after a settings change or once a day, only while the Overview is open. Stored in `bepluspb_health` (not autoloaded). Not a PageSpeed score.
 
+- **Browser cache card: measured, not guessed.** It shows for CSS and JavaScript, images, fonts and compression whether the server really sends the headers, and for how long, on nginx, Apache and LiteSpeed. `BEPLUSPB_Health::check_files()` opens four WordPress files of this site (fixed list, no redirect, no cookie); the browser of the administrator looks too when the server cannot reach itself or a proxy is in front (`wp_ajax_bepluspb_browser_cache` accepts headers only, never an address). Runs when the card is on screen without a result, once a day, or with "Check again"; stored in `bepluspb_browser_cache` (not autoloaded) and used by the Overview score. Code in the new trait `trait-bepluspb-admin-browser-cache.php`.
+- **New lines for nginx, tested with nginx 1.24.** The old block used regex `location`s: they won over the site's own ones and served files that the configuration blocks (403 became 200), dropped its `add_header` headers, broke `X-Accel-Redirect` and sent two `Cache-Control` headers. Now a `map` and `expires $bepluspb_expires`, no `location`; a `Cache-Control` the site sets itself stays. Shown as steps with Copy buttons, folded away once it works.
+
 - CDN: QUIC.cloud is no longer given as an example. It works through DNS and has no address to paste; the page now says to leave the CDN off for it and for Cloudflare.
 
 ### Added
@@ -41,6 +44,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Safe Testing is saved at once (`wp_ajax_bepluspb_toggle_safe_mode`, nonce, then `manage_options`).
 
 ### Fixed
+- Saving the settings on nginx, or with a locked `.htaccess`, switched "Enable browser caching" off and removed its rules, because the form had no such field. Only a form that offers the switch (marker `cache_headers_form`) can switch it off.
 - "Clear all cache" pressed twice in a row showed an error without the reason. Closing an analyzer panel while it was working opened it again.
 - System status no longer calls multisite unsupported (fixed in 1.3.9); the browser caching switch says that a network shares one `.htaccess`.
 - A switch used in Recommended Settings was reverted by the next "Save" on the same screen.

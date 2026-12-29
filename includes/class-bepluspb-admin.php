@@ -14,6 +14,7 @@ require_once __DIR__ . '/admin/trait-bepluspb-admin-tabs-basic.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-tabs-delivery.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-tabs-status.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-health.php';
+require_once __DIR__ . '/admin/trait-bepluspb-admin-browser-cache.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-tabs-misc.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-tabs-object-cache.php';
 require_once __DIR__ . '/admin/trait-bepluspb-admin-admin-bar.php';
@@ -55,6 +56,7 @@ class BEPLUSPB_Admin {
 	use BEPLUSPB_Admin_Ajax_Google_Fonts;
 	use BEPLUSPB_Admin_Shell;
 	use BEPLUSPB_Admin_Health;
+	use BEPLUSPB_Admin_Browser_Cache;
 
 	// =========================================================================
 	// Bootstrap
@@ -94,6 +96,7 @@ class BEPLUSPB_Admin {
 		add_action( 'wp_ajax_bepluspb_toggle_cache', array( __CLASS__, 'handle_ajax_toggle_cache' ) );
 		add_action( 'wp_ajax_bepluspb_toggle_safe_mode', array( __CLASS__, 'handle_ajax_toggle_safe_mode' ) );
 		add_action( 'wp_ajax_bepluspb_health', array( __CLASS__, 'handle_ajax_health' ) );
+		add_action( 'wp_ajax_bepluspb_browser_cache', array( __CLASS__, 'handle_ajax_browser_cache' ) );
 		add_action( 'wp_ajax_bepluspb_toggle_recommended', array( __CLASS__, 'handle_ajax_toggle_recommended' ) );
 
 		// Object Cache AJAX handlers.
@@ -202,6 +205,7 @@ class BEPLUSPB_Admin {
 					'searchMany'     => __( '%d results', 'beplus-performance-booster' ),
 					'toggleNonce'    => wp_create_nonce( 'bepluspb_toggle_cache' ),
 					'healthNonce'    => wp_create_nonce( 'bepluspb_health' ),
+					'browserNonce'   => wp_create_nonce( 'bepluspb_browser_cache' ),
 					'checking'       => __( 'Checking the site…', 'beplus-performance-booster' ),
 					'checkFailed'    => __( 'The check did not finish. Try again in a moment.', 'beplus-performance-booster' ),
 					'recToggleNonce' => wp_create_nonce( 'bepluspb_toggle_recommended' ),
@@ -345,6 +349,11 @@ class BEPLUSPB_Admin {
 		);
 		foreach ( $booleans as $key ) {
 			$sanitized[ $key ] = ! empty( $input[ $key ] ) ? 1 : 0;
+		}
+		// The browser cache switch is missing (nginx) or locked (.htaccess not writable) in some forms: only a form that offers
+		// it, which sends the marker, can switch it off. Without this, every save there lost the stored value.
+		if ( ! isset( $input['cache_headers'] ) && ! isset( $input['cache_headers_form'] ) ) {
+			$sanitized['cache_headers'] = empty( bepluspb_get_options()['cache_headers'] ) ? 0 : 1;
 		}
 
 		// ---- Textarea / text fields. ----

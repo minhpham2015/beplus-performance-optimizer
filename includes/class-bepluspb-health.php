@@ -5,6 +5,8 @@
  * Judging, evaluate(), is pure (no WordPress calls besides translation). A check, measure(), opens the home page of this site twice,
  * as a visitor, and up to MAX_FILES of the plugin's own files found in it (or one file of WordPress when there is none). It never opens another address.
  *
+ * check_files() is the same look at the headers for the "Browser cache" card: four files of WordPress, one per kind.
+ *
  * @package Beplus_Performance_Booster
  */
 
@@ -21,12 +23,21 @@ class BEPLUSPB_Health {
 	const MAX_AGE   = DAY_IN_SECONDS;
 	const MAX_FILES = 4;
 
+	const FILES_OPTION = 'bepluspb_browser_cache'; // Last look at TEST_FILES, not autoloaded.
+	const TEST_FILES   = array( // Kind => file every WordPress has.
+		'css'   => 'css/dashicons.min.css',
+		'js'    => 'js/jquery/jquery.min.js',
+		'image' => 'images/w-logo-blue.png',
+		'font'  => 'fonts/dashicons.woff2',
+	);
+
 	/**
 	 * Judge the site.
 	 *
 	 * @param array      $opts  Current option values.
 	 * @param array      $plan  Recommended values for this site (BEPLUSPB_Recommendations). What it leaves off is not asked for.
-	 * @param array      $env   'pages_on' bool, 'pages_error' bool, 'writable' bool (folder of the minified files), 'nginx' bool.
+	 * @param array      $env   'pages_on' bool, 'pages_error' bool, 'writable' bool (folder of the minified files), 'nginx' bool,
+	 *                          'kept' bool|null (answer of a newer check_files(), null = none).
 	 * @param array|null $live  Result of measure(), or null when there is none for these settings.
 	 * @return array 'percent' int, 'status' off|testing|broken|good|fair|low, 'done' int, 'total' int, 'items' array of
 	 *               array( id, label, text, state ok|part|off|bad, tab, points, missing ).
@@ -107,7 +118,7 @@ class BEPLUSPB_Health {
 		}
 
 		// Browser cache: the answer of the server counts, not the setting (nginx ignores .htaccess).
-		$kept = $seen && null !== $seen['max_age'] ? $seen['max_age'] >= DAY_IN_SECONDS : ( $has( 'cache_headers' ) && empty( $env['nginx'] ) );
+		$kept = isset( $env['kept'] ) ? $env['kept'] : ( $seen && null !== $seen['max_age'] ? $seen['max_age'] >= DAY_IN_SECONDS : ( $has( 'cache_headers' ) && empty( $env['nginx'] ) ) );
 		$add( 'browser_cache', __( 'Browser cache', 'beplus-performance-booster' ), 10, $kept ? 'ok' : 'off', $kept ? __( 'Returning visitors keep your files', 'beplus-performance-booster' ) : __( 'Browsers are not told to keep your files', 'beplus-performance-booster' ), 'page_cache' );
 
 		// Only known after a check, and only then part of the score.
@@ -272,6 +283,157 @@ class BEPLUSPB_Health {
 			}
 		}
 		return array_slice( array_keys( $files ), 0, self::MAX_FILES );
+	}
+
+	/**
+	 * Addresses of TEST_FILES. Built here from the address of the site, never taken from a request or a setting.
+	 *
+	 * @return array Kind => address. A file that is missing or served from another host is left out.
+	 */
+	public static function test_files() {
+		$out = array();
+		foreach ( self::TEST_FILES as $kind => $path ) {
+			$url = includes_url( $path );
+			if ( is_readable( ABSPATH . 'wp-includes/' . $path ) && BEPLUSPB_Page_Cache_Preload::is_own_url( $url ) ) {
+				$out[ $kind ] = $url;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Look at the headers of the test files and store the result.
+	 *
+	 * @param array      $opts Current option values.
+	 * @param array|null $seen Null: this server asks for the files. Otherwise what the browser of the administrator got: kind =>
+	 *                         array( code, control, expires, encoding, server ). A file it could not open keeps the answer of the server.
+	 * @return array Same as last_files().
+	 */
+	public static function check_files( $opts, $seen = null ) {
+		$urls = self::test_files();
+		$last = is_array( $seen ) ? self::last_files( $opts ) : null;
+		$out  = array(
+			'time'  => time(),
+			'rules' => empty( $opts['cache_headers'] ) ? 0 : 1,
+			'by'    => $last ? $last['by'] : 'server',
+			'nginx' => $last ? $last['nginx'] : false,
+			'files' => array_merge( array_fill_keys( array_keys( self::TEST_FILES ), null ), $last ? $last['files'] : array() ),
+		);
+		foreach ( $urls as $kind => $url ) {
+			if ( is_array( $seen ) ) {
+				$row = isset( $seen[ $kind ] ) && is_array( $seen[ $kind ] ) ? $seen[ $kind ] : array();
+			} else {
+				$answer = self::get( $url, 4 );
+				if ( is_wp_error( $answer ) ) {
+					break; // This server cannot reach itself: do not wait for the other files too.
+				}
+				$row = array( 'code' => (int) wp_remote_retrieve_response_code( $answer ) );
+				foreach ( array(
+					'control'  => 'cache-control',
+					'expires'  => 'expires',
+					'encoding' => 'content-encoding',
+					'server'   => 'server',
+				) as $key => $name ) {
+					$row[ $key ] = self::header( $answer, $name );
+				}
+			}
+			if ( 200 !== (int) ( $row['code'] ?? 0 ) ) {
+				continue;
+			}
+			$encoding              = strtolower( (string) ( $row['encoding'] ?? '' ) );
+			$out['files'][ $kind ] = array(
+				'age'      => self::max_age( (string) ( $row['control'] ?? '' ), (string) ( $row['expires'] ?? '' ), time() ),
+				'encoding' => in_array( $encoding, array( 'gzip', 'br', 'zstd', 'deflate' ), true ) ? $encoding : '',
+			);
+			$out['nginx']          = $out['nginx'] || self::is_nginx( (string) ( $row['server'] ?? '' ) );
+			$out['by']             = is_array( $seen ) ? 'browser' : 'server';
+		}
+		update_option( self::FILES_OPTION, $out, false );
+		return $out;
+	}
+
+	/**
+	 * The stored result of check_files(), when the .htaccess switch has not changed since.
+	 *
+	 * @param array $opts Current option values.
+	 * @return array|null 'time', 'rules', 'by' server|browser, 'nginx' (the answer came from nginx), 'files' kind => null (not
+	 *                    opened) or array( 'age' seconds, 'encoding' ).
+	 */
+	public static function last_files( $opts ) {
+		$row = get_option( self::FILES_OPTION );
+		return is_array( $row ) && isset( $row['time'], $row['rules'], $row['by'], $row['nginx'], $row['files'] ) && is_array( $row['files'] )
+			&& ( empty( $opts['cache_headers'] ) ? 0 : 1 ) === $row['rules'] ? $row : null;
+	}
+
+	/**
+	 * Judge the result of check_files(). Pure.
+	 *
+	 * @param array|null $result Result of last_files().
+	 * @return array 'state' none|good|open|unknown, 'cache' and 'compression' (the same states), 'rows' id => array( 'state'
+	 *               on|short|off|unknown, 'age' seconds, 'encoding' ).
+	 */
+	public static function judge_files( $result ) {
+		$files = $result ? $result['files'] : array();
+		$rows  = array();
+		foreach ( array(
+			'text'  => array( 'css', 'js' ),
+			'image' => array( 'image' ),
+			'font'  => array( 'font' ),
+		) as $id => $kinds ) {
+			$ages = array();
+			foreach ( $kinds as $kind ) {
+				if ( isset( $files[ $kind ] ) ) {
+					$ages[] = $files[ $kind ]['age'];
+				}
+			}
+			$age = $ages ? min( $ages ) : 0;
+			// One file without the header is enough to say no; yes needs an answer for all of them.
+			$state = 'on';
+			if ( $ages && $age < DAY_IN_SECONDS ) {
+				$state = $age > 0 ? 'short' : 'off';
+			} elseif ( count( $ages ) < count( $kinds ) ) {
+				$state = 'unknown';
+			}
+			$rows[ $id ] = array(
+				'state'    => $state,
+				'age'      => $age,
+				'encoding' => '',
+			);
+		}
+		$css         = isset( $files['css'] ) ? $files['css']['encoding'] : null;
+		$js          = isset( $files['js'] ) ? $files['js']['encoding'] : null;
+		$rows['zip'] = array(
+			'state'    => '' === $css || '' === $js ? 'off' : ( null === $css || null === $js ? 'unknown' : 'on' ),
+			'age'      => 0,
+			'encoding' => (string) $js,
+		);
+
+		$sum = static function ( $states ) use ( $result ) {
+			if ( ! $result ) {
+				return 'none';
+			}
+			if ( array_intersect( array( 'off', 'short' ), $states ) ) {
+				return 'open';
+			}
+			return in_array( 'unknown', $states, true ) ? 'unknown' : 'good';
+		};
+		$all = array_column( $rows, 'state' );
+		return array(
+			'state'       => $sum( $all ),
+			'cache'       => $sum( array_slice( $all, 0, 3 ) ),
+			'compression' => $sum( array_slice( $all, 3 ) ),
+			'rows'        => $rows,
+		);
+	}
+
+	/**
+	 * Whether a server name (SERVER_SOFTWARE or a Server header) is nginx or built on it.
+	 *
+	 * @param string $server Name.
+	 * @return bool
+	 */
+	public static function is_nginx( $server ) {
+		return 1 === preg_match( '/nginx|openresty|tengine/i', $server );
 	}
 
 	/**

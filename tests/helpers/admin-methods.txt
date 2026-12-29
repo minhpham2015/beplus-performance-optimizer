@@ -96,3 +96,12 @@ return_url_field
 sanitize_options
 save_meta_box
 store_purge_result
+browser_cache_button
+browser_cache_line
+browser_cache_when
+handle_ajax_browser_cache
+nginx_config
+render_browser_cache_result
+render_browser_cache_switch
+render_nginx_steps
+server_is_nginx

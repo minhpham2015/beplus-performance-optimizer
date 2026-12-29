@@ -475,6 +475,16 @@ Removes `/* … */` block comments from inline `<style>` blocks in the HTML outp
 
 = 🚀 Browser Cache Headers (.htaccess) =
 
+**Status (all servers)**
+The card opens four files every WordPress has (a stylesheet, a script, an image, a font) and reads `Cache-Control`,
+`Expires` and `Content-Encoding`. "On" means kept for at least a day. The server asks itself; the administrator's
+browser looks too when that fails or a proxy is in front. The result is kept until "Check again", for up to a day.
+
+**Nginx**
+Nginx ignores `.htaccess`. The card shows the lines to add: a `map` above the `server` block, `expires` and gzip inside
+it. They contain no `location`, so they change no access rule and no header of the site. **Replace the block shown by
+versions before 2.0.0**: its `location ~*` rules could serve files that another location blocks.
+
 **Enable Browser Caching**
 Default: off
 Requires: Apache with mod_expires, mod_headers, mod_deflate. .htaccess writable.
