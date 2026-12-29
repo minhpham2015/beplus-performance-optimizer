@@ -55,6 +55,7 @@ assert_contains( '.bepluspb-choice:has( input:checked )', $css, 'the chosen mode
 assert_contains( '.bepluspb-dep-off .bepluspb-form-row-field', $css, 'disabled controls are visually distinct' );
 assert_contains( '@media ( max-width: 782px )', $css, 'mobile breakpoint is present' );
 assert_contains( '.bepluspb-choices { display: grid; grid-template-columns: repeat( auto-fit', $css, 'mode grid has responsive rules' );
+assert_contains( '.bepluspb-form-row-field:has( > .bepluspb-predictive-mode-fieldset ) { max-width: none; }', $css, 'the three modes get the whole width of the card, so they stay in one line' );
 assert_contains( '@media ( prefers-reduced-motion: reduce )', $css, 'reduced motion is respected' );
 
 // Progressive enhancement is external and updates disabled/ARIA state.
