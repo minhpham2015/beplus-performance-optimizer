@@ -132,7 +132,7 @@ The optional "Rebuild the cache automatically" (Page cache) only requests your o
 * Changed: Recommended Settings picks one plan for your site by itself; there is no site type or level to choose. If Delay JS is already on, applying the plan leaves it on.
 * Changed: settings are easier to find: exclusions of a page are together in one section, Remove unused CSS sits with the main CSS switches, and names are shorter and say the same thing everywhere ("Clear" instead of "Purge").
 * Fix: switching "All optimizations" or Safe testing on or off no longer clears the "Skip" choices of Automatic exclusions.
-* New: export the settings to a file and import them on another site. Passwords, tokens and everything that belongs to one site stay out of the file.
+* New: an Export & import page: save the settings to a file and use them on another site. After an import you see which settings changed before you save. Passwords, tokens and everything that belongs to one site stay out of the file.
 * New: every settings page can be set back to its defaults. You see the change before you save it.
 * New: on phones the menu is a list behind one button instead of a row to swipe.
 * New: "Copy report" on System status copies it as text for a support request.

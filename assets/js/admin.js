@@ -103,6 +103,11 @@
 		if (document.getElementById('bepluspb-tab-' + tabId)) {
 			e.preventDefault();
 			activate(tabId);
+			if (!a.getClientRects().length) { // The link was on the page that just closed: keep the keyboard focus.
+				var btn = document.getElementById('bepluspb-tab-btn-' + tabId);
+				if (btn && !btn.getClientRects().length) { btn = menuToggle; }
+				if (btn) { btn.focus({ preventScroll: true }); }
+			}
 			window.scrollTo({ top: 0, behavior: 'smooth' });
 		}
 	});
@@ -617,11 +622,65 @@
 		});
 
 		// --- Import: fill the form in ---
-		function fill(text) {
+		var result = document.getElementById('bepluspb-import-result');
+		var list   = document.getElementById('bepluspb-import-list');
+
+		/** The name a field has on its page. */
+		function labelOf(el, name) {
+			var row    = el && el.type === 'radio' && el.closest('.bepluspb-form-row'); // A radio's own label names the choice.
+			var labels = el ? (row && row.querySelectorAll('.bepluspb-form-row-label label')) || el.labels || [] : [];
+			var text   = Array.prototype.map.call(labels, function (l) { return l.textContent.replace(/\s+/g, ' ').trim(); }).filter(Boolean)[0];
+			return text || (el && el.getAttribute('aria-label')) || name.split('.')[0].slice(0, 40);
+		}
+
+		/** Show the result next to the file field: is-ok, is-warn (not saved yet) or is-bad. No type clears it. */
+		function say(type, fileName, lines) {
+			result.className = 'bepluspb-import-result' + (type ? ' is-' + type : '');
+			list.textContent = '';
+			said.textContent = '';
+			(lines || []).filter(Boolean).forEach(function (line, i) {
+				var p = document.createElement('p');
+				if (!i) {
+					var name = document.createElement('bdi');
+					name.textContent = fileName;
+					p.appendChild(name);
+				}
+				p.appendChild(document.createTextNode(line));
+				said.appendChild(p);
+			});
+			if (type) { result.scrollIntoView({ block: 'nearest' }); }
+		}
+
+		/** What the file changed, page by page. */
+		function listChanges(changes) {
+			var pages = {};
+			changes.forEach(function (el) {
+				var id = el.closest('.bepluspb-tab-panel').id;
+				if (!pages[id]) {
+					var li   = document.createElement('li');
+					var link = document.createElement('a');
+					link.className   = 'bepluspb-rec-link';
+					link.href        = '#' + id;
+					link.textContent = document.querySelector('#bepluspb-tab-btn-' + id.substring('bepluspb-tab-'.length) + ' .bepluspb-tab-name').textContent;
+					li.appendChild(link);
+					list.appendChild(li);
+					pages[id] = { li: li, names: [] };
+				}
+				var text = labelOf(el, nameOf(el));
+				if (pages[id].names.indexOf(text) < 0) { pages[id].names.push(text); }
+			});
+			Object.keys(pages).forEach(function (id) {
+				var span = document.createElement('span');
+				span.textContent = pages[id].names.join(', ');
+				pages[id].li.appendChild(span);
+			});
+		}
+
+		function fill(text, fileName) {
 			var file = null;
 			try { file = JSON.parse(text); } catch (e) { file = null; }
-			if (!file || file.plugin !== MARK || !file.settings || typeof file.settings !== 'object' || Array.isArray(file.settings)) { return i18n.importBad; }
-			if (!(file.format <= FORMAT)) { return i18n.importNewer; }
+			if (!file || file.plugin !== MARK || !file.settings || typeof file.settings !== 'object' || Array.isArray(file.settings)) { say('bad', fileName, [i18n.importBad]); return; }
+			if (!(file.format <= FORMAT)) { say('bad', fileName, [i18n.importNewer]); return; }
 			var changed = [];
 			var done    = {};
 			fields(form).forEach(function (el) {
@@ -639,32 +698,65 @@
 				if (done[name] || !value || value === '0') { return; }
 				var el   = fields(form).filter(function (f) { return nameOf(f) === name; })[0];
 				if (el && isTick(el) && el.checked) { return; } // Locked, but already on.
-				var row  = el && el.type === 'radio' && el.closest('.bepluspb-form-row'); // A radio's own label names the choice.
-				var text = el ? Array.prototype.map.call((row && row.querySelectorAll('.bepluspb-form-row-label label')) || el.labels || [], function (l) { return l.textContent.trim(); }).filter(Boolean)[0] : '';
-				text = text || name.split('.')[0].slice(0, 40);
+				var text = labelOf(el, name);
 				if (left.indexOf(text) < 0) { left.push(text); }
 			});
+			// Compared with what is saved, not with the form: a file chosen twice is still not saved.
+			var seen    = {};
+			var pending = fields(form).filter(function (el) {
+				var name = nameOf(el);
+				if (!done[name] || seen[name] || !fieldChanged(el)) { return false; }
+				seen[name] = 1;
+				return true;
+			});
 			var master = document.getElementById('bepluspb-cache-enabled-toggle');
-			return [
-				changed.length ? i18n.importDone.replace('%d', changed.length) : i18n.importNone,
+			say(pending.length ? 'warn' : 'ok', fileName, [
+				pending.length ? i18n.importDone.replace('%d', pending.length) : i18n.importNone,
+				pending.length ? i18n.importNext : '',
 				left.length ? i18n.importSkipped.replace('%s', function () { return left.slice(0, 8).join(', ') + (left.length > 8 ? '…' : ''); }) : '',
 				master && !master.checked ? i18n.importOff : ''
-			].filter(Boolean).join(' ');
+			]);
+			listChanges(pending);
+			result.scrollIntoView({ block: 'nearest' });
+		}
+
+		function read(file) {
+			if (!file) { return; }
+			if (file.size > 1048576) { say('bad', file.name, [i18n.importBig]); return; }
+			var reader = new FileReader();
+			reader.onload  = function () { fill(String(reader.result), file.name); };
+			reader.onerror = function () { say('bad', file.name, [i18n.importBad]); };
+			reader.readAsText(file);
 		}
 		importBox.addEventListener('change', function () {
-			var file = importBox.files && importBox.files[0];
-			if (!file) { return; }
-			if (file.size > 1048576) { said.textContent = i18n.importBad; importBox.value = ''; return; }
-			var reader = new FileReader();
-			reader.onload  = function () { said.textContent = fill(String(reader.result)); importBox.value = ''; };
-			reader.onerror = function () { said.textContent = i18n.importBad; importBox.value = ''; };
-			reader.readAsText(file);
+			read(importBox.files && importBox.files[0]);
+			importBox.value = ''; // The same file can be chosen again.
+		});
+
+		// Anywhere on this page, or a file dropped next to the box would replace the page.
+		var drop      = document.getElementById('bepluspb-drop');
+		var dropPanel = document.getElementById('bepluspb-tab-transfer');
+		function hasFile(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0; }
+		dropPanel.addEventListener('dragover', function (e) {
+			if (!hasFile(e)) { return; }
+			e.preventDefault();
+			e.dataTransfer.dropEffect = 'copy';
+			drop.classList.add('is-over');
+		});
+		dropPanel.addEventListener('dragleave', function (e) {
+			if (!dropPanel.contains(e.relatedTarget)) { drop.classList.remove('is-over'); }
+		});
+		dropPanel.addEventListener('drop', function (e) {
+			if (!hasFile(e)) { return; }
+			e.preventDefault();
+			drop.classList.remove('is-over');
+			read(e.dataTransfer.files[0]);
 		});
 
 		if (discard) {
 			discard.addEventListener('click', function () {
 				document.querySelectorAll('.bepluspb-reset-page [role="status"]').forEach(function (el) { el.textContent = ''; });
-				said.textContent = '';
+				say('');
 			});
 		}
 	}());

@@ -37,6 +37,7 @@ trait BEPLUSPB_Admin_Shell {
 			'object_cache' => array( 'delivery', 'database' ),
 			'cleanup'      => array( 'care', 'trash' ),
 			'exclusions'   => array( 'care', 'ban' ),
+			'transfer'     => array( 'care', 'transfer' ),
 			'status'       => array( 'insight', 'check' ),
 			'ai_optimizer' => array( 'end', 'bolt' ),
 		);
@@ -99,6 +100,7 @@ trait BEPLUSPB_Admin_Shell {
 			'trash'    => 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',
 			'ban'      => 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M6 6l12 12',
 			'check'    => 'M4 12l5 5L20 6',
+			'transfer' => 'M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4',
 			'plus'     => 'M12 5v14M5 12h14',
 			'alert'    => 'M12 4l9 16H3zM12 10v4M12 17v.01',
 			'chart'    => 'M4 19V9M10 19V5M16 19v-7M21 19H3',
@@ -202,12 +204,9 @@ trait BEPLUSPB_Admin_Shell {
 				if ( ! $items ) {
 					continue;
 				}
-				if ( isset( $items['status'] ) ) {
-					// Last in its group, also after added pages.
-					$status = $items['status'];
-					unset( $items['status'] );
-					$items['status'] = $status;
-				}
+				// Last in their group, also after added pages.
+				$last  = array_intersect_key( $items, array_flip( array( 'transfer', 'status' ) ) );
+				$items = array_diff_key( $items, $last ) + $last;
 				?>
 			<div class="bepluspb-menu-group bepluspb-menu-group--<?php echo esc_attr( $group ); ?>">
 				<?php if ( '' !== $title ) : ?>

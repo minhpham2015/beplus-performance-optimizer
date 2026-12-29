@@ -41,4 +41,22 @@ $b = strpos( $js, '// Confirm destructive purge forms', $a );
 $part = substr( $js, $a, $b - $a );
 $ok( false === strpos( $part, 'fetch(' ) && false === strpos( $part, '.submit(' ) && false === strpos( $part, 'innerHTML' ), 'it sends nothing, saves nothing by itself and prints the file only as text' );
 
+// The page: outside the settings form (no option of its own, so no "defaults" button.
+$form_end = strpos( $admin, '</form>', strpos( $admin, 'id="bepluspb-settings-form"' ) );
+$page     = strpos( $admin, 'id="bepluspb-tab-transfer"' );
+$ok( $page > $form_end, 'the page is outside the settings form' );
+$ok( 1 === substr_count( $admin, 'id="bepluspb-transfer"' ), 'links to the former card in System status still have a target' );
+$card = substr( $admin, strpos( $admin, 'function render_section_transfer(' ), 4500 );
+foreach ( array( 'bepluspb-export', 'bepluspb-import', 'bepluspb-drop', 'bepluspb-import-result', 'bepluspb-transfer-status', 'bepluspb-import-list' ) as $id ) {
+	$ok( 1 === substr_count( $admin, 'id="' . $id . '"' ) && false !== strpos( $card, 'id="' . $id . '"' ), "#$id is on the page, once" );
+}
+$ok( 1 === preg_match( '/<input type="file" id="bepluspb-import" accept="[^"]+">/', $card ), 'the file field has no name' );
+foreach ( array( 'backup', 'transfer' ) as $word ) {
+	$ok( 2 === preg_match_all( '/data-keywords="[^"]*' . $word . '/', $card ), "the search finds both parts with \"$word\"" );
+}
+foreach ( array( 'importDone', 'importNext', 'importNone', 'importSkipped', 'importOff', 'importBad', 'importBig', 'importNewer' ) as $text ) {
+	$ok( false !== strpos( $admin, "'$text'" ) && false !== strpos( $part, "i18n.$text" ), "$text is passed and used" );
+}
+$ok( false !== strpos( $part, 'fieldChanged(el)' ), 'the result is compared with the saved values' );
+
 echo "OK ($n assertions)\n";
