@@ -239,6 +239,7 @@ checking whether it would break the SVN slug binding).
   place that decides whether one may be used, and it skips `theme_state()` `other`. A page with a wrong entry must defer
   nothing, or it flashes. Never delete entries for this reason. Entries without a theme (before 2.0.0, or filtered in by the
   Pro add-on) are refused only on proof (`url()` into another theme's folder and none into the active one).
+  A `<link>` whose `media` is only a screen size is deferred as `print` + onload (`SCREEN_SIZE_MEDIA`), only with an entry; the generator keeps that `media` as `@media`.
   The generator must keep the rules that HIDE things (`movedAway()`), the page is analysed logged in but served logged out.
 - `includes/class-bepluspb-google-fonts.php` — head buffer (priority 0 … 10000) that adds `font-display` +
   preconnect to Google Fonts URLs, and in "selfhost" mode swaps downloaded stylesheets for local copies.

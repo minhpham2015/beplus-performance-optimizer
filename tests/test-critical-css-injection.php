@@ -116,6 +116,23 @@ t_ok( false === strpos( $out, 'bepluspb-critical-css' ), 'a head without stylesh
 $out = run_head( "<link rel='stylesheet' href='/a.css' media='print'>\n" );
 t_ok( false === strpos( $out, 'bepluspb-critical-css' ), 'only print stylesheets: nothing deferred, nothing printed' );
 
+// ---- stylesheets for a screen size (Elementor's base-mobile.css): loaded as print, then given their media back ----
+$phone = "<link rel='stylesheet' id='base-mobile-css' href='https://ex.com/wp-content/uploads/elementor/css/base-mobile.css' media='(max-width:767px)' />\n";
+$out   = run_head( $head . $phone );
+t_ok( false !== strpos( $out, "<link rel='stylesheet' id='base-mobile-css' href='https://ex.com/wp-content/uploads/elementor/css/base-mobile.css' media=\"print\" onload=\"this.onload=null;this.media='(max-width:767px)'\" />\n<noscript>" . trim( $phone ) . '</noscript>' ), 'phone-only stylesheet does not block; original kept in <noscript>' );
+t_ok( false !== strpos( run_head( $phone ), 'bepluspb-critical-css' ), 'it counts as deferred' );
+foreach ( array( 'only screen and (max-width: 768px)', 'screen and (min-width:768px) and (max-width:1024px)', '(orientation: landscape)', '(min-width:48.5em)' ) as $m ) {
+	t_ok( false !== strpos( run_head( str_replace( '(max-width:767px)', $m, $phone ) ), "this.media='$m'" ), "media=$m does not block" );
+}
+foreach ( array( 'print', '(prefers-color-scheme:dark)', 'screen and (prefers-reduced-motion:reduce)', '(max-width:767px) and (prefers-color-scheme:dark)', 'print and (max-width:9px)', '(max-width:767px) and ', '(max-width:767px)(min-width:1px)', "(max-width:1px);alert(1)", '(max-width:767px), print' ) as $m ) {
+	$tag = str_replace( '(max-width:767px)', $m, $phone );
+	t_ok( false !== strpos( run_head( $head . $tag ), "\n" . $tag ), "media=$m stays as it is" );
+}
+t_ok( false !== strpos( run_head( $head . $phone, array( 'critical_css_enabled' => 0 ) ), "\n" . $phone ), 'without critical CSS it stays blocking' );
+t_ok( false !== strpos( run_head( $head . $phone, array( 'css_exclude' => 'base-mobile' ) ), "\n" . $phone ), '"Exclude CSS Files" still wins' );
+$out = run_head( $head . $phone, array( 'critical_css_after_load' => 1 ) );
+t_ok( 1 === preg_match( '/<link rel="bpb-late-css" data-bpb-late="1" id=\'base-mobile-css\'[^>]*media=\'\(max-width:767px\)\'/', $out ), 'after-load: fetched by the loader, media kept' );
+
 // a tampered option (HTML in the stored CSS) is never printed
 $GLOBALS['db'][ BEPLUSPB_Critical_CSS::OPTION ]['front'] = array( 'css' => 'a{b:c}</style><script>alert(1)</script>' );
 $out = run_head( $head );

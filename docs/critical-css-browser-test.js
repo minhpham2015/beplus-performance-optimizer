@@ -76,7 +76,7 @@ function body() {
 const INLINE_CSS = '.inline-rule{padding:4px;color:#333}.hidden-menu{display:none}.inline-below{margin:0}';
 const FIXTURES = (otherOrigin) => ({
   '/page': `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>t</title>
-<link rel="stylesheet" id="site-css" href="/css/site.css"><link rel="stylesheet" media="print" href="/css/print.css"><link rel="stylesheet" id="admin-bar-css" href="/css/adminbar.css">
+<link rel="stylesheet" id="site-css" href="/css/site.css"><link rel="stylesheet" media="print" href="/css/print.css"><link rel="stylesheet" media="(max-width: 700px)" href="/css/phone.css"><link rel="stylesheet" id="admin-bar-css" href="/css/adminbar.css">
 <link rel="stylesheet" id="other-css" href="${otherOrigin}/css/other.css"><style id="inline-css">${INLINE_CSS}</style><style id="admin-bar-inline-css" media="screen">html{margin-top:32px!important}@media screen and (max-width:782px){html{margin-top:46px!important}}</style><style media="screen">html { margin-top: 32px !important; }</style></head><body class="admin-bar logged-in">${body()}
 <script>window.bepluspbCcss=${JSON.stringify(cfg({}))};</script><script src="/gen.js"></script></body></html>`,
   '/disabled': null,
@@ -110,6 +110,7 @@ function makeServer(label) {
     const send = (type, data, headers = {}) => { res.writeHead(200, { 'content-type': type, ...headers }); res.end(data); };
     if (u === '/gen.js') return send('text/javascript', JS);
     if (u === '/css/site.css') return send('text/css', SITE_CSS);
+    if (u === '/css/phone.css') return send('text/css', '.nav{outline-offset:7px}');
     if (u === '/css/print.css') return send('text/css', PRINT_CSS);
     if (u === '/css/adminbar.css') return send('text/css', '#wpadminbar{background:#23282d}.admin-bar-only-rule{color:red}.skip-text{top:-10000em}');
     if (u === '/css/other.css') return send('text/css', OTHER_ORIGIN_CSS);
@@ -181,6 +182,7 @@ const lastPost = () => { const b = posts[posts.length - 1] || ''; const f = n =>
   ok(hasRe(/@media \(min-width: 768px\)\s*\{[^}]*\.hero\s*\{[^}]*height: 700px/) && has('.desktop-bar'), 'desktop-only @media rules come from the desktop frame, still wrapped');
   ok(hasRe(/@media \(max-width: 767px\)\s*\{[^}]*\.menu-toggle/), 'mobile-only @media rules come from the mobile frame, still wrapped');
   ok(css.indexOf('height: 500px') < css.indexOf('height: 700px'), 'source order preserved: base rule before its @media override');
+  ok(hasRe(/@media \(max-width: 700px\)\s*\{\s*\.nav\s*\{[^}]*outline-offset: 7px/) && css.split('outline-offset: 7px').length === 2, 'the media of a whole stylesheet is kept around its rules');
   ok(!has('print'), '@media print and print-only stylesheets left out');
   ok(hasRe(/@supports \(display: grid\)\s*\{[^}]*\.grid/) && !has('nonexistent-value'), '@supports kept only when the browser supports the condition');
   ok(hasRe(/@layer base\s*\{[^}]*\.layered\b/) && has('@layer base, components'), '@layer block and the layer order statement kept');
