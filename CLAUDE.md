@@ -85,6 +85,12 @@ checking whether it would break the SVN slug binding).
   Sites keep the OLD file in `wp-content` until the admin reinstalls it, so any
   plugin-side code must stay safe next to an outdated drop-in
   (`is_outdated_dropin_installed()`).
+  **The backend may be older than the database** (drop-in not in use for a while, backend unreachable during a change):
+  `wp-content/.bepluspb_oc_stale` says so, and `_flush_if_stale()` flushes this site's keys before anything is read
+  (flush, delete the file, flush again). Every write/delete/flush in the drop-in that does not reach the backend must call
+  `_mark_stale()`; `add()` and reads must not (they would cost a flush for nothing). Install, foreign replace and a changed
+  config write the file. If it cannot be deleted the drop-in works without the backend. Test:
+  `tests/test-object-cache-stale-backend.php`.
   **Objects are never sent to the backend** (`_has_object()`, any group, nested too): they cannot survive Hard Rule #2,
   so they stay in the request's memory and one found in the backend is a miss. **Multisite:** both the backend key and
   the in-memory group (`_memory_group()`) carry the blog prefix; keep them in step or `switch_to_blog()` reads and

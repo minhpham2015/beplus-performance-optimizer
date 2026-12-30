@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 class BEPLUSPB_Dropin_Workflow {
-	const DROPIN_BUILD_ID = 'bepluspb-1.3.9-20261222b';
+	const DROPIN_BUILD_ID = 'bepluspb-2.0.0-20261230';
 	/**
 	 * Every build id this plugin has ever shipped in lib/object-cache.php.
 	 * Ownership checks on an ALREADY-INSTALLED target (uninstall, restore,
@@ -21,7 +21,7 @@ class BEPLUSPB_Dropin_Workflow {
 	 * required to match the CURRENT id exactly. Append new ids here on
 	 * future releases; never remove old ones.
 	 */
-	const KNOWN_DROPIN_BUILD_IDS = array( self::DROPIN_BUILD_ID, 'bepluspb-1.3.9-20261222', 'bepluspb-1.3.6-20261130b', 'bepluspb-1.3.6-20261130', 'bepluspb-1.2.0-20261112', 'bepluspb-1.1.13-20261014', 'bepluspb-1.1.13-20261013', 'bepluspb-1.1.13-20261008', 'bepluspb-1.1.12-20261007', 'bepluspb-1.1.12-20260930' );
+	const KNOWN_DROPIN_BUILD_IDS = array( self::DROPIN_BUILD_ID, 'bepluspb-1.3.9-20261222b', 'bepluspb-1.3.9-20261222', 'bepluspb-1.3.6-20261130b', 'bepluspb-1.3.6-20261130', 'bepluspb-1.2.0-20261112', 'bepluspb-1.1.13-20261014', 'bepluspb-1.1.13-20261013', 'bepluspb-1.1.13-20261008', 'bepluspb-1.1.12-20261007', 'bepluspb-1.1.12-20260930' );
 	private $content_dir;
 	private $source;
 	private $hooks;
@@ -260,7 +260,8 @@ class BEPLUSPB_Dropin_Workflow {
 		if ( ! $this->hook( $before_hook, true ) || ( $target_id && ! $this->same_identity( $t, $target_id ) ) ) { return false; }
 		if ( file_exists( $t ) && ! $this->fs_rename( $t, $rollback ) ) { return false; }
 		if ( null !== $expected_hash && ( ! is_file( $rollback ) || ! hash_equals( $expected_hash, (string) hash_file( 'sha256', $rollback ) ) ) ) { return false; }
-		if ( ! $this->fs_rename( $tmp, $t ) ) { return false; }
+		// The database changed while the other drop-in was active: ours must flush its old keys first.
+		if ( ! @touch( $this->content_dir . '/.bepluspb_oc_stale' ) || ! $this->fs_rename( $tmp, $t ) ) { return false; }
 		return true;
 	}
 	private function restore_target( $rollback, $expected_hash ) {

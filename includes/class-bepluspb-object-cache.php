@@ -71,7 +71,7 @@ class BEPLUSPB_Object_Cache {
 	}
 
 	/** Exact machine-readable identity of the bundled drop-in. */
-	const DROPIN_BUILD_ID = 'bepluspb-1.3.9-20261222b';
+	const DROPIN_BUILD_ID = 'bepluspb-2.0.0-20261230';
 
 	/**
 	 * Every build id this plugin has ever shipped in lib/object-cache.php.
@@ -83,7 +83,7 @@ class BEPLUSPB_Object_Cache {
 	 * referencing that class's constant here would fatal during uninstall.
 	 * Append new ids on future releases; never remove old ones.
 	 */
-	const KNOWN_DROPIN_BUILD_IDS = array( self::DROPIN_BUILD_ID, 'bepluspb-1.3.9-20261222', 'bepluspb-1.3.6-20261130b', 'bepluspb-1.3.6-20261130', 'bepluspb-1.2.0-20261112', 'bepluspb-1.1.13-20261014', 'bepluspb-1.1.13-20261013', 'bepluspb-1.1.13-20261008', 'bepluspb-1.1.12-20261007', 'bepluspb-1.1.12-20260930' );
+	const KNOWN_DROPIN_BUILD_IDS = array( self::DROPIN_BUILD_ID, 'bepluspb-1.3.9-20261222b', 'bepluspb-1.3.9-20261222', 'bepluspb-1.3.6-20261130b', 'bepluspb-1.3.6-20261130', 'bepluspb-1.2.0-20261112', 'bepluspb-1.1.13-20261014', 'bepluspb-1.1.13-20261013', 'bepluspb-1.1.13-20261008', 'bepluspb-1.1.12-20261007', 'bepluspb-1.1.12-20260930' );
 
 	/** Exact hashes of historical Beplus drop-ins shipped before build IDs. */
 	const KNOWN_LEGACY_DROPIN_HASHES = array(
@@ -120,6 +120,19 @@ class BEPLUSPB_Object_Cache {
 		return WP_CONTENT_DIR . '/.bepluspb_oc.php';
 	}
 
+	/**
+	 * Make the drop-in flush this site's keys before it reads anything: while it was not in use (removed, switched
+	 * off, another server chosen) the database changed without it, and the keys left in the backend are old.
+	 *
+	 * @return bool
+	 */
+	private static function mark_stale() {
+		return touch( WP_CONTENT_DIR . self::STALE_MARKER ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch
+	}
+
+	/** Same file as WP_Object_Cache::STALE_MARKER in lib/object-cache.php. */
+	const STALE_MARKER = '/.bepluspb_oc_stale';
+
 	/** Exact executable guard before the JSON payload. */
 	private const CONFIG_GUARD = "<?php exit; ?>\n";
 
@@ -151,6 +164,11 @@ class BEPLUSPB_Object_Cache {
 		}
 		$tmp = tempnam( WP_CONTENT_DIR, '.bepluspb_oc-' );
 		if ( false === $tmp ) {
+			return false;
+		}
+		$old = is_file( self::config_file() ) ? self::read_config_file( self::config_file() ) : false;
+		if ( $old !== $cfg && self::is_dropin_installed() && ! self::mark_stale() ) {
+			@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.unlink_unlink
 			return false;
 		}
 		$bytes = self::CONFIG_GUARD . $json;
@@ -313,7 +331,7 @@ class BEPLUSPB_Object_Cache {
 			$ok = self::fs_rename( $dst, $rollback );
 			$ok = $ok && is_file( $rollback ) && hash_equals( $old_dropin_hash, (string) hash_file( 'sha256', $rollback ) ); }
 		if ( $ok ) {
-			$ok = self::fs_rename( $tmp, $dst ); }
+			$ok = self::mark_stale() && self::fs_rename( $tmp, $dst ); }
 		if ( ! $ok ) {
 			$moved_bytes        = is_file( $rollback ) ? file_get_contents( $rollback ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			$moved_substituted  = false !== $moved_bytes && $had_dropin && ! hash_equals( $old_dropin_hash, hash( 'sha256', $moved_bytes ) );
@@ -686,6 +704,7 @@ class BEPLUSPB_Object_Cache {
 		$files = array(
 			self::config_file(),
 			WP_CONTENT_DIR . '/.bepluspb_oc.json',
+			WP_CONTENT_DIR . self::STALE_MARKER,
 		);
 		foreach ( $files as $file ) {
 			if ( file_exists( $file ) ) {

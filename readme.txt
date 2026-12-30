@@ -147,6 +147,7 @@ The optional "Rebuild the cache automatically" (Page cache) only requests your o
 * Changed: Preloading is one short section, Images shows only the settings of the chosen lazy load method, Cloudflare starts with the API Token, and Exclusions lists the rules for the plugins you use first.
 * Changed: System Status is shorter, with technical details in collapsed sections.
 * Fix: the configuration lines for Nginx are new. If you pasted the old ones, replace them: they could open files that your configuration blocks and remove security headers.
+* Fix: Object cache could bring back old settings, even an old theme, after its drop-in was removed and installed again or after Redis or Memcached had been unreachable. Open the Object cache page and press "Update drop-in" to get this fix.
 * Fix: Critical CSS made for another theme is no longer used after you switch themes. It made pages flash unstyled. The list of saved entries shows which ones to generate again.
 * Fix: Critical CSS now also speeds up phones when the theme or Elementor loads a separate stylesheet for small screens. Generate the Critical CSS again after updating.
 * Fix: the Critical CSS Generator keeps the rules that hide "Skip to content" links and off-canvas menus. Generate your Critical CSS again to use this.
