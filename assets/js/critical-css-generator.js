@@ -233,6 +233,12 @@
 			items.push({ p: path, w: wrappers, c: absolutizeUrls(css, base, origin) });
 		}
 
+		/** The `media` of a whole stylesheet: without it the rules of a phone-only file would apply to every screen. */
+		function mediaWrapper(id, media) {
+			var text = (media && media.mediaText) || '';
+			return text && !/^(?:all|screen)$/i.test(text) ? [{ id: id, h: '@media ' + text }] : [];
+		}
+
 		function walk(rules, prefix, wrappers, base) {
 			for (var i = 0; i < rules.length; i++) {
 				var rule = rules[i];
@@ -256,7 +262,7 @@
 				} else if (type === 3) { // @import: its sheet is part of the page
 					try {
 						if (rule.styleSheet && (!rule.media || !rule.media.mediaText || mm(rule.media.mediaText))) {
-							walk(rule.styleSheet.cssRules, path, wrappers, rule.styleSheet.href || base);
+							walk(rule.styleSheet.cssRules, path, wrappers.concat(mediaWrapper(id, rule.media)), rule.styleSheet.href || base);
 						}
 					} catch (e) { skippedSheets++; }
 				} else if (hasLayerRules && rule instanceof win.CSSLayerBlockRule) {
@@ -276,7 +282,7 @@
 			if (sheet.media && sheet.media.mediaText && !mm(sheet.media.mediaText)) { continue; }
 			var rules;
 			try { rules = sheet.cssRules; } catch (e) { skippedSheets++; continue; } // Another domain: not readable.
-			walk(rules, [s], [], sheet.href || doc.baseURI);
+			walk(rules, [s], mediaWrapper(String(s), sheet.media), sheet.href || doc.baseURI);
 		}
 
 		fontFaces.forEach(function (f) { if (f.family && usedFamilies[f.family]) { items.push({ p: f.p, w: f.w, c: f.c }); } });

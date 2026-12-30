@@ -148,6 +148,7 @@ The optional "Rebuild the cache automatically" (Page cache) only requests your o
 * Changed: System Status is shorter, with technical details in collapsed sections.
 * Fix: the configuration lines for Nginx are new. If you pasted the old ones, replace them: they could open files that your configuration blocks and remove security headers.
 * Fix: Critical CSS made for another theme is no longer used after you switch themes. It made pages flash unstyled. The list of saved entries shows which ones to generate again.
+* Fix: Critical CSS now also speeds up phones when the theme or Elementor loads a separate stylesheet for small screens. Generate the Critical CSS again after updating.
 * Fix: the Critical CSS Generator keeps the rules that hide "Skip to content" links and off-canvas menus. Generate your Critical CSS again to use this.
 * Fix: with OceanWP's local Google Fonts, pages could load without a stylesheet and the page cache was emptied on every visit.
 * Fix: Remove unused CSS could leave pages without styles on servers where PHP and the web server run as different users.

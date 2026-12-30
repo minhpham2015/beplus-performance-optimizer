@@ -407,6 +407,13 @@ class BEPLUSPB_CSS {
 	// -------------------------------------------------------------------------
 
 	/**
+	 * A media query that only asks for the size or orientation of the screen. The generator measures those,
+	 * so critical CSS covers them. Not print or prefers-*: nobody measured the visitor's preferences.
+	 * The strict character set also makes the value safe inside the inline onload handler.
+	 */
+	const SCREEN_SIZE_MEDIA = '/^(?:(?:only )?(?:screen|all) and )?(?:\((?:(?:min|max)-(?:width|height) ?: ?[0-9.]+(?:px|em|rem)|orientation ?: ?(?:portrait|landscape))\)(?: and (?=\()|$))+$/D';
+
+	/**
 	 * Replace <link rel="stylesheet"> tags with the preload + onload swap pattern.
 	 *
 	 * Left untouched (still render-blocking, on purpose): every stylesheet of the
@@ -416,7 +423,8 @@ class BEPLUSPB_CSS {
 	 * directory —, URL
 	 * keywords in $exclude, links that already preload or carry their own
 	 * onload, links with a conditional `media` (preload would never swap them
-	 * in), and every link when a Content-Security-Policy forbids inline event
+	 * in; with critical CSS the ones for a screen size are loaded as `print` and get
+	 * their media back), and every link when a Content-Security-Policy forbids inline event
 	 * handlers (the swap would never run and the site would stay unstyled).
 	 *
 	 * @param  string $html        Buffered wp_head output.
@@ -461,7 +469,7 @@ class BEPLUSPB_CSS {
 
 		return preg_replace_callback(
 			'/<link[^>]+rel=[\'"]stylesheet[\'"][^>]*>/i',
-			function ( $matches ) use ( $exclude, $theme_handles, $after_load ) {
+			function ( $matches ) use ( $exclude, $theme_handles, $defer_theme, $after_load ) {
 				$tag = $matches[0];
 
 				foreach ( $exclude as $keyword ) {
@@ -485,10 +493,14 @@ class BEPLUSPB_CSS {
 
 				// A preload only fetches when its media matches at load time, so a
 				// conditional stylesheet would never be swapped in later.
+				$size_media = '';
 				if ( preg_match( '/\smedia=([\'"])(.*?)\1/i', $tag, $media_m ) ) {
 					$media = strtolower( trim( $media_m[2] ) );
 					if ( '' !== $media && 'all' !== $media && 'screen' !== $media ) {
-						return $tag;
+						if ( ! $defer_theme || ! preg_match( self::SCREEN_SIZE_MEDIA, $media ) ) {
+							return $tag;
+						}
+						$size_media = $media;
 					}
 				}
 
@@ -496,6 +508,12 @@ class BEPLUSPB_CSS {
 					// An unknown rel is not fetched at all: loader() turns it into a stylesheet once the page has loaded.
 					$late = preg_replace( '/rel=[\'"]stylesheet[\'"]/i', 'rel="bpb-late-css" data-bpb-late="1"', $tag );
 					return $late . "\n<noscript>" . $tag . '</noscript>';
+				}
+
+				if ( '' !== $size_media ) {
+					// A print stylesheet is fetched without blocking, whatever the size of the screen.
+					$swap = str_replace( $media_m[0], ' media="print" onload="this.onload=null;this.media=\'' . $size_media . '\'"', $tag );
+					return $swap . "\n<noscript>" . $tag . '</noscript>';
 				}
 
 				$preload = preg_replace(
