@@ -185,6 +185,7 @@ trait BEPLUSPB_Admin_Shell {
 		);
 		?>
 		<nav class="bepluspb-tabs-nav" aria-label="<?php esc_attr_e( 'Beplus Performance', 'beplus-performance-booster' ); ?>">
+			<?php // The entries are links, so that they open their page without JavaScript too (:target in admin-settings.css). ?>
 			<?php // On small screens this button opens the menu and shows the open page; hidden on wide ones. ?>
 			<button type="button" class="bepluspb-menu-toggle" aria-expanded="false" aria-controls="bepluspb-menu-list">
 				<span class="dashicons dashicons-menu-alt3" aria-hidden="true"></span>
@@ -213,7 +214,7 @@ trait BEPLUSPB_Admin_Shell {
 				<span class="bepluspb-menu-title"><?php echo esc_html( $title ); ?></span>
 				<?php endif; ?>
 				<?php foreach ( $items as $id => $label ) : ?>
-				<button type="button"
+				<a href="#bepluspb-tab-<?php echo esc_attr( $id ); ?>"
 					id="bepluspb-tab-btn-<?php echo esc_attr( $id ); ?>"
 					class="bepluspb-tab-btn"
 					data-tab="<?php echo esc_attr( $id ); ?>">
@@ -222,7 +223,7 @@ trait BEPLUSPB_Admin_Shell {
 					<?php if ( '' !== $meta[ $id ]['badge'] ) : ?>
 					<span class="bepluspb-badge"><?php echo esc_html( $meta[ $id ]['badge'] ); ?></span>
 					<?php endif; ?>
-				</button>
+				</a>
 				<?php endforeach; ?>
 			</div>
 			<?php endforeach; ?>

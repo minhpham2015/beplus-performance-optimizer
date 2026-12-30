@@ -149,21 +149,20 @@
 	display: flex;
 	align-items: center;
 	gap: 10px;
+	box-sizing: border-box;
 	width: 100%;
 	min-height: 40px;
 	padding: 0 12px;
-	border: 0;
 	border-radius: 6px;
-	background: none;
-	color: var( --bpb-ink );
-	font: inherit;
 	font-weight: 500;
-	text-align: start;
+	text-decoration: none;
 	white-space: nowrap;
-	cursor: pointer;
 }
+.bepluspb-settings-wrap .bepluspb-tab-btn,
+.bepluspb-settings-wrap .bepluspb-tab-btn:hover { color: var( --bpb-ink ); } /* Not the colours of links in a text. */
+.bepluspb-tab-btn:focus:not( :focus-visible ) { box-shadow: none; }
 .bepluspb-tab-btn:hover { background: var( --bpb-page ); }
-.bepluspb-tab-btn.active { background: var( --bpb-tint ); color: var( --bpb-link ); font-weight: 600; }
+.bepluspb-settings-wrap .bepluspb-tab-btn.active { background: var( --bpb-tint ); color: var( --bpb-link ); font-weight: 600; }
 .bepluspb-tab-name { flex: 1; }
 .bepluspb-icon { flex: none; }
 .bepluspb-badge { padding: 0 6px; border-radius: 4px; background: var( --bpb-tint-strong ); color: var( --bpb-link ); font-size: 11px; font-weight: 600; line-height: 18px; }
@@ -177,6 +176,16 @@
 .bepluspb-tab-panel { display: none; scroll-margin-top: 2000px; } /* A link to a page shows the header, not the middle of the page. */
 .bepluspb-tab-panel.active { display: block; }
 .bepluspb-tab-panel[data-attach]:not( [data-attach=""] ) { margin-top: 20px; scroll-margin-top: 60px; }
+
+/* Without JavaScript (WordPress leaves "no-js" on the body): the address opens a page, the Overview when it names none. */
+.no-js .bepluspb-tab-panel:is( :target, :has( :target ) ),
+.no-js .bepluspb-main:not( :has( .bepluspb-tab-panel:target, .bepluspb-tab-panel :target ) ) #bepluspb-tab-dashboard { display: block; }
+@supports not selector( :has( a ) ) {
+	.no-js .bepluspb-tab-panel { display: block; }
+}
+.no-js .bepluspb-save-bar[hidden] { display: flex !important; }
+.no-js #bepluspb-discard { display: none; }
+
 .bepluspb-page-title { margin: 0 0 20px; }
 .bepluspb-page-title h2 { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.25; }
 .bepluspb-page-title p { margin: 6px 0 0; color: var( --bpb-muted ); font-size: 15px; }
@@ -515,6 +524,9 @@
 	.bepluspb-tabs-nav.is-open .dashicons-arrow-down-alt2 { transform: rotate( 180deg ); }
 	.bepluspb-menu-list { display: none; padding: 14px 0 8px; }
 	.bepluspb-tabs-nav.is-open .bepluspb-menu-list { display: flex; }
+	.no-js .bepluspb-menu-toggle { display: none; }
+	.no-js .bepluspb-menu-list { display: flex; }
+	.no-js .bepluspb-tab-panel { scroll-margin-top: 60px; } /* The open menu is above the page: go past it. */
 	.bepluspb-tab-btn { min-height: 44px; }
 	.bepluspb-main { max-width: none; width: 100%; padding: 20px 16px; }
 }

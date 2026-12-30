@@ -77,6 +77,13 @@ foreach ( $pages as $id => $renderers ) {
 }
 assert_contains( 'id="bepluspb-tab-btn-<?php echo esc_attr( $id ); ?>"', $admin, 'menu buttons have a stable id' );
 
+// Without JavaScript: the menu entries are links, and the stylesheet opens the page they name and shows the save button.
+assert_contains( '<a href="#bepluspb-tab-<?php echo esc_attr( $id ); ?>"', $admin, 'a menu entry links to its page' );
+$page_css = (string) file_get_contents( dirname( __DIR__ ) . '/assets/css/admin-settings.css' );
+foreach ( array( '.no-js .bepluspb-tab-panel:is( :target', '.no-js .bepluspb-save-bar[hidden]', '.no-js .bepluspb-menu-list { display: flex; }' ) as $rule ) {
+	assert_contains( $rule, $page_css, "without JavaScript: {$rule}" );
+}
+
 // ---------------------------------------------------------------------------
 // 2. Every existing option field name/id of fonts/cdn/exclusions exists exactly once.
 // ---------------------------------------------------------------------------
