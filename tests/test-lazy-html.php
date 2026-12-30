@@ -16,6 +16,7 @@ function is_admin() { return ! empty( $GLOBALS['ctx']['admin'] ); }
 function is_feed() { return ! empty( $GLOBALS['ctx']['feed'] ); }
 function wp_doing_ajax() { return ! empty( $GLOBALS['ctx']['ajax'] ); }
 function wp_is_json_request() { return ! empty( $GLOBALS['ctx']['rest'] ); }
+function __( $s ) { return $s; }
 function is_customize_preview() { return false; }
 function bepluspb_get_options() { return $GLOBALS['opts']; }
 function ok( $c, $m ) { if ( ! $c ) { fwrite( STDERR, "FAIL: $m\n" ); exit( 1 ); } }
@@ -206,6 +207,44 @@ $GLOBALS['size_filter'] = function ( $size, $url ) { return false !== strpos( $u
 $t( '16x9' === $view( '/wp-content/uploads/2026/photo.png?filter=1' ), 'size: the bepluspb_lazy_html_image_size filter can override it' );
 $GLOBALS['size_filter'] = null;
 @unlink( $GLOBALS['uploads'] . '/2026/link.png' ); @unlink( $GLOBALS['uploads'] . '/2026/photo.png' ); @unlink( dirname( $GLOBALS['uploads'] ) . '/bpb-secret-' . getmypid() . '.png' ); @rmdir( $GLOBALS['uploads'] . '/2026' ); @rmdir( $GLOBALS['uploads'] );
+
+// ---- YouTube preview (opt-in) --------------------------------------------------------------------------------------------
+$yto = array_merge( $fr, array( 'lazy_html_youtube' => 1 ) );
+$yt  = function ( $frame, $opts = null, $head = '' ) use ( $page, $yto ) { return BEPLUSPB_Lazy_HTML::process( $page( $frame, $head ), $opts ? $opts : $yto ); };
+$doc = function ( $html ) { return preg_match( '# srcdoc="([^"]*)"#', $html, $m ) ? html_entity_decode( $m[1], ENT_QUOTES ) : ''; };
+$vid = '<iframe loading="lazy" title="Tom &amp; &quot;J&quot; &lt;b&gt;" width="560" height="315" src="https://www.youtube.com/embed/dQw4w9WgXcQ?feature=oembed&amp;start=5" allow="accelerometer; autoplay; fullscreen *" allowfullscreen></iframe>';
+$t( false === strpos( $yt( $vid, $fr ), 'srcdoc' ), 'youtube: off by default' );
+$out = $yt( $vid );
+$d   = $doc( $out );
+$t( 1 === $count( '<iframe ', $out ) && false !== strpos( $out, 'width="560" height="315" src="https://www.youtube.com/embed/dQw4w9WgXcQ?feature=oembed&amp;start=5"' ) && 1 === $count( ' loading="lazy"', preg_replace( '# srcdoc="[^"]*"#', '', $out ) ), 'youtube: the iframe and its attributes stay' );
+$t( false !== strpos( $d, 'href="https://www.youtube.com/embed/dQw4w9WgXcQ?feature=oembed&amp;start=5&amp;autoplay=1"' ), 'youtube: the link starts the player and keeps the parameters' );
+$t( false !== strpos( $d, '<img src="https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg" alt="" loading="lazy">' ), 'youtube: preview image, itself lazy' );
+$t( false !== strpos( $d, 'aria-label="Play video: Tom &amp; &quot;J&quot; &lt;b&gt;"' ), 'youtube: the link is labelled' );
+$t( false !== strpos( $out, 'allow="accelerometer https://www.youtube.com; autoplay https://www.youtube.com; fullscreen https://www.youtube.com"' ) && 1 === $count( ' allow="', $out ), 'youtube: features are given to the player origin' );
+$t( false === strpos( $out, 'bepluspb-lazy-loader' ), 'youtube: no script on the page' );
+$xss = $yt( '<iframe title="&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt;" src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>' );
+$t( false === strpos( $doc( $xss ), '<script' ) && false !== strpos( $doc( $xss ), '&lt;script&gt;' ), 'youtube: a title with markup stays text inside the frame' );
+$t( false !== strpos( $doc( $yt( '<iframe src="//www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=0&amp;rel=0"></iframe>' ) ), 'href="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&amp;autoplay=1"' ), 'youtube: nocookie host kept, autoplay=0 replaced' );
+$t( false !== strpos( $yt( $vid, array_merge( $yto, array( 'lazy_html_iframes' => 0 ) ) ), 'srcdoc' ) && false !== strpos( $yt( '<iframe src="/map"></iframe>', array_merge( $yto, array( 'lazy_html_iframes' => 0 ) ) ), '<iframe src="/map">' ), 'youtube: independent of "Lazy load iframes"' );
+foreach ( array(
+	'src="https://www.youtube.com/embed/videoseries?list=PL123"' => 'playlist',
+	'src="https://www.youtube.com/embed/live_stream?channel=UC1"' => 'live channel',
+	'src="https://www.youtube.com/embed/dQw4w9WgXcQ?enablejsapi=1"' => 'controlled by a script',
+	'src="https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0&amp;autoplay=1&amp;mute=1"' => 'starts by itself',
+	'src="https://www.youtube.com.evil.example/embed/dQw4w9WgXcQ"' => 'another host',
+	'src="https://evil.example/?u=https://www.youtube.com/embed/dQw4w9WgXcQ"' => 'YouTube only in the query',
+	'src="https://www.youtube.com/embed/dQw4w9WgXcQ/../../x"' => 'odd path',
+	'src="https://player.vimeo.com/video/123"' => 'not YouTube',
+	'src="https://www.youtube.com/embed/dQw4w9WgXcQ" sandbox="allow-scripts"' => 'sandboxed',
+	'src="https://www.youtube.com/embed/dQw4w9WgXcQ" loading="eager"' => 'eager',
+	'src="https://www.youtube.com/embed/dQw4w9WgXcQ" class="skip-lazy"' => 'skip-lazy',
+	'src="https://www.youtube.com/embed/dQw4w9WgXcQ" data-cookieconsent="marketing"' => 'consent plugin',
+	'src="https://www.youtube.com/embed/dQw4w9WgXcQ" data-src="/x"' => 'another lazy loader',
+) as $attr => $why ) {
+	$t( false === strpos( $yt( "<iframe $attr></iframe>" ), 'srcdoc' ), "youtube left alone: $why" );
+}
+$csp = $yt( '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>', null, "<meta http-equiv=\"Content-Security-Policy\" content=\"img-src 'self'\">" );
+$t( false === strpos( $csp, 'srcdoc' ) && false !== strpos( $csp, '<iframe loading="lazy"' ), 'youtube: a page with a CSP gets native lazy loading only' );
 
 // ---- the priority image is one of the first images ----------------------------------------------------------------------
 $lazy = function ( $body, $skip ) use ( $page, $base ) { preg_match_all( '#data-bpb-src="/(\w+)\.jpg"#', BEPLUSPB_Lazy_HTML::process( $page( $body ), array_merge( $base, array( 'lazy_html_skip_first' => $skip ) ) ), $m ); return implode( ',', $m[1] ); };

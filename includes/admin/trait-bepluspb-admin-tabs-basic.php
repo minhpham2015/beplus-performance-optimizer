@@ -1433,6 +1433,30 @@ else :
 					</div>
 				</div>
 
+				<!-- HTML engine: YouTube preview -->
+				<div class="bepluspb-form-row" data-bpb-lazy-engine="html" style="<?php echo 'html' === $opts['lazy_engine'] ? '' : 'display:none;'; ?>">
+					<div class="bepluspb-form-row-label">
+						<label for="bepluspb_lazy_html_youtube"><?php esc_html_e( 'YouTube preview image', 'beplus-performance-booster' ); ?></label>
+					</div>
+					<div class="bepluspb-form-row-field">
+						<label class="bepluspb-check-label">
+							<input type="checkbox" id="bepluspb_lazy_html_youtube"
+								name="<?php echo esc_attr( BEPLUSPB_OPTIONS_KEY ); ?>[lazy_html_youtube]" value="1"
+								<?php checked( ! empty( $opts['lazy_html_youtube'] ), true ); ?>>
+							<span class="bepluspb-check-text"><?php esc_html_e( 'Show the preview image of YouTube videos and load the player only when a visitor clicks it.', 'beplus-performance-booster' ); ?></span>
+						</label>
+						<p class="description">
+							<?php esc_html_e( 'On some phones the video needs a second tap to start.', 'beplus-performance-booster' ); ?>
+						</p>
+						<?php
+						self::more(
+							__( 'The preview image comes from YouTube\'s image server (i.ytimg.com).', 'beplus-performance-booster' ),
+							__( 'Left alone: playlists and live channels, videos that start by themselves, players controlled by a script, and iframes with the class skip-lazy / no-lazy. Also every video on a page with a Content-Security-Policy.', 'beplus-performance-booster' )
+						);
+						?>
+					</div>
+				</div>
+
 				<!-- HTML engine: inline background images -->
 				<div class="bepluspb-form-row" data-bpb-lazy-engine="html" style="<?php echo 'html' === $opts['lazy_engine'] ? '' : 'display:none;'; ?>">
 					<div class="bepluspb-form-row-label">

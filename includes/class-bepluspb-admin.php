@@ -319,6 +319,7 @@ class BEPLUSPB_Admin {
 			// Lazy load.
 			'lazy_load',
 			'lazy_html_iframes',
+			'lazy_html_youtube',
 			'lazy_html_bg',
 			// Cleanup.
 			'remove_emoji',
