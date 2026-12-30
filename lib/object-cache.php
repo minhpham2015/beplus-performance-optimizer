@@ -16,7 +16,7 @@ defined( 'WPINC' ) || exit;
 
 /** Runtime identity used by the isolated post-install probe. */
 if ( ! defined( 'BEPLUSPB_DROPIN_BUILD_ID' ) ) {
-	define( 'BEPLUSPB_DROPIN_BUILD_ID', 'bepluspb-1.3.9-20261222b' );
+	define( 'BEPLUSPB_DROPIN_BUILD_ID', 'bepluspb-2.0.0-20261230' );
 }
 
 // ---------------------------------------------------------------------------
@@ -109,6 +109,19 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 		const ALWAYS_NON_PERSISTENT = array( 'users', 'site-transient' );
 
 		/**
+		 * Empty file in wp-content. While it exists the backend may hold values older than the database (a change
+		 * could not be sent to it, or this drop-in was not in use for a while), so nothing is read from it before
+		 * it has been flushed. Same name in BEPLUSPB_Object_Cache and BEPLUSPB_Dropin_Workflow.
+		 */
+		const STALE_MARKER = '/.bepluspb_oc_stale';
+
+		/**
+		 * Memcached result codes that mean "the server was not reached" (it reports them instead of throwing):
+		 * host lookup, connect, write, read, errno, timeout, marked dead, temporarily disabled.
+		 */
+		const MEMCACHED_UNREACHABLE = array( 2, 3, 5, 7, 26, 31, 35, 47 );
+
+		/**
 		 * Driver name: 'redis' or 'memcached'.
 		 *
 		 * @var string
@@ -195,6 +208,54 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 			$this->non_persistent_groups = array_values( array_unique( array_merge( ! empty( $cfg['non_persistent_groups'] ) ? (array) $cfg['non_persistent_groups'] : array(), self::ALWAYS_NON_PERSISTENT ) ) );
 
 			$this->_connect( $cfg );
+			$this->_flush_if_stale();
+		}
+
+		// -------------------------------------------------------------------------
+		// Values that are older than the database
+		// -------------------------------------------------------------------------
+
+		/**
+		 * Remember that a change did not reach the backend. Checked every time, not once per request: another
+		 * request may have flushed and removed the file in between.
+		 */
+		private function _mark_stale() {
+			$file = WP_CONTENT_DIR . self::STALE_MARKER;
+			clearstatcache( true, $file );
+			if ( ! is_file( $file ) ) {
+				@touch( $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.file_system_operations_touch -- runs before WP_Filesystem exists; a read-only wp-content must not print a warning.
+			}
+		}
+
+		/**
+		 * Start over when the backend may hold old values. Flushed before the file goes away, so that no request
+		 * finds old values without it, and again after, for a change that was missed in between. When that is
+		 * not possible this request works without the backend.
+		 */
+		private function _flush_if_stale() {
+			$file = WP_CONTENT_DIR . self::STALE_MARKER;
+			if ( ! $this->connected || ! is_file( $file ) ) {
+				return;
+			}
+			$ok = $this->flush();
+			if ( $ok ) {
+				@unlink( $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.unlink_unlink -- another request may have removed it already.
+				clearstatcache( true, $file );
+				$ok = ! is_file( $file ) && $this->flush();
+			}
+			if ( ! $ok ) {
+				$this->_mark_stale();
+				$this->connected = false;
+			}
+		}
+
+		/**
+		 * Whether the last Memcached command did not reach the server.
+		 *
+		 * @return bool
+		 */
+		private function _memcached_unreachable() {
+			return 'memcached' === $this->driver && $this->client && in_array( $this->client->getResultCode(), self::MEMCACHED_UNREACHABLE, true );
 		}
 
 		// -------------------------------------------------------------------------
@@ -250,6 +311,9 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 					$this->connected = true;
 					$gen             = $this->client->get( $this->salt . ':__flush_gen' );
 					$this->flush_gen = $gen ? (string) $gen : '0';
+					if ( false === $gen && $this->_memcached_unreachable() ) {
+						$this->connected = false; // Without the generation, writes would go to keys nobody reads.
+					}
 				}
 			} catch ( Exception $e ) {
 				$this->connected = false;
@@ -334,10 +398,8 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 				return false;
 			}
 
-			if ( ! $this->connected || $this->_is_non_persistent( $group ) ) {
-				return $this->set( $key, $data, $group, $expire );
-			}
-			if ( $this->_has_object( $data ) ) {
+			// Fills a gap with what the database holds, so nothing to mark as stale here.
+			if ( ! $this->connected || $this->_is_non_persistent( $group ) || $this->_has_object( $data ) ) {
 				$this->_store_in_memory( $key, $data, $group );
 				return true;
 			}
@@ -380,7 +442,11 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 		public function set( $key, $data, $group = 'default', $expire = 0 ) {
 			$this->_store_in_memory( $key, $data, $group );
 
-			if ( ! $this->connected || $this->_is_non_persistent( $group ) ) {
+			if ( $this->_is_non_persistent( $group ) ) {
+				return true;
+			}
+			if ( ! $this->connected ) {
+				$this->_mark_stale();
 				return true;
 			}
 
@@ -400,9 +466,14 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 					}
 					return (bool) $this->client->set( $backend_key, $payload );
 				} else {
-					return (bool) $this->client->set( $backend_key, $payload, $expire );
+					$stored = (bool) $this->client->set( $backend_key, $payload, $expire );
+					if ( ! $stored && $this->_memcached_unreachable() ) {
+						$this->_mark_stale();
+					}
+					return $stored;
 				}
 			} catch ( Exception $e ) {
+				$this->_mark_stale();
 				return true; // Return true — in-memory set succeeded.
 			}
 		}
@@ -472,7 +543,11 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 		public function delete( $key, $group = 'default' ) {
 			$this->_delete_from_memory( $key, $group );
 
-			if ( ! $this->connected || $this->_is_non_persistent( $group ) ) {
+			if ( $this->_is_non_persistent( $group ) ) {
+				return true;
+			}
+			if ( ! $this->connected ) {
+				$this->_mark_stale();
 				return true;
 			}
 			return $this->_delete_from_backend( $key, $group );
@@ -509,9 +584,14 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 				if ( 'redis' === $this->driver ) {
 					return (bool) $this->client->del( $backend_key );
 				} else {
-					return (bool) $this->client->delete( $backend_key );
+					$deleted = (bool) $this->client->delete( $backend_key );
+					if ( ! $deleted && $this->_memcached_unreachable() ) {
+						$this->_mark_stale();
+					}
+					return $deleted;
 				}
 			} catch ( Exception $e ) {
+				$this->_mark_stale();
 				return false;
 			}
 		}
@@ -681,12 +761,16 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 					}
 				}
 				$replies = $pipe->exec();
-				$i       = 0;
+				if ( ! is_array( $replies ) ) {
+					$this->_mark_stale();
+				}
+				$i = 0;
 				foreach ( $data as $key => $value ) {
 					$results[ $key ] = isset( $in_memory[ $key ] ) || ! is_array( $replies ) || ! empty( $replies[ $i ] );
 					++$i;
 				}
 			} catch ( Exception $e ) {
+				$this->_mark_stale();
 				$this->_leave_pipeline();
 				foreach ( $data as $key => $value ) {
 					$this->_store_in_memory( $key, $value, $group );
@@ -724,6 +808,9 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 			$results = array();
 
 			if ( ! $this->connected || $this->_is_non_persistent( $group ) ) {
+				if ( $keys && ! $this->_is_non_persistent( $group ) ) {
+					$this->_mark_stale();
+				}
 				foreach ( $keys as $key ) {
 					$this->_delete_from_memory( $key, $group );
 					$results[ $key ] = true;
@@ -739,7 +826,10 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 						$pipe->del( $this->_key( $key, $group ) );
 					}
 					$replies = $pipe->exec();
-					$i       = 0;
+					if ( ! is_array( $replies ) ) {
+						$this->_mark_stale();
+					}
+					$i = 0;
 					foreach ( $keys as $key ) {
 						$results[ $key ] = ! is_array( $replies ) || ! empty( $replies[ $i ] );
 						++$i;
@@ -751,11 +841,15 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 						$backend_keys[ $key ] = $this->_key( $key, $group );
 					}
 					$replies = $this->client->deleteMulti( array_values( $backend_keys ) );
+					if ( $this->_memcached_unreachable() ) {
+						$this->_mark_stale();
+					}
 					foreach ( $backend_keys as $key => $backend_key ) {
 						$results[ $key ] = is_array( $replies ) && isset( $replies[ $backend_key ] ) && true === $replies[ $backend_key ];
 					}
 				}
 			} catch ( Exception $e ) {
+				$this->_mark_stale();
 				$this->_leave_pipeline();
 				foreach ( $keys as $key ) {
 					$results[ $key ] = false;
@@ -821,7 +915,11 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 		public function flush_group( $group ) {
 			unset( $this->cache[ $this->_memory_group( $group ) ] );
 
-			if ( ! $this->connected || $this->_is_non_persistent( $group ) ) {
+			if ( $this->_is_non_persistent( $group ) ) {
+				return true;
+			}
+			if ( ! $this->connected ) {
+				$this->_mark_stale();
 				return true;
 			}
 			if ( 'redis' !== $this->driver ) {
@@ -843,6 +941,7 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 				} while ( $it > 0 );
 				return true;
 			} catch ( Exception $e ) {
+				$this->_mark_stale();
 				return false;
 			}
 		}
@@ -856,6 +955,7 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 			$this->cache = array();
 
 			if ( ! $this->connected ) {
+				$this->_mark_stale();
 				return true;
 			}
 
@@ -883,11 +983,13 @@ if ( ! class_exists( 'WP_Object_Cache' ) ) :
 					$n = $this->client->add( $gk, 1 ) ? 1 : $this->client->increment( $gk );
 				}
 				if ( false === $n ) {
+					$this->_mark_stale();
 					return false;
 				}
 				$this->flush_gen = (string) $n;
 				return true;
 			} catch ( Exception $e ) {
+				$this->_mark_stale();
 				return false;
 			}
 		}
