@@ -39,6 +39,14 @@ class BEPLUSPB_CSS {
 	private static $head_csp_blocks = null;
 
 	/**
+	 * Whether this page has critical CSS, decided once in wp_head (null until then). Late stylesheets follow
+	 * the same decision: by the footer another loop can have changed the current post, and so the page type.
+	 *
+	 * @var bool|null
+	 */
+	private static $head_critical = null;
+
+	/**
 	 * Register wp_head output-buffer hooks when at least one CSS feature is enabled.
 	 *
 	 * @param array $opts Result of bepluspb_get_options().
@@ -94,10 +102,11 @@ class BEPLUSPB_CSS {
 		if ( ! empty( $opts['css_inline_all'] ) || true === self::$head_csp_blocks || BEPLUSPB_Utils::is_buffer_excluded_request() ) {
 			return $tag;
 		}
-		if ( empty( $opts['css_non_blocking'] ) && ( empty( $opts['critical_css_enabled'] ) || '' === BEPLUSPB_Critical_CSS::css_for_request() ) ) {
+		$critical = null === self::$head_critical ? self::has_critical_css( $opts ) : self::$head_critical;
+		if ( empty( $opts['css_non_blocking'] ) && ! $critical ) {
 			return $tag; // Critical CSS only: pages without an entry stay untouched.
 		}
-		$context = ( ! empty( $opts['critical_css_enabled'] ) && '' !== BEPLUSPB_Critical_CSS::css_for_request() ) ? 'critical_css' : '';
+		$context = $critical ? 'critical_css' : '';
 		return BEPLUSPB_Utils::guard_transform( self::make_non_blocking( $tag, bepluspb_exclude_list( $opts, 'css', $context ), true ), $tag );
 	}
 
@@ -146,7 +155,8 @@ class BEPLUSPB_CSS {
 	 * another plugin on top of ours.
 	 */
 	public static function buffer_start() {
-		self::$buffer_level = null;
+		self::$buffer_level  = null;
+		self::$head_critical = null;
 
 		// Page-builder editors, Customizer/post previews, AMP, REST/JSON, login.
 		if ( BEPLUSPB_Utils::is_buffer_excluded_request() ) {
@@ -154,9 +164,9 @@ class BEPLUSPB_CSS {
 		}
 
 		// Critical CSS alone (all other switches off) only needs the buffer on pages that have an entry.
-		$opts = bepluspb_get_options();
-		if ( ! $opts['css_non_blocking'] && ! $opts['css_minify'] && ! $opts['css_inline_all']
-			&& ( empty( $opts['critical_css_enabled'] ) || '' === BEPLUSPB_Critical_CSS::css_for_request() ) ) {
+		$opts                = bepluspb_get_options();
+		self::$head_critical = self::has_critical_css( $opts );
+		if ( ! $opts['css_non_blocking'] && ! $opts['css_minify'] && ! $opts['css_inline_all'] && ! self::$head_critical ) {
 			return;
 		}
 
@@ -192,7 +202,8 @@ class BEPLUSPB_CSS {
 		}
 
 		// Critical CSS is independent of the Non-Render-Blocking switch: a page with an entry defers everything.
-		$critical = self::critical_css_for( $opts, $html );
+		$critical            = self::critical_css_for( $opts, $html );
+		self::$head_critical = '' !== $critical;
 		if ( '' !== $critical || $opts['css_non_blocking'] ) {
 			// With critical CSS the first paint no longer needs the theme's or the page builder's stylesheets, so they may be deferred too.
 			$exclude    = bepluspb_exclude_list( $opts, 'css', '' !== $critical ? 'critical_css' : '' );
@@ -237,10 +248,20 @@ class BEPLUSPB_CSS {
 	}
 
 	/**
+	 * Whether Critical CSS is on and an entry that fits the theme is stored for this page.
+	 *
+	 * @param  array $opts Options.
+	 * @return bool
+	 */
+	private static function has_critical_css( $opts ) {
+		return ! empty( $opts['critical_css_enabled'] ) && '' !== BEPLUSPB_Critical_CSS::css_for_request();
+	}
+
+	/**
 	 * Critical CSS to print for this page, or '' when it must not be used.
 	 *
 	 * Not used when the feature is off, when "Inline All CSS" already puts every stylesheet in the
-	 * page, when nothing is stored for this page type, or when an enforced Content-Security-Policy
+	 * page, when nothing that fits the theme is stored for this page type, or when an enforced Content-Security-Policy
 	 * (header or <meta>) would refuse a plain inline <style> (the page would then have no styles
 	 * until the deferred sheets load).
 	 *
@@ -337,7 +358,7 @@ class BEPLUSPB_CSS {
 	 *
 	 * Inlining runs on every page view, so the expensive part (url() rewriting
 	 * and minification) is cached per stylesheet, keyed on its path, public URL
-	 * (the rewrite depends on it), mtime and size. Superseded generations of the
+	 * (the rewrite depends on it) and content. Superseded generations of the
 	 * same stylesheet are deleted when a new one is written.
 	 *
 	 * @param  string $path Absolute filesystem path of the stylesheet.
@@ -345,16 +366,14 @@ class BEPLUSPB_CSS {
 	 * @return string|null Minified CSS, or null when the file is empty/unreadable.
 	 */
 	private static function get_inline_css( $path, $href ) {
-		clearstatcache( true, $path );
-		$mtime = @filemtime( $path );
-		$size  = @filesize( $path );
+		$source_hash = BEPLUSPB_Minify::source_hash( $path );
 
 		$cache_file = null;
 		$prefix     = '';
 		$name       = '';
-		if ( false !== $mtime && false !== $size && $size > 0 ) {
+		if ( '' !== $source_hash ) {
 			$prefix     = 'bepluspb-inline-' . substr( md5( $path . '|' . strtok( $href, '?' ) ), 0, 10 ) . '-';
-			$name       = $prefix . substr( md5( $mtime . '|' . $size . '|u2' ), 0, 12 ) . '.css';
+			$name       = $prefix . substr( md5( $source_hash . '|u2' ), 0, 12 ) . '.css';
 			$cache_file = BEPLUSPB_CACHE_DIR . $name;
 
 			if ( is_file( $cache_file ) ) {
@@ -366,8 +385,7 @@ class BEPLUSPB_CSS {
 			}
 		}
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-		$content = @file_get_contents( $path );
+		$content = BEPLUSPB_Minify::read_source( $path, $source_hash );
 		if ( false === $content || '' === trim( $content ) ) {
 			return null;
 		}

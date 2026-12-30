@@ -1613,6 +1613,24 @@ else :
 	}
 
 	/**
+	 * What to do about a saved Critical CSS entry that does not (or may not) fit the theme.
+	 *
+	 * @param array $entry Entry of BEPLUSPB_Critical_CSS::all().
+	 */
+	private static function ccss_theme_note( $entry ) {
+		$state     = BEPLUSPB_Critical_CSS::theme_state( $entry );
+		$generated = 'generated' === $entry['source'];
+		if ( 'other' === $state ) {
+			$text = $generated ? __( 'Not used: made for another theme. Generate it again.', 'beplus-performance-booster' ) : __( 'Not used: saved for another theme. Save it again for this one.', 'beplus-performance-booster' );
+		} elseif ( 'unknown' === $state ) {
+			$text = $generated ? __( 'Theme unknown. Generate it again if you have changed the theme since.', 'beplus-performance-booster' ) : __( 'Theme unknown. Save it again if you have changed the theme since.', 'beplus-performance-booster' );
+		} else {
+			return;
+		}
+		echo '<span class="' . ( 'other' === $state ? 'bepluspb-warn' : 'description' ) . '">' . esc_html( $text ) . '</span>';
+	}
+
+	/**
 	 * Render the "Critical CSS" card: switch, saved entries (with delete) and the manual form.
 	 *
 	 * The entries are managed through AJAX (they live in their own option, not in the settings form).
@@ -1708,7 +1726,8 @@ else :
 							<tbody>
 							<?php foreach ( $entries as $key => $entry ) : ?>
 								<tr data-key="<?php echo esc_attr( $key ); ?>">
-									<td><?php echo esc_html( BEPLUSPB_Critical_CSS::key_label( $key ) ); ?></td>
+									<td><?php echo esc_html( BEPLUSPB_Critical_CSS::key_label( $key ) ); ?>
+										<?php self::ccss_theme_note( $entry ); ?></td>
 									<td><?php echo esc_html( size_format( $entry['bytes'] ) ); ?></td>
 									<td><?php echo esc_html( 'generated' === $entry['source'] ? __( 'generated', 'beplus-performance-booster' ) : __( 'manual', 'beplus-performance-booster' ) ); ?></td>
 									<td><?php echo $entry['updated'] ? esc_html( sprintf( /* translators: %s: time span. */ __( '%s ago', 'beplus-performance-booster' ), human_time_diff( $entry['updated'] ) ) ) : ''; ?></td>
@@ -1727,7 +1746,8 @@ else :
 						</p>
 						<?php
 						self::more(
-							__( 'The page is analysed in phone, tablet, desktop and large-screen sized copies, and the result is saved for the page type (front page, posts, pages, archives…).', 'beplus-performance-booster' )
+							__( 'The page is analysed in phone, tablet, desktop and large-screen sized copies, and the result is saved for the page type (front page, posts, pages, archives…).', 'beplus-performance-booster' ),
+							__( 'Each entry belongs to the theme it was made with. With another theme it is kept but not used, and the stylesheets load normally.', 'beplus-performance-booster' )
 						);
 						?>
 					</div>

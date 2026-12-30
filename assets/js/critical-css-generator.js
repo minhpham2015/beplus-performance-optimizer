@@ -83,12 +83,20 @@
 		return r.bottom >= 0 && r.top <= vh && r.right >= 0 && r.left <= vw;
 	}
 
+	/** Positioned out of the first screen while its parent is on it. */
+	function movedAway(el, win, vw, vh) {
+		var parent = el.parentElement;
+		return !!parent && (parent === win.document.body || onFirstScreen(parent, vw, vh)) && /^(?:absolute|fixed)$/.test(win.getComputedStyle(el).position);
+	}
+
 	/**
 	 * Elements that matter for the first screen: the ones drawn inside it (html and body always),
 	 * plus the TOP of every hidden subtree whose parent is drawn inside it. The rule that hides
 	 * an element (a menu, the desktop bar on a phone) is needed too: without it the element would
 	 * show up until the full stylesheet arrives. Its descendants are not candidates, so the
-	 * rules of a hidden mega-menu's contents do not end up in the critical CSS.
+	 * rules of a hidden mega-menu's contents do not end up in the critical CSS. An element moved out of
+	 * the window (screen reader text, an off-canvas menu) is hidden in the same way. Elementor does that to
+	 * screen reader text for logged-in users only, so a visitor's page would show it.
 	 */
 	function collectVisible(win, vw, vh) {
 		var doc = win.document;
@@ -102,7 +110,7 @@
 				if (parent && parent !== doc.body && parent.getClientRects().length > 0 && onFirstScreen(parent, vw, vh)) { out.push(el); }
 				continue;
 			}
-			if (onFirstScreen(el, vw, vh)) { out.push(el); }
+			if (onFirstScreen(el, vw, vh) || movedAway(el, win, vw, vh)) { out.push(el); }
 		}
 		return out;
 	}
@@ -752,6 +760,7 @@
 		body.append('nonce', target.nonce);
 		body.append('key', target.key);
 		body.append('source', 'generated');
+		body.append('theme', cfg.theme || '');
 		body.append('css', css);
 		fetch(cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body })
 			.then(function (response) { return response.json().catch(function () { return { success: false, data: { message: String(response.status) } }; }); })

@@ -360,6 +360,8 @@ BEPLUSPB_Page_Cache::register_core_hooks();
 BEPLUSPB_Page_Cache_Preload::register_core_hooks();
 // Self-hosted Google Fonts: the download run is a WP-Cron event that may be pending whatever the setting says.
 BEPLUSPB_Google_Fonts_Local::register_core_hooks();
+// Critical CSS belongs to one theme: remember which one when it is switched.
+BEPLUSPB_Critical_CSS::register_core_hooks();
 
 // Fallback path: when advanced-cache.php is not active (WP_CACHE off, or another
 // plugin owns the drop-in) serve a stored page right now — before the theme and

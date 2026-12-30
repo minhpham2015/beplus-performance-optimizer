@@ -9,8 +9,12 @@
  * administrator's browser by assets/js/critical-css-generator.js) and is cleaned before it is
  * stored AND is printed as inert text inside a <style> element.
  *
- * Storage: one non-autoloaded option (`bepluspb_critical_css`): key => { css, bytes, updated, source }.
- * It is user data, so purging the CSS/JS cache never removes it.
+ * Storage: one non-autoloaded option (`bepluspb_critical_css`): key => { css, bytes, updated, source, theme }.
+ * It is user data, so purging the CSS/JS cache or switching the theme never removes it.
+ *
+ * An entry made for another theme is kept but not used (theme_state()): it would draw the page with
+ * the wrong rules while the real stylesheets are deferred, a flash of unstyled content. Such a page
+ * loads its stylesheets normally, and the entry works again when its theme is back.
  *
  * Keys are page types, not URLs, so one entry serves every page of that type and every language:
  * `front`, `blog`, `single-{post type}`, `archive`, `search`, `other`, or `default` (the fallback
@@ -41,12 +45,22 @@ class BEPLUSPB_Critical_CSS {
 	/** Valid keys. */
 	const KEY_PATTERN = '/^(?:default|front|blog|search|archive|other|single-[a-z0-9_-]{1,40})(?::rtl)?$/D';
 
+	/** Shape of theme_id(): two URL-encoded folder names. */
+	const THEME_PATTERN = '/^[A-Za-z0-9._~%-]{1,255}\|[A-Za-z0-9._~%-]{1,255}$/D';
+
 	/**
 	 * Per-request copy of the stored entries (null = not loaded).
 	 *
 	 * @var array|null
 	 */
 	private static $cache = null;
+
+	/**
+	 * Register the hook that must exist wherever a theme can be switched (wp-admin, WP-CLI, REST).
+	 */
+	public static function register_core_hooks() {
+		add_action( 'switch_theme', array( __CLASS__, 'on_switch_theme' ), 10, 3 );
+	}
 
 	/**
 	 * Forget the per-request copy.
@@ -120,7 +134,7 @@ class BEPLUSPB_Critical_CSS {
 	/**
 	 * Every stored entry (validated shape).
 	 *
-	 * @return array key => { css, bytes, updated, source }
+	 * @return array key => { css, bytes, updated, source, theme } (theme: '' = saved before 2.0.0)
 	 */
 	public static function all() {
 		if ( null !== self::$cache ) {
@@ -139,6 +153,7 @@ class BEPLUSPB_Critical_CSS {
 					'bytes'   => strlen( $entry['css'] ),
 					'updated' => isset( $entry['updated'] ) ? (int) $entry['updated'] : 0,
 					'source'  => isset( $entry['source'] ) && 'generated' === $entry['source'] ? 'generated' : 'manual',
+					'theme'   => isset( $entry['theme'] ) && self::is_valid_theme( $entry['theme'] ) ? $entry['theme'] : '',
 				);
 			}
 		}
@@ -146,7 +161,96 @@ class BEPLUSPB_Critical_CSS {
 	}
 
 	/**
+	 * Identifier of a theme: parent and child folder name (URL-encoded, so always ASCII).
+	 *
+	 * Without arguments: the theme this request runs with, theme previews and switchers included.
+	 *
+	 * @param  string|null $template   Parent theme folder.
+	 * @param  string|null $stylesheet Child theme folder (the same as the parent's without a child theme).
+	 * @return string
+	 */
+	public static function theme_id( $template = null, $stylesheet = null ) {
+		$template   = null === $template ? get_template() : $template;
+		$stylesheet = null === $stylesheet ? get_stylesheet() : $stylesheet;
+		return rawurlencode( (string) $template ) . '|' . rawurlencode( (string) $stylesheet );
+	}
+
+	/**
+	 * Whether a value has the shape of theme_id().
+	 *
+	 * @param  mixed $theme Candidate.
+	 * @return bool
+	 */
+	public static function is_valid_theme( $theme ) {
+		return is_string( $theme ) && 1 === preg_match( self::THEME_PATTERN, $theme );
+	}
+
+	/**
+	 * Whether an entry fits a theme.
+	 *
+	 * An entry with a recorded theme fits that parent and child theme only. One saved before 2.0.0 has
+	 * none: the theme folders its url()s point to decide. It is refused only when it points into a theme
+	 * folder and never into one of this theme; without any such address nothing is known.
+	 *
+	 * @param  array       $entry Entry of all().
+	 * @param  string|null $theme theme_id() to compare with (null = the theme of this request).
+	 * @return string 'match', 'other' (must not be used) or 'unknown' (used as before).
+	 */
+	public static function theme_state( $entry, $theme = null ) {
+		$theme = null === $theme ? self::theme_id() : $theme;
+		if ( ! empty( $entry['theme'] ) ) {
+			return $entry['theme'] === $theme ? 'match' : 'other';
+		}
+		// The full path of the themes folder: plugins and libraries have a "themes" folder of their own.
+		$root = (string) wp_parse_url( get_theme_root_uri(), PHP_URL_PATH );
+		if ( '' === trim( $root, '/' ) || false === strpos( $entry['css'], $root . '/' ) ) {
+			return 'unknown';
+		}
+		foreach ( explode( '|', $theme ) as $folder ) {
+			// Compared as written in a URL; a "/" inside a folder name (a theme in a sub-folder) stays a "/".
+			foreach ( array( str_replace( '%2F', '/', $folder ), rawurldecode( $folder ) ) as $name ) {
+				if ( '' !== $name && false !== strpos( $entry['css'], $root . '/' . $name . '/' ) ) {
+					return 'match';
+				}
+			}
+		}
+		return 'other';
+	}
+
+	/**
+	 * The theme was switched: note the previous theme on entries that have none yet.
+	 *
+	 * They were in use with it until now. Nothing is removed, and entries already known to belong to
+	 * another theme stay as they are.
+	 *
+	 * @param string $name      Name of the new theme (unused).
+	 * @param mixed  $theme     New theme (unused).
+	 * @param mixed  $old_theme Previous theme (WP_Theme).
+	 */
+	public static function on_switch_theme( $name = '', $theme = null, $old_theme = null ) {
+		unset( $name, $theme );
+		if ( ! $old_theme instanceof WP_Theme || '' === (string) $old_theme->get_template() || '' === (string) $old_theme->get_stylesheet() ) {
+			return;
+		}
+		$old = self::theme_id( $old_theme->get_template(), $old_theme->get_stylesheet() );
+		self::reset();
+		$entries = self::all();
+		$changed = false;
+		foreach ( $entries as $key => $entry ) {
+			if ( '' === $entry['theme'] && 'other' !== self::theme_state( $entry, $old ) ) {
+				$entries[ $key ]['theme'] = $old;
+				$changed                  = true;
+			}
+		}
+		if ( $changed ) {
+			update_option( self::OPTION, $entries, false );
+		}
+		self::reset();
+	}
+
+	/**
 	 * CSS to print for the current request: its page type's entry, else the default one.
+	 * Entries made for another theme do not count.
 	 *
 	 * @return string '' when nothing is stored.
 	 */
@@ -158,7 +262,7 @@ class BEPLUSPB_Critical_CSS {
 		$key = self::current_key();
 		$dir = ':rtl' === substr( $key, -4 ) ? ':rtl' : '';
 		foreach ( array( $key, 'default' . $dir ) as $candidate ) {
-			if ( isset( $entries[ $candidate ] ) ) {
+			if ( isset( $entries[ $candidate ] ) && 'other' !== self::theme_state( $entries[ $candidate ] ) ) {
 				return $entries[ $candidate ]['css'];
 			}
 		}
@@ -280,9 +384,10 @@ class BEPLUSPB_Critical_CSS {
 	 * @param  mixed  $key    Entry key.
 	 * @param  mixed  $css    CSS.
 	 * @param  string $source 'manual' or 'generated'.
+	 * @param  mixed  $theme  theme_id() the CSS was made with ('' or invalid = the theme of this request).
 	 * @return array { ok: true, bytes: int } or { error: string }
 	 */
-	public static function save( $key, $css, $source = 'manual' ) {
+	public static function save( $key, $css, $source = 'manual', $theme = '' ) {
 		if ( ! self::is_valid_key( $key ) ) {
 			return array( 'error' => __( 'Unknown page type.', 'beplus-performance-booster' ) );
 		}
@@ -300,6 +405,7 @@ class BEPLUSPB_Critical_CSS {
 			'bytes'   => strlen( $clean['css'] ),
 			'updated' => time(),
 			'source'  => 'generated' === $source ? 'generated' : 'manual',
+			'theme'   => self::is_valid_theme( $theme ) ? $theme : self::theme_id(),
 		);
 		// Autoload off: up to MAX_ENTRIES x 250 KB must never be read on every request.
 		$written = update_option( self::OPTION, $entries, false );

@@ -14,7 +14,9 @@ function get_option( $k, $d = false ) { return $GLOBALS['db'][ $k ] ?? $d; }
 function update_option( $k, $v, $autoload = null ) { if ( ! empty( $GLOBALS['refuse'] ) ) { return false; } $GLOBALS['db'][ $k ] = $v; $GLOBALS['autoload'][ $k ] = $autoload; $GLOBALS['updates'] = ( $GLOBALS['updates'] ?? 0 ) + 1; return true; }
 function is_rtl() { return $GLOBALS['q']['rtl']; } function is_front_page() { return $GLOBALS['q']['front']; } function is_home() { return $GLOBALS['q']['home']; }
 function is_singular() { return $GLOBALS['q']['singular']; } function get_post_type() { return $GLOBALS['q']['type']; } function is_search() { return $GLOBALS['q']['search']; } function is_archive() { return $GLOBALS['q']['archive']; }
+function add_action( $h, $cb = null, $p = 10, $a = 1 ) { $GLOBALS['hooks'][ $h ] = array( $cb, $a ); }
 function sanitize_key( $k ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $k ) ); }
+require_once __DIR__ . '/helpers/theme.php';
 require dirname( __DIR__ ) . '/includes/class-bepluspb-minify.php';
 require dirname( __DIR__ ) . '/includes/class-bepluspb-critical-css.php';
 
@@ -155,4 +157,58 @@ $r = $C::save( 'front', 'body{margin:0}' );
 t_ok( isset( $r['error'] ) && ! isset( $r['ok'] ), 'a write the database refused is reported, not shown as saved' );
 $GLOBALS['refuse'] = false; $C::reset();
 t_ok( true === $C::save( 'front', 'body{margin:0}' )['ok'], 'a normal write still succeeds' );
+
+// ---- themes: an entry made for another theme is kept but not used -----------------------------------------------------
+$fresh  = function ( $entries ) { $GLOBALS['db']['bepluspb_critical_css'] = $entries; BEPLUSPB_Critical_CSS::reset(); };
+$use    = function ( $template, $stylesheet ) { $GLOBALS['theme_dirs'] = array( $template, $stylesheet ); return BEPLUSPB_Critical_CSS::css_for_request(); };
+$legacy = function ( $css, $source = 'generated' ) { return array( 'css' => $css, 'bytes' => strlen( $css ), 'updated' => 5, 'source' => $source ); };
+$font   = '@font-face{font-family:M;src:url("/wp-content/themes/twentytwentyfive/assets/m.woff2")}';
+q( array( 'front' => true ) );
+
+foreach ( array( 'generated', 'manual' ) as $source ) {
+	$fresh( array() ); $use( 'oceanwp', 'oceanwp-child' ); $C::save( 'front', '.a{b:c}', $source );
+	t_ok( 'oceanwp|oceanwp-child' === $C::all()['front']['theme'], "$source: parent and child theme recorded" );
+	t_ok( '.a{b:c}' === $use( 'oceanwp', 'oceanwp-child' ), "$source: used with its theme" );
+	t_ok( '' === $use( 'twentytwentyfive', 'twentytwentyfive' ) && '' === $use( 'oceanwp', 'oceanwp' ) && '' === $use( 'oceanwp', 'other-child' ), "$source: not used with another theme, the parent alone or another child" );
+	t_ok( '.a{b:c}' === $use( 'oceanwp', 'oceanwp-child' ) && isset( $GLOBALS['db']['bepluspb_critical_css']['front'] ), "$source: never removed, used again when the theme is back" );
+}
+$C::save( 'default', '.d{b:c}' ); $use( 'x', 'x' ); $C::save( 'default', '.x{b:c}' );
+t_ok( '.x{b:c}' === $use( 'x', 'x' ) && '.a{b:c}' === $use( 'oceanwp', 'oceanwp-child' ), 'an entry for another theme gives way to a Default entry that fits' );
+$use( 'new', 'new' ); $C::save( 'front', '.a{b:c}', 'generated', 'old|old' );
+t_ok( '' === $C::css_for_request() && '.a{b:c}' === $use( 'old', 'old' ), 'generated before a switch, saved after it: belongs to the theme it was made with' );
+foreach ( array( '', null, array( 'a' ), 'old', 'a|b|c', '<b>|x', "old|old\n", '|', str_repeat( 'a', 300 ) . '|a' ) as $bad ) {
+	$use( 'new', 'new' ); $C::save( 'front', '.a{b:c}', 'generated', $bad );
+	t_ok( 'new|new' === $C::all()['front']['theme'], 'invalid theme ignored: ' . json_encode( $bad ) );
+}
+$use( 'my theme', "th\xC3\xA8me/sub" ); $C::save( 'front', '.a{b:c}' );
+t_ok( 'my%20theme|th%C3%A8me%2Fsub' === $C::all()['front']['theme'] && '.a{b:c}' === $C::css_for_request(), 'odd folder names: ASCII in the database, still matched' );
+
+// Entries saved before 2.0.0 have no theme.
+$state = function ( $css, $theme = 'oceanwp|oceanwp-child' ) use ( $legacy ) { return BEPLUSPB_Critical_CSS::theme_state( $legacy( $css ), $theme ); };
+t_ok( 'other' === $state( $font ), 'old entry pointing into another theme only: not used' );
+t_ok( 'match' === $state( $font, 'twentytwentyfive|twentytwentyfive' ) && 'match' === $state( $font, 'twentytwentyfive|my-child' ), '... used with that theme and its children' );
+t_ok( 'match' === $state( $font . '.x{background:url(/wp-content/themes/oceanwp/i.png)}' ), 'pointing into the active theme as well: used' );
+t_ok( 'other' === $state( '.x{background:url(/wp-content/themes/oceanwp-pro/i.png)}' ), 'a folder that only starts with the same name is another theme' );
+t_ok( 'match' === $state( '.x{background:url(https://cdn.ex.com/wp-content/themes/oceanwp/i.png)}' ) && 'other' === $state( '.x{background:url(https://cdn.ex.com/wp-content/themes/z/i.png)}' ), 'a CDN host does not matter' );
+foreach ( array( '.wp-block-navigation{display:flex}', '.x{background:url(/wp-content/plugins/p/themes/base/i.png)}', '.x{background:url(/wp-includes/js/themes/base/i.png)}', '.x{background:url(/wp-content/uploads/themes/z.png)}' ) as $css ) {
+	t_ok( 'unknown' === $state( $css ), 'nothing says which theme: ' . $css );
+}
+t_ok( 'match' === $state( '.x{background:url(/wp-content/themes/my%20theme/i.png)}', 'my%20theme|my%20theme' ) && 'match' === $state( '.x{background:url(/wp-content/themes/sub/t/i.png)}', 'sub%2Ft|sub%2Ft' ), 'spaces and sub-folders' );
+$fresh( array( 'front' => $legacy( $font ), 'default' => $legacy( '.u{b:c}', 'manual' ) ) );
+t_ok( '.u{b:c}' === $use( 'oceanwp', 'oceanwp' ), 'old entries: the wrong one is skipped, the undecided one still works' );
+$fresh( array( 'front' => array( 'css' => $font, 'updated' => 0, 'source' => 'generated' ) ) );
+t_ok( '' === $use( 'oceanwp', 'oceanwp' ) && $font === $use( 'twentytwentyfive', 'twentytwentyfive' ), 'entries an add-on filters in (no theme) follow the same rule' );
+$GLOBALS['theme_root'] = 'https://ex.com/'; t_ok( 'unknown' === $state( $font ), 'no usable themes folder address: nothing is refused' ); $GLOBALS['theme_root'] = 'https://ex.com/wp-content/themes';
+
+// Switching the theme notes the previous one on entries without a theme.
+$C::register_core_hooks();
+t_ok( array( array( $C, 'on_switch_theme' ), 3 ) === $GLOBALS['hooks']['switch_theme'], 'switch_theme hooked, with the previous theme' );
+$fresh( array( 'front' => $legacy( '.u{b:c}' ), 'blog' => $legacy( $font ), 'archive' => $legacy( '.k{b:c}' ) + array( 'theme' => 'k|k' ) ) );
+$use( 'new', 'new' ); $C::on_switch_theme( 'New', null, new WP_Theme( 'oceanwp', 'oceanwp-child' ) );
+$row = $GLOBALS['db']['bepluspb_critical_css'];
+t_ok( 'oceanwp|oceanwp-child' === $row['front']['theme'] && '' === $row['blog']['theme'] && 'k|k' === $row['archive']['theme'], 'undecided entry: previous theme noted; one of another theme and one with a theme: unchanged' );
+t_ok( 3 === count( $row ) && 5 === $row['front']['updated'] && '' === $C::css_for_request() && '.u{b:c}' === $use( 'oceanwp', 'oceanwp-child' ), 'nothing removed, the date stays; not used now, used again with the old theme' );
+$u = $GLOBALS['updates']; $C::on_switch_theme( 'X', null, new WP_Theme( 'z', 'z' ) ); $C::on_switch_theme( 'X' );
+t_ok( $u === $GLOBALS['updates'], 'nothing to note: nothing written' );
+
 echo "OK ($n assertions)\n";

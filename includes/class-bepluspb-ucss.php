@@ -208,7 +208,8 @@ class BEPLUSPB_UCSS {
 
 	/**
 	 * Point a stylesheet at its cached used-only version if one exists and is
-	 * still fresh (source file not modified since the cache was generated).
+	 * still fresh (its name holds the hash of the source's content; the mtime says nothing, see
+	 * BEPLUSPB_Minify::cached_asset_url()).
 	 *
 	 * @param  string $src    Stylesheet URL.
 	 * @param  string $handle Registered style handle.
@@ -234,7 +235,7 @@ class BEPLUSPB_UCSS {
 		self::$seen_urls[ $handle ]   = $src;
 
 		$cache_file = self::cache_path( $handle, $path );
-		if ( file_exists( $cache_file ) && filemtime( $cache_file ) >= filemtime( $path ) ) {
+		if ( file_exists( $cache_file ) ) {
 			$cache_url = self::cache_url( $handle, $path );
 			$query     = wp_parse_url( $src, PHP_URL_QUERY );
 			return $query ? $cache_url . '?' . $query : $cache_url;
@@ -256,7 +257,7 @@ class BEPLUSPB_UCSS {
 		// version is the learned token set, so a rebuild with more tokens gets a new
 		// file name (browsers and CDNs never keep serving the previous, smaller one).
 		$version      = null === $version ? self::meta_version() : $version;
-		$content_hash = substr( md5( md5_file( $path ) . '|3|' . $version ), 0, 10 );
+		$content_hash = substr( md5( md5_file( $path ) . '|4|' . $version ), 0, 10 );
 		return 'ucss-' . self::$url_tag . '-' . sanitize_file_name( $handle ) . '-' . $content_hash . '.css';
 	}
 
@@ -695,7 +696,7 @@ class BEPLUSPB_UCSS {
 		$todo = array();
 		foreach ( self::$seen_styles as $handle => $path ) {
 			$cache_file = self::cache_path( $handle, $path, $version );
-			if ( ! $grow && file_exists( $cache_file ) && filemtime( $cache_file ) >= filemtime( $path ) ) {
+			if ( ! $grow && file_exists( $cache_file ) ) {
 				continue; // Already fresh.
 			}
 			$todo[ $handle ] = $path;
@@ -792,6 +793,11 @@ class BEPLUSPB_UCSS {
 		if ( ! $prepared ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_file_put_contents
 			$prepared = false !== @file_put_contents( $temp_file, $content );
+		}
+
+		// tempnam() creates files only PHP's own user can read: the web server may run as another one and answer 403.
+		if ( $prepared ) {
+			@chmod( $temp_file, 0644 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod,WordPress.PHP.NoSilencedErrors.Discouraged
 		}
 
 		if ( ! $prepared || ! @rename( $temp_file, $cache_file ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename

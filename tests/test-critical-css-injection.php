@@ -34,6 +34,7 @@ function add_filter( $h, $cb = null, $p = 10, $a = 1 ) { $GLOBALS['hooks'][] = $
 function apply_filters( $tag, $value ) { return 'bepluspb_late_css_defer_handles' === $tag && isset( $GLOBALS['late_handles'] ) ? $GLOBALS['late_handles'] : $value; }
 function did_action( $h ) { return ! empty( $GLOBALS['late_ctx']['did'] ) ? 1 : 0; }
 function doing_action( $h ) { return ! empty( $GLOBALS['late_ctx']['doing'] ); }
+require_once __DIR__ . '/helpers/theme.php';
 require dirname( __DIR__ ) . '/includes/class-bepluspb-utils.php';
 require dirname( __DIR__ ) . '/includes/class-bepluspb-minify.php';
 require dirname( __DIR__ ) . '/includes/class-bepluspb-critical-css.php';
@@ -125,6 +126,7 @@ $popup = "<link rel='stylesheet' id='e-popup-css' href='https://ex.com/wp-conten
 $other = "<link rel='stylesheet' id='widget-x-css' href='https://ex.com/wp-content/plugins/p/x.css' media='all' />\n";
 $late  = function ( $over, $tag = null, $handle = 'e-popup', $state = array( 'did' => 1 ) ) use ( $defaults, $popup ) {
 	$GLOBALS['opts'] = array_merge( $defaults, array( 'css_non_blocking' => 0, 'critical_css_enabled' => 0 ), $over ); $GLOBALS['late_ctx'] = $state; BEPLUSPB_Critical_CSS::reset();
+	( new ReflectionProperty( 'BEPLUSPB_CSS', 'head_critical' ) )->setValue( null, null ); // A new request: wp_head decided nothing yet.
 	return BEPLUSPB_CSS::defer_late_style( null === $tag ? $popup : $tag, $handle, 'x', 'all' );
 };
 $swapped = function ( $out ) { return 1 === preg_match( '/<link rel="preload" as="style" onload="[^"]*"[^>]*id=\'e-popup-css\'/', $out ) && false !== strpos( $out, "<noscript><link rel='stylesheet' id='e-popup-css'" ); };
@@ -152,5 +154,29 @@ $GLOBALS['hooks'] = array(); BEPLUSPB_CSS::init( array_merge( $defaults, array( 
 t_ok( in_array( 'style_loader_tag:defer_late_style', $GLOBALS['hooks'], true ), 'init registers the late-style filter with Non-Render-Blocking on' );
 $GLOBALS['hooks'] = array(); BEPLUSPB_CSS::init( array_merge( $defaults, array( 'css_non_blocking' => 0, 'critical_css_enabled' => 0, 'css_minify' => 1 ) ) );
 t_ok( ! in_array( 'style_loader_tag:defer_late_style', $GLOBALS['hooks'], true ), 'not registered when neither deferral feature is on' );
+
+// ---- critical CSS made for another theme: the page must load its stylesheets as if nothing was stored -------------
+$GLOBALS['db'] = array(); $GLOBALS['q'] = array( 'front' => true ); $GLOBALS['late_ctx'] = array( 'did' => 1 );
+$only = array( 'css_non_blocking' => 0 );
+$page = function ( $over ) use ( $head, $popup ) { $h = run_head( $head, $over ); return array( $h, BEPLUSPB_CSS::defer_late_style( $popup, 'e-popup' ) ); };
+BEPLUSPB_Critical_CSS::save( 'front', '.wp-site-blocks{margin:0}', 'generated' );
+list( $h, $l ) = $page( $only );
+t_ok( false !== strpos( $h, '.wp-site-blocks' ) && deferred( $h, 'theme-main-css' ) && $swapped( $l ), 'its own theme: printed, head and late stylesheets deferred' );
+$GLOBALS['theme_dirs'] = array( 'oceanwp', 'oceanwp-child' );
+t_ok( array( $head, $popup ) === $page( $only ), 'another theme: head and late stylesheets byte-for-byte unchanged' );
+list( $h ) = $page( array( 'css_minify' => 1, 'css_non_blocking' => 0, 'critical_css_after_load' => 1 ) );
+t_ok( false === strpos( $h, 'rel="preload"' ) && false === strpos( $h, 'bpb-late' ) && false === strpos( $h, 'bepluspb-critical-css' ), '... also with Minify and "after load" on' );
+list( $h ) = $page( array() );
+t_ok( ! deferred( $h, 'theme-main-css' ) && deferred( $h, 'plug-css' ), '... with Non-blocking CSS on the theme CSS still blocks, as on a page without an entry' );
+$GLOBALS['theme_dirs'] = array( 't', 't' );
+list( $h ) = $page( $only );
+t_ok( false !== strpos( $h, '.wp-site-blocks' ), 'back to the first theme: used again' );
+// The footer follows the decision of wp_head, even when a loop on the page changed the current post type.
+run_head( $head, $only ); $GLOBALS['q'] = array( 'front' => false );
+t_ok( $swapped( BEPLUSPB_CSS::defer_late_style( $popup, 'e-popup' ) ), 'late stylesheet: same decision as the head (entry)' );
+run_head( $head, $only ); $GLOBALS['q'] = array( 'front' => true );
+t_ok( $popup === BEPLUSPB_CSS::defer_late_style( $popup, 'e-popup' ), 'late stylesheet: same decision as the head (no entry)' );
+run_head( $csp_style . $head, $only );
+t_ok( $popup === BEPLUSPB_CSS::defer_late_style( $popup, 'e-popup' ), 'late stylesheet: not deferred when a CSP kept the critical CSS out' );
 
 echo "OK ($n assertions)\n";

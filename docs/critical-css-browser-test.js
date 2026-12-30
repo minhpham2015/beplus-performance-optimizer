@@ -49,6 +49,9 @@ html, body { margin: 0; font-family: "Inter", sans-serif; --stack: "Inter", sans
 #wpadminbar * { box-sizing: content-box; }
 .logged-in .nav { margin: 1px; }
 .footer-below-widget { margin: 0; }
+.skip-text { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+.off-canvas { position: fixed; top: 0; left: -300px; width: 300px; height: 100%; }
+.off-canvas-item { color: #123; }
 `;
 const OTHER_ORIGIN_CSS = `.cross-origin-rule { color: red; }`;
 const PRINT_CSS = `.print-rule { display: none; }`;
@@ -65,6 +68,7 @@ const cfg = (extra) => ({ ajaxUrl: '/wp-admin/admin-ajax.php', nonce: 'n0nce', k
 const adminBar = '<div id="wpadminbar" style="position:fixed;top:0;left:0;right:0;height:32px;z-index:99999;background:#222"><ul><li id="wp-admin-bar-bepluspb-ccss"><a href="#bepluspb-ccss" style="color:#fff">Generate</a></li></ul></div>';
 function body() {
   return `${adminBar}
+<a class="skip-text" href="#c">Skip</a><div class="off-canvas"><a class="off-canvas-item" href="/">x</a></div>
 <header class="nav" style="height:60px"><a href="/" style="display:inline-block;padding:10px">Home</a><button class="menu-toggle">Menu</button><div class="desktop-bar">bar</div></header>
 <section class="hero"><h1 class="card"><span class="title">Hero title</span></h1><div class="grid"><i>1</i><i>2</i></div><p class="layered">layered</p><p class="inline-rule">inline</p><div class="hidden-menu"><span class="menu">x</span></div></section>
 <div style="height:540px"></div><p class="peek">peek</p><div style="height:1960px"></div><p class="layered-below">below</p><footer class="footer">footer</footer><p class="footer-below-widget">w</p>`;
@@ -107,7 +111,7 @@ function makeServer(label) {
     if (u === '/gen.js') return send('text/javascript', JS);
     if (u === '/css/site.css') return send('text/css', SITE_CSS);
     if (u === '/css/print.css') return send('text/css', PRINT_CSS);
-    if (u === '/css/adminbar.css') return send('text/css', '#wpadminbar{background:#23282d}.admin-bar-only-rule{color:red}');
+    if (u === '/css/adminbar.css') return send('text/css', '#wpadminbar{background:#23282d}.admin-bar-only-rule{color:red}.skip-text{top:-10000em}');
     if (u === '/css/other.css') return send('text/css', OTHER_ORIGIN_CSS);
     if (u === '/wp-admin/admin-ajax.php' && req.method === 'POST') { let b = ''; req.on('data', d => b += d); req.on('end', () => { posts.push(b); send('application/json', JSON.stringify({ success: true, data: { message: 'Critical CSS saved.' } })); }); return; }
     if (u === '/hang.png' || u === '/hang.js' || u === '/hang.css') return; // never answered
@@ -185,6 +189,8 @@ const lastPost = () => { const b = posts[posts.length - 1] || ''; const f = n =>
   ok(has('.inline-rule') && !has('.inline-below'), 'inline <style>: first-screen rule kept, below-fold rule left out');
   ok(hasRe(/\.hidden-menu\s*\{[^}]*display: none/), 'the rule that HIDES a first-screen element is kept (without it the element would flash)');
   ok(!has('.menu {') && !has('.is-open') && !has('.hidden-menu .'), 'but rules for the contents of a hidden subtree are not');
+  ok(hasRe(/\.skip-text\s*\{[^}]*position: absolute/), 'screen reader text that a stylesheet for logged-in users moves out of the window: its hiding rule is kept');
+  ok(hasRe(/\.off-canvas\s*\{[^}]*left: -300px/) && !has('.off-canvas-item'), 'off-canvas menu: the rule that moves it away is kept, the rules of its contents are not');
   ok(hasRe(/\.card[^}]*\.title|\.title/) && has('font-weight: 700'), 'natively nested rule kept whole');
   ok(!has('admin-bar') && !has('wpadminbar') && !has('logged-in') && !has('admin-bar-only-rule') && !has('margin-top: 32px') && !has('margin-top: 46px'), 'admin bar and logged-in rules never included');
   ok(!has('cross-origin-rule'), 'unreadable cross-origin stylesheet contributes nothing');

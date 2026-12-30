@@ -31,6 +31,8 @@ class BEPLUSPB_Minify {
 	public static function ensure_cache_dir() { return true; }
 	public static function write_cache_file_atomic( $f, $c ) { return false !== file_put_contents( $f, $c ); }
 	public static function delete_stale_variants() { return 0; }
+	public static function source_hash( $p ) { return (string) md5_file( $p ); }
+	public static function read_source( $p, $h ) { return file_get_contents( $p ); }
 }
 require dirname( __DIR__ ) . '/includes/class-bepluspb-css.php';
 
