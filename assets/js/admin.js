@@ -78,7 +78,9 @@
 
 	// Bind click handlers.
 	btns.forEach(function (btn) {
-		btn.addEventListener('click', function () {
+		btn.addEventListener('click', function (e) {
+			if (e.ctrlKey || e.metaKey || e.shiftKey) { return; } // Open in a new tab or window, as with any link.
+			e.preventDefault();
 			activate(btn.dataset.tab);
 			openMenu(false);
 			if (!btn.getClientRects().length && menuToggle) { menuToggle.focus({ preventScroll: true }); } // The list just closed.

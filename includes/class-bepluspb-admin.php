@@ -720,6 +720,7 @@ class BEPLUSPB_Admin {
 				<div class="bepluspb-main">
 				<hr class="wp-header-end">
 				<?php self::render_pro_hidden_notice(); ?>
+				<noscript><div class="notice notice-warning inline"><p><?php esc_html_e( 'JavaScript is off in this browser. You can open every page and save the settings; the "All optimizations" switch and buttons that test, check or copy something need JavaScript.', 'beplus-performance-booster' ); ?></p></div></noscript>
 
 				<div id="bepluspb-tab-dashboard" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-dashboard">
 					<?php self::render_section_dashboard( $opts, $pc_status ); ?>
@@ -843,6 +844,13 @@ class BEPLUSPB_Admin {
 
 				<!-- Added pages: outside the settings form, so each one can have its own forms -->
 				<?php foreach ( $extra_tabs as $id => $label ) : ?>
+					<?php
+					if ( '' !== $meta[ $id ]['attach'] ) {
+						// Without JavaScript: a page and what is attached to it open together.
+						$pair = array( '#bepluspb-tab-' . sanitize_key( $meta[ $id ]['attach'] ), '#bepluspb-tab-' . sanitize_key( $id ) );
+						echo '<style>.no-js .bepluspb-main:has( ' . esc_html( implode( ':target, ', $pair ) ) . ':target ) :is( ' . esc_html( implode( ', ', $pair ) ) . ' ) { display: block; }</style>';
+					}
+					?>
 				<div id="bepluspb-tab-<?php echo esc_attr( $id ); ?>" class="bepluspb-tab-panel" role="region" aria-label="<?php echo esc_attr( $label ); ?>" data-attach="<?php echo esc_attr( $meta[ $id ]['attach'] ); ?>">
 					<?php
 					if ( '' === $meta[ $id ]['attach'] ) {
@@ -862,7 +870,7 @@ class BEPLUSPB_Admin {
 
 				<!-- Shown by admin.js while there are unsaved changes, on every page -->
 				<div class="bepluspb-save-bar" id="bepluspb-save-bar" role="status" hidden>
-					<span id="bepluspb-save-count"></span>
+					<span id="bepluspb-save-count"><noscript><?php esc_html_e( 'Saves the settings of all pages.', 'beplus-performance-booster' ); ?></noscript></span>
 					<button type="button" class="bepluspb-link-button" id="bepluspb-discard"><?php esc_html_e( 'Discard', 'beplus-performance-booster' ); ?></button>
 					<button type="submit" form="bepluspb-settings-form" class="button button-primary"><?php esc_html_e( 'Save changes', 'beplus-performance-booster' ); ?></button>
 				</div>

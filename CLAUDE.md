@@ -41,7 +41,8 @@ checking whether it would break the SVN slug binding).
   A field that some servers do not show needs a marker field (`cache_headers_form`), or saving there resets it.
   Test: `tests/test-browser-cache-check.php`.
 - Settings page frame: `includes/admin/trait-bepluspb-admin-shell.php` (header, grouped menu, page titles, collapsed
-  sections, the informational "Beplus Pro" page). One menu entry = one panel `#bepluspb-tab-{id}`; panels of built-in
+  sections, the informational "Beplus Pro" page). One menu entry = one panel `#bepluspb-tab-{id}`
+  (a link, so `.no-js` rules in the stylesheet open and save pages without JavaScript); panels of built-in
   settings share ONE form (`#bepluspb-settings-form`), so every option must have its field in it exactly once
   (`tests/test-admin-pages.php`). Old ids (`cache_files`, `advanced`) stay as aliases in `admin.js`. A switch that saves
   by itself (AJAX) must also update the form through `storeInForm()`, or a later save reverts it. Export/import and "defaults" (2.0.0, `admin.js`) only read and fill in this form, never add an upload endpoint for them. The Export & import page (`render_section_transfer()`, tabs-misc) has no option, so its panel is outside the form;
