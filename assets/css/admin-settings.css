@@ -228,6 +228,7 @@
 .bepluspb-oc-restore { margin-top: 18px; }
 .bepluspb-form-row-field .bepluspb-check-label:not( :first-child ) > input[type="checkbox"] { flex: none; margin: 3px 0 0; }
 .bepluspb-warn { margin: 6px 0 0; color: var( --bpb-bad ); }
+#bepluspb-ccss-table td span { display: block; margin-top: 2px; }
 .bepluspb-notice-warning { margin: 18px 0; padding: 8px 14px; }
 .bepluspb-dep-off .bepluspb-form-row-label > :not( .bepluspb-dep-hint ),
 .bepluspb-dep-off .bepluspb-form-row-field { opacity: .6; }

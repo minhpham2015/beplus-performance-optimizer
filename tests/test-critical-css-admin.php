@@ -33,6 +33,7 @@ class Done extends Exception { public $payload; public $status; }
 function check_ajax_referer( $a, $f ) { $GLOBALS['log'][] = 'nonce:' . $a; if ( ! $GLOBALS['ctx']['nonce_ok'] ) { $e = new Done( 'bad nonce' ); $e->status = 403; throw $e; } return 1; }
 function wp_send_json_error( $d, $s = 200 ) { $e = new Done( 'error' ); $e->payload = $d; $e->status = $s; throw $e; }
 function wp_send_json_success( $d = null ) { $e = new Done( 'success' ); $e->payload = $d; $e->status = 200; throw $e; }
+require_once __DIR__ . '/helpers/theme.php';
 require dirname( __DIR__ ) . '/includes/class-bepluspb-utils.php';
 require dirname( __DIR__ ) . '/includes/class-bepluspb-minify.php';
 require dirname( __DIR__ ) . '/includes/class-bepluspb-critical-css.php';
@@ -123,5 +124,20 @@ $diag_src = substr( $js, strpos( $js, 'function diagnose(' ), strpos( $js, '// M
 t_ok( '' !== $diag_src && 0 === preg_match( '/\.(?:text|json|blob|arrayBuffer|formData)\(/', $diag_src ), 'the diagnostic request never reads the response body, only its status and headers' );
 t_ok( 1 === preg_match( '/event\.origin !== window\.location\.origin/', $js ) && 1 === preg_match( '/event\.source !== frame\.contentWindow/', $js ), 'frame messages accepted only from the same origin and from the frame it created' );
 t_ok( 1 === preg_match( '/postMessage\([^)]*window\.location\.origin\)/', $js ) && 0 === preg_match( '/postMessage\([^)]*[\'"]\*[\'"]\s*\)/', $js ), 'the frame posts to its own origin only (never "*")' );
+
+// ---- themes: the generator says which theme the page was drawn with, the table which entries do not fit --------------
+if ( ! function_exists( 'esc_html' ) ) { function esc_html( $t ) { return htmlspecialchars( (string) $t, ENT_QUOTES ); } }
+reset_ctx(); BEPLUSPB_Admin::enqueue_ccss_generator();
+t_ok( 't|t' === $GLOBALS['localized'][2]['theme'] && 1 === substr_count( $js, "body.append('theme', cfg.theme || '')" ), 'the generator gets the theme of the page and sends it back' );
+reset_ctx(); $GLOBALS['theme_dirs'] = array( 'new', 'new' ); $_POST = array( 'key' => 'front', 'css' => 'a{b:c}', 'source' => 'generated', 'theme' => 'my%20old|old' ); call_h( 'handle_ajax_ccss_save' );
+t_ok( 'my%20old|old' === BEPLUSPB_Critical_CSS::all()['front']['theme'], 'theme switched between generating and saving: the entry belongs to the one it was made with' );
+foreach ( array( null, array( 'x' ), '<script>', '../x' ) as $bad ) {
+	reset_ctx(); $_POST = array( 'key' => 'front', 'css' => 'a{b:c}', 'theme' => $bad ); $e = call_h( 'handle_ajax_ccss_save' );
+	t_ok( 'success' === $e->getMessage() && 'new|new' === BEPLUSPB_Critical_CSS::all()['front']['theme'], 'theme missing or invalid: the current one (' . json_encode( $bad ) . ')' );
+}
+$note = function ( $entry ) { $m = new ReflectionMethod( 'BEPLUSPB_Admin', 'ccss_theme_note' ); $m->setAccessible( true ); ob_start(); $m->invoke( null, $entry + array( 'css' => 'a{b:c}', 'source' => 'generated', 'theme' => '' ) ); return ob_get_clean(); };
+t_ok( '' === $note( array( 'theme' => 'new|new' ) ), 'an entry of this theme has no note' );
+t_ok( false !== strpos( $note( array( 'theme' => 'old|old' ) ), 'bepluspb-warn">Not used: made for another theme. Generate it again.' ) && false !== strpos( $note( array( 'theme' => 'old|old', 'source' => 'manual' ) ), 'Save it again' ), 'another theme: "Not used" and what to do' );
+t_ok( false !== strpos( $note( array() ), 'description">Theme unknown.' ), 'an old entry that says nothing about its theme: a hint, no warning' );
 
 echo "OK ($n assertions)\n";

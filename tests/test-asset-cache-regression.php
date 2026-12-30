@@ -94,6 +94,8 @@ $d = BEPLUSPB_CACHE_DIR . 'ucss-page-d-style-deadbeef00.css';
 
 assert_true( BEPLUSPB_UCSS::write_deduplicated_cache( $a, '.same{color:red}' ), 'first UCSS write must succeed' );
 assert_true( BEPLUSPB_UCSS::write_deduplicated_cache( $b, '.same{color:red}' ), 'duplicate UCSS write must succeed' );
+clearstatcache();
+assert_true( 0644 === ( fileperms( $a ) & 0777 ) && 0644 === ( fileperms( $b ) & 0777 ), 'UCSS files must be readable by a web server that runs as another user (403 otherwise)' );
 if ( function_exists( 'link' ) ) {
 	assert_true( fileinode( $a ) === fileinode( $b ), 'identical UCSS must share one inode through a hard link' );
 } else {

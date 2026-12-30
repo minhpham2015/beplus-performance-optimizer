@@ -141,7 +141,7 @@ checking whether it would break the SVN slug binding).
   static-text match against rendered HTML (not a real browser render), cached
   per page URL + per stylesheet in `wp-content/uploads/bepluspb-cache/`. The token set
   is the UNION over visits (`ucss-tokens-<tag>.txt`; its version is part of the cache
-  file name — never serve a rebuilt file under an unchanged name), and a request
+  file name — never serve a rebuilt file under an unchanged name); files made with `tempnam()` are 0600, so `chmod` 0644 or the web server answers 403, and a request
   that rebuilds is flagged `BEPLUSPB_UCSS::is_building()` so the page cache skips it. See
   Hard Rule #7 for its cache-invalidation requirements.
 - Full-page buffers (Page Cache > UCSS > HTML > CDN > lazy HTML > core's own on classic themes, WP 6.9+ > Delay JS): always work in
@@ -235,6 +235,11 @@ checking whether it would break the SVN slug binding).
   serialized and a database that alters a character changes the `s:N:` byte length, so `unserialize()` fails and
   `get_option()` returns false; `save()` reads the option back and reports a refused/altered write instead of "Saved".
   Size limit `MAX_BYTES` is 250 KB (Elementor pages reach 150-200 KB).
+  **An entry belongs to one theme** (`theme` = `theme_id()`, parent|child, URL-encoded): `css_for_request()` is the only
+  place that decides whether one may be used, and it skips `theme_state()` `other`. A page with a wrong entry must defer
+  nothing, or it flashes. Never delete entries for this reason. Entries without a theme (before 2.0.0, or filtered in by the
+  Pro add-on) are refused only on proof (`url()` into another theme's folder and none into the active one).
+  The generator must keep the rules that HIDE things (`movedAway()`), the page is analysed logged in but served logged out.
 - `includes/class-bepluspb-google-fonts.php` — head buffer (priority 0 … 10000) that adds `font-display` +
   preconnect to Google Fonts URLs, and in "selfhost" mode swaps downloaded stylesheets for local copies.
 - `includes/class-bepluspb-google-fonts-local.php` — **the only code that downloads content from a third-party

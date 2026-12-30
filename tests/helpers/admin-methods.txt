@@ -5,6 +5,7 @@ authorize_dropin_action
 build_adminbar_panel
 ccss_generator_strings
 ccss_page_type_options
+ccss_theme_note
 check_cloudflare_rate_limit
 dropin_workflow
 enqueue_admin_assets

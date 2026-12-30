@@ -36,6 +36,7 @@ function wp_styles() { $o = new stdClass(); $o->registered = array( 'theme-main'
 function bepluspb_get_options() { return $GLOBALS['opts']; }
 function bepluspb_parse_exclude_list( $t ) { return empty( $t ) ? array() : array_values( array_filter( array_map( 'trim', explode( "\n", $t ) ) ) ); }
 function wp_remote_get() { $GLOBALS['http'] = ( $GLOBALS['http'] ?? 0 ) + 1; return null; } function is_wp_error() { return true; }
+require_once __DIR__ . '/helpers/theme.php';
 require dirname( __DIR__ ) . '/includes/class-bepluspb-utils.php';
 require dirname( __DIR__ ) . '/includes/class-bepluspb-minify.php';
 require dirname( __DIR__ ) . '/includes/class-bepluspb-critical-css.php';

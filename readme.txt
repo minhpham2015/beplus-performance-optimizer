@@ -147,6 +147,9 @@ The optional "Rebuild the cache automatically" (Page cache) only requests your o
 * Changed: Preloading is one short section, Images shows only the settings of the chosen lazy load method, Cloudflare starts with the API Token, and Exclusions lists the rules for the plugins you use first.
 * Changed: System Status is shorter, with technical details in collapsed sections.
 * Fix: the configuration lines for Nginx are new. If you pasted the old ones, replace them: they could open files that your configuration blocks and remove security headers.
+* Fix: Critical CSS made for another theme is no longer used after you switch themes. It made pages flash unstyled. The list of saved entries shows which ones to generate again.
+* Fix: the Critical CSS Generator keeps the rules that hide "Skip to content" links and off-canvas menus. Generate your Critical CSS again to use this.
+* Fix: Remove unused CSS could leave pages without styles on servers where PHP and the web server run as different users.
 * Fix: lazy loading with the "WordPress Core" method no longer removes the lazy loading of images in post content, and its class and ID exclusions work there.
 * Fix: "Skip the first images" counts the priority image, so fewer images compete with it, and the warning about a second lazy-load plugin appears with both methods.
 * Fix: saving the settings on Nginx no longer switches "Enable browser caching" off.

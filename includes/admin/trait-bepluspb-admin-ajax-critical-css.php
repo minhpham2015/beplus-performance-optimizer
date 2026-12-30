@@ -42,6 +42,7 @@ trait BEPLUSPB_Admin_Ajax_Critical_Css {
 			'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
 			'nonce'       => wp_create_nonce( 'bepluspb_ccss_save' ),
 			'key'         => $key,
+			'theme'       => BEPLUSPB_Critical_CSS::theme_id(),
 			'label'       => BEPLUSPB_Critical_CSS::key_label( $key ),
 			'storedBytes' => isset( $entries[ $key ] ) ? (int) $entries[ $key ]['bytes'] : 0,
 			'enabled'     => ! empty( $opts['critical_css_enabled'] ),
@@ -77,11 +78,14 @@ trait BEPLUSPB_Admin_Ajax_Critical_Css {
 		$css    = isset( $_POST['css'] ) ? wp_unslash( $_POST['css'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- CSS: validated and cleaned by BEPLUSPB_Critical_CSS::sanitize_css().
 		$source = isset( $_POST['source'] ) && 'generated' === $_POST['source'] ? 'generated' : 'manual';
 
+		// The generator says which theme the page was drawn with: it can have been switched since, or differ per request.
+		$theme = isset( $_POST['theme'] ) ? wp_unslash( $_POST['theme'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Checked against a strict pattern by BEPLUSPB_Critical_CSS::save(); sanitize_text_field() would remove its %XX.
+
 		if ( ! is_string( $css ) ) {
 			wp_send_json_error( array( 'message' => __( 'The CSS is missing.', 'beplus-performance-booster' ) ), 400 );
 		}
 
-		$result = BEPLUSPB_Critical_CSS::save( $key, $css, $source );
+		$result = BEPLUSPB_Critical_CSS::save( $key, $css, $source, $theme );
 		if ( isset( $result['error'] ) ) {
 			wp_send_json_error( array( 'message' => $result['error'] ), 400 );
 		}

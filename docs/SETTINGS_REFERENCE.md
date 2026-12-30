@@ -190,6 +190,10 @@ page, blog index, each post type, archives, search, other pages, and a default f
 anything else; right-to-left pages have their own set), not per URL, so one entry
 serves every page of that type and every language.
 
+Each entry belongs to the theme (parent and child) it was made with. After a theme
+switch it is kept but not used, and the stylesheets load normally; the table of saved
+entries says which ones to generate again.
+
 **Generate Critical CSS**
 Open a page of your site while logged in as an administrator and choose
 Beplus → "Generate Critical CSS (this page type)" in the admin
