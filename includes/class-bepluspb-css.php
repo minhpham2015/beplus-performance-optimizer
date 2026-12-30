@@ -358,7 +358,7 @@ class BEPLUSPB_CSS {
 	 *
 	 * Inlining runs on every page view, so the expensive part (url() rewriting
 	 * and minification) is cached per stylesheet, keyed on its path, public URL
-	 * (the rewrite depends on it), mtime and size. Superseded generations of the
+	 * (the rewrite depends on it) and content. Superseded generations of the
 	 * same stylesheet are deleted when a new one is written.
 	 *
 	 * @param  string $path Absolute filesystem path of the stylesheet.
@@ -366,16 +366,14 @@ class BEPLUSPB_CSS {
 	 * @return string|null Minified CSS, or null when the file is empty/unreadable.
 	 */
 	private static function get_inline_css( $path, $href ) {
-		clearstatcache( true, $path );
-		$mtime = @filemtime( $path );
-		$size  = @filesize( $path );
+		$source_hash = BEPLUSPB_Minify::source_hash( $path );
 
 		$cache_file = null;
 		$prefix     = '';
 		$name       = '';
-		if ( false !== $mtime && false !== $size && $size > 0 ) {
+		if ( '' !== $source_hash ) {
 			$prefix     = 'bepluspb-inline-' . substr( md5( $path . '|' . strtok( $href, '?' ) ), 0, 10 ) . '-';
-			$name       = $prefix . substr( md5( $mtime . '|' . $size . '|u2' ), 0, 12 ) . '.css';
+			$name       = $prefix . substr( md5( $source_hash . '|u2' ), 0, 12 ) . '.css';
 			$cache_file = BEPLUSPB_CACHE_DIR . $name;
 
 			if ( is_file( $cache_file ) ) {
@@ -387,8 +385,7 @@ class BEPLUSPB_CSS {
 			}
 		}
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-		$content = @file_get_contents( $path );
+		$content = BEPLUSPB_Minify::read_source( $path, $source_hash );
 		if ( false === $content || '' === trim( $content ) ) {
 			return null;
 		}

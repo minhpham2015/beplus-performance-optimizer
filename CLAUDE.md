@@ -141,7 +141,7 @@ checking whether it would break the SVN slug binding).
   static-text match against rendered HTML (not a real browser render), cached
   per page URL + per stylesheet in `wp-content/uploads/bepluspb-cache/`. The token set
   is the UNION over visits (`ucss-tokens-<tag>.txt`; its version is part of the cache
-  file name — never serve a rebuilt file under an unchanged name); files made with `tempnam()` are 0600, so `chmod` 0644 or the web server answers 403, and a request
+  file name — never serve a rebuilt file under an unchanged name); names of cached assets come from the source's CONTENT, never its mtime (Ocean Extra rewrites identical files on every view: 404s and constant page cache purges); files made with `tempnam()` are 0600, so `chmod` 0644 or the web server answers 403, and a request
   that rebuilds is flagged `BEPLUSPB_UCSS::is_building()` so the page cache skips it. See
   Hard Rule #7 for its cache-invalidation requirements.
 - Full-page buffers (Page Cache > UCSS > HTML > CDN > lazy HTML > core's own on classic themes, WP 6.9+ > Delay JS): always work in

@@ -123,4 +123,4 @@ foreach ( array_unique( $cleanup_files ) as $file ) {
 }
 rmdir( BEPLUSPB_CACHE_DIR );
 
-echo "PASS: 13 asset-cache assertions\n";
+echo "PASS: 14 asset-cache assertions\n";

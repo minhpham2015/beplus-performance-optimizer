@@ -174,9 +174,10 @@ class BEPLUSPB_Minify {
 	/**
 	 * Resolve $src to its minified cache copy, generating it on a miss.
 	 *
-	 * The cache key is derived from the source file's path, mtime and size, so
-	 * a cache hit costs two stat() calls instead of reading and hashing the
-	 * whole file on every request.
+	 * The cache key is the source file's path and content, never its mtime: some themes rewrite a
+	 * stylesheet with the same bytes on every page view (Ocean Extra's local Google Fonts), and a new
+	 * name each time deleted the file other pages link and emptied the page cache. Hashing costs about
+	 * 2 ms per MB; *.min.* files never get here and stored pages run none of this.
 	 *
 	 * @param  string $src    Asset URL.
 	 * @param  string $handle Registered handle.
@@ -192,16 +193,14 @@ class BEPLUSPB_Minify {
 			return $src;
 		}
 
-		clearstatcache( true, $file_path );
-		$mtime = @filemtime( $file_path );
-		$size  = @filesize( $file_path );
-		if ( false === $mtime || false === $size || 0 === $size ) {
+		$source_hash = self::source_hash( $file_path );
+		if ( '' === $source_hash ) {
 			self::debug_log( "{$label} skip (unreadable): {$handle} -> {$file_path}" );
 			return $src;
 		}
 
 		$prefix     = sanitize_file_name( $handle ) . '-';
-		$hash       = substr( md5( $file_path . '|' . $mtime . '|' . $size . '|' . ( 'css' === $ext ? 'u2' : 'j2' ) ), 0, 12 );
+		$hash       = substr( md5( $file_path . '|' . $source_hash . '|' . ( 'css' === $ext ? 'u2' : 'j2' ) ), 0, 12 );
 		$cache_name = $prefix . $hash . '.' . $ext;
 		$cache_file = BEPLUSPB_CACHE_DIR . $cache_name;
 
@@ -211,8 +210,7 @@ class BEPLUSPB_Minify {
 				return $src;
 			}
 
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			$content = @file_get_contents( $file_path );
+			$content = self::read_source( $file_path, $source_hash );
 			if ( false === $content || '' === trim( $content ) ) {
 				self::debug_log( "{$label} skip (unreadable): {$handle} -> {$file_path}" );
 				return $src;
@@ -240,6 +238,34 @@ class BEPLUSPB_Minify {
 		$cache_url = self::cache_url() . $cache_name;
 		$query     = wp_parse_url( $src, PHP_URL_QUERY );
 		return $query ? $cache_url . '?' . $query : $cache_url;
+	}
+
+	/**
+	 * Hash of a source file's content.
+	 *
+	 * @param  string $path Absolute path.
+	 * @return string '' when the file is empty or unreadable.
+	 */
+	public static function source_hash( $path ) {
+		$hash = @md5_file( $path );
+		return false === $hash || md5( '' ) === $hash ? '' : $hash;
+	}
+
+	/**
+	 * Read a source file to build its cached copy, refusing one that is being written right now.
+	 *
+	 * @param  string $path Absolute path.
+	 * @param  string $hash source_hash() the cached copy is named after.
+	 * @return string|false False when unreadable or changing: use the original this time.
+	 */
+	public static function read_source( $path, $hash ) {
+		clearstatcache( true, $path );
+		if ( time() - (int) @filemtime( $path ) < 2 ) {
+			usleep( 50000 ); // Just written: another request may be halfway through writing it.
+		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$content = @file_get_contents( $path );
+		return false !== $content && md5( $content ) === $hash ? $content : false;
 	}
 
 	/**

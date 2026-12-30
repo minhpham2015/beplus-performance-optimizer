@@ -208,7 +208,8 @@ class BEPLUSPB_UCSS {
 
 	/**
 	 * Point a stylesheet at its cached used-only version if one exists and is
-	 * still fresh (source file not modified since the cache was generated).
+	 * still fresh (its name holds the hash of the source's content; the mtime says nothing, see
+	 * BEPLUSPB_Minify::cached_asset_url()).
 	 *
 	 * @param  string $src    Stylesheet URL.
 	 * @param  string $handle Registered style handle.
@@ -234,7 +235,7 @@ class BEPLUSPB_UCSS {
 		self::$seen_urls[ $handle ]   = $src;
 
 		$cache_file = self::cache_path( $handle, $path );
-		if ( file_exists( $cache_file ) && filemtime( $cache_file ) >= filemtime( $path ) ) {
+		if ( file_exists( $cache_file ) ) {
 			$cache_url = self::cache_url( $handle, $path );
 			$query     = wp_parse_url( $src, PHP_URL_QUERY );
 			return $query ? $cache_url . '?' . $query : $cache_url;
@@ -695,7 +696,7 @@ class BEPLUSPB_UCSS {
 		$todo = array();
 		foreach ( self::$seen_styles as $handle => $path ) {
 			$cache_file = self::cache_path( $handle, $path, $version );
-			if ( ! $grow && file_exists( $cache_file ) && filemtime( $cache_file ) >= filemtime( $path ) ) {
+			if ( ! $grow && file_exists( $cache_file ) ) {
 				continue; // Already fresh.
 			}
 			$todo[ $handle ] = $path;
