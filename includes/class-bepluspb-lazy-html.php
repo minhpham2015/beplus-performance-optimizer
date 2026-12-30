@@ -17,6 +17,7 @@
  *  - images inside a slider/carousel are released when the slider comes into view
  *    (the slides are clipped, so they would otherwise stay blank until they slide in);
  *  - iframes get the browser's native loading="lazy" (no JS needed).
+ *  - opt-in: a YouTube <iframe> shows the video's preview image (srcdoc) and loads the player on click.
  *  - opt-in: inline `background-image:url()` styles move to data-bpb-bg and are applied by the same loader.
  *
  * It fails open: scripts/styles/comments/noscript/templates are never touched,
@@ -154,14 +155,16 @@ class BEPLUSPB_Lazy_HTML {
 			return $html;
 		}
 
-		$use_js = true;
-		if ( class_exists( 'BEPLUSPB_CSS' ) && BEPLUSPB_CSS::csp_blocks_inline_handlers( BEPLUSPB_CSS::collect_csp_policies( $head ) ) ) {
+		$use_js   = true;
+		$policies = class_exists( 'BEPLUSPB_CSS' ) ? BEPLUSPB_CSS::collect_csp_policies( $head ) : array();
+		if ( $policies && BEPLUSPB_CSS::csp_blocks_inline_handlers( $policies ) ) {
 			$use_js = false; // The inline loader would be blocked: native loading="lazy" instead.
 		}
 
 		$cfg   = array(
 			'js'        => $use_js,
 			'iframes'   => ! isset( $opts['lazy_html_iframes'] ) || ! empty( $opts['lazy_html_iframes'] ),
+			'youtube'   => ! empty( $opts['lazy_html_youtube'] ) && ! $policies, // A srcdoc frame inherits the page's CSP, which may block the preview.
 			'bg'        => ! empty( $opts['lazy_html_bg'] ),
 			'threshold' => isset( $opts['lazy_html_threshold'] ) ? max( 0, min( 2000, (int) $opts['lazy_html_threshold'] ) ) : 300,
 			'skip'      => isset( $opts['lazy_html_skip_first'] ) ? max( 0, min( 10, (int) $opts['lazy_html_skip_first'] ) ) : 2,
@@ -188,7 +191,7 @@ class BEPLUSPB_Lazy_HTML {
 			return $html;
 		}
 
-		if ( $cfg['iframes'] ) {
+		if ( $cfg['iframes'] || $cfg['youtube'] ) {
 			$with_frames = preg_replace_callback(
 				'#<iframe\b(?:[^>"\']++|"[^"]*+"|\'[^\']*+\')*+>#i',
 				function ( $m ) use ( $cfg ) {
@@ -564,7 +567,8 @@ class BEPLUSPB_Lazy_HTML {
 	}
 
 	/**
-	 * Give an <iframe> the browser's native lazy loading (embeds: YouTube, Maps, forms...).
+	 * Give an <iframe> the browser's native lazy loading (embeds: YouTube, Maps, forms...), or, when that option
+	 * is on, turn a YouTube player into its preview image.
 	 *
 	 * Left alone: iframes that already say how to load, other lazy loaders' markers, hidden or tracking
 	 * frames, srcdoc/data/blank frames, and the usual exclusions.
@@ -575,7 +579,10 @@ class BEPLUSPB_Lazy_HTML {
 	 */
 	private static function convert_iframe( $tag, $cfg ) {
 		$attrs = self::parse_attrs( $tag, 7 );
-		if ( ! isset( $attrs['src'] ) || isset( $attrs['loading'] ) || isset( $attrs['srcdoc'] ) ) {
+		if ( ! isset( $attrs['src'] ) || isset( $attrs['srcdoc'] ) ) {
+			return $tag;
+		}
+		if ( isset( $attrs['loading'] ) && ( ! $cfg['youtube'] || 'eager' === strtolower( trim( $attrs['loading']['value'] ) ) ) ) {
 			return $tag;
 		}
 		$src = trim( $attrs['src']['value'] );
@@ -611,7 +618,105 @@ class BEPLUSPB_Lazy_HTML {
 				return $tag;
 			}
 		}
+		if ( $cfg['youtube'] ) {
+			$preview = self::youtube_preview( $tag, $attrs, $src );
+			if ( null !== $preview ) {
+				return $preview;
+			}
+		}
+		if ( ! $cfg['iframes'] || isset( $attrs['loading'] ) ) {
+			return $tag;
+		}
 		return '<iframe loading="lazy"' . substr( $tag, 7 );
+	}
+
+	/**
+	 * A YouTube <iframe> that shows the preview image until it is clicked.
+	 *
+	 * The <iframe> stays, with all its attributes, so the theme's CSS and the page layout do not change; only a
+	 * `srcdoc` is added: the preview image and a link to the player inside the same frame. No script is needed on
+	 * the page. (The small onclick only keeps the click out of the browser history, so "Back" leaves the page.)
+	 *
+	 * Left alone: players a script controls (enablejsapi), players that start by themselves, playlists and live
+	 * channels (they have no video ID, so no image), sandboxed frames, and frames a consent plugin has marked.
+	 *
+	 * @param  string $tag   <iframe ...> tag.
+	 * @param  array  $attrs Parsed attributes.
+	 * @param  string $src   Its src (HTML-escaped, as printed).
+	 * @return string|null New tag, or null when this frame is not converted.
+	 */
+	private static function youtube_preview( $tag, $attrs, $src ) {
+		$url = html_entity_decode( $src, ENT_QUOTES );
+		if ( ! preg_match( '#^(?:https?:)?//(?:www\.)?(youtube(?:-nocookie)?\.com)/embed/([A-Za-z0-9_-]{11})/?(?:\?([A-Za-z0-9\-._~%!$()*+,;:@/?&=]*))?$#D', $url, $m ) ) {
+			return null;
+		}
+		$query = isset( $m[3] ) ? trim( $m[3], '&' ) : '';
+		if ( in_array( $m[2], array( 'videoseries', 'live_stream' ), true ) || preg_match( '/(?:^|&)(?:enablejsapi|autoplay)=(?!0(?:&|$))/i', $query ) || isset( $attrs['sandbox'] ) ) {
+			return null;
+		}
+		foreach ( array_keys( $attrs ) as $name ) {
+			if ( preg_match( '/^data-(?:.*-)?(?:cookie|consent|cmplz|cky|borlabs|iub|usercentrics)/', $name ) ) {
+				return null;
+			}
+		}
+		/**
+		 * Filters whether a YouTube embed keeps its normal player.
+		 *
+		 * @param bool   $skip Whether to skip (false by default).
+		 * @param string $id   Video ID.
+		 * @param string $tag  The <iframe> tag.
+		 */
+		if ( apply_filters( 'bepluspb_lazy_html_skip_youtube', false, $m[2], $tag ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- prefixed.
+			return null;
+		}
+		/**
+		 * Filters the preview image size: hqdefault (480x360, every video has it), sddefault or maxresdefault (not every video has them).
+		 *
+		 * @param string $size Size name.
+		 * @param string $id   Video ID.
+		 */
+		$size = apply_filters( 'bepluspb_lazy_html_youtube_image', 'hqdefault', $m[2] ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- prefixed.
+		$size = in_array( $size, array( 'mqdefault', 'hqdefault', 'sddefault', 'maxresdefault' ), true ) ? $size : 'hqdefault';
+
+		$query  = trim( preg_replace( '/(?:^|&)autoplay=[^&]*/i', '', $query ), '&' );
+		$player = 'https://www.' . $m[1] . '/embed/' . $m[2] . '?' . ( '' === $query ? '' : $query . '&' ) . 'autoplay=1';
+		$title  = isset( $attrs['title'] ) ? trim( html_entity_decode( $attrs['title']['value'], ENT_QUOTES ) ) : '';
+		/* translators: %s: video title. */
+		$label = '' === $title ? __( 'Play video', 'beplus-performance-booster' ) : sprintf( __( 'Play video: %s', 'beplus-performance-booster' ), $title );
+
+		$doc = '<!doctype html><meta name="referrer" content="strict-origin-when-cross-origin"><title>' . self::escape( $label ) . '</title>'
+			. '<style>body{margin:0;background:#000;overflow:hidden}a,img{position:absolute;top:0;left:0;width:100%;height:100%}img{object-fit:cover}a:focus-visible{outline:3px solid #fff;outline-offset:-6px}svg{position:absolute;top:50%;left:50%;width:68px;height:48px;margin:-24px 0 0 -34px}</style>'
+			. '<a href="' . self::escape( $player ) . '" aria-label="' . self::escape( $label ) . '" onclick="location.replace(this.href);return false">'
+			. '<img src="https://i.ytimg.com/vi/' . $m[2] . '/' . $size . '.jpg" alt="" loading="lazy">'
+			. '<svg viewBox="0 0 68 48" aria-hidden="true"><rect width="68" height="48" rx="12" fill="#212121" fill-opacity=".85"/><path d="M27 14l18 10-18 10z" fill="#fff"/></svg></a>';
+
+		// In a srcdoc frame a feature without an origin ("allow=autoplay") is given to this page, not to the player
+		// that replaces it, so every feature names the player's origin. Autoplay lets the video start after the click.
+		$origin   = 'https://www.' . $m[1];
+		$features = array();
+		$given    = isset( $attrs['allow'] ) ? html_entity_decode( $attrs['allow']['value'], ENT_QUOTES ) : 'encrypted-media; picture-in-picture';
+		foreach ( explode( ';', $given . '; autoplay' ) as $feature ) {
+			$name = strtolower( (string) strtok( trim( $feature ), " \t\r\n" ) );
+			if ( '' !== $name && preg_match( '/^[a-z-]+$/D', $name ) && false === strpos( $feature, "'none'" ) ) {
+				$features[ $name ] = $name . ' ' . $origin;
+			}
+		}
+		$edits = isset( $attrs['allow'] ) ? array( array( $attrs['allow']['pos'], strlen( $attrs['allow']['raw'] ), '' ) ) : array();
+		$add   = ' srcdoc="' . self::escape( $doc ) . '" allow="' . self::escape( implode( '; ', $features ) ) . '"';
+		if ( ! isset( $attrs['loading'] ) ) {
+			$add = ' loading="lazy"' . $add;
+		}
+		return '<iframe' . $add . substr( self::apply_edits( $tag, $edits ), 7 );
+	}
+
+	/**
+	 * Escape text for HTML content or a double-quoted attribute (always, also what looks escaped already).
+	 *
+	 * @param  string $text Plain text.
+	 * @return string
+	 */
+	private static function escape( $text ) {
+		return htmlspecialchars( $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' );
 	}
 
 	/**

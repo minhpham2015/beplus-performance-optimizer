@@ -101,13 +101,16 @@ This plugin is developed and maintained by BePlus, a WordPress and Shopify devel
 
 == External services ==
 
-This plugin connects to outside services only in the two cases below. Both are optional and off by default, and neither runs on a visitor's page load.
+This plugin connects to outside services only in the cases below. All are optional and off by default. The first two never run on a visitor's page load.
 
 **Google Fonts (only when "Google Fonts → Self-host" is selected)**
 Your server downloads the Google Fonts stylesheets your own pages already use from fonts.googleapis.com and the font files they name from fonts.gstatic.com, once, in the background (WP-Cron) or when you press "Download now". The requests are made over HTTPS by your server with a generic browser User-Agent; they contain only the font stylesheet or font file being requested, no visitor data and no information about your site. After that your pages link the local copies. Google Fonts terms and privacy information: https://developers.google.com/fonts/terms and https://developers.google.com/fonts/faq/privacy
 
 **Cloudflare (only when you enter an API token under "Cloudflare")**
 When you press Test Connection, purge the cache or toggle Development Mode (or clear the plugin's cache with Cloudflare purging enabled), your server calls the Cloudflare API (api.cloudflare.com) with your API token to look up your zone and perform that action. Nothing about your visitors is sent. Cloudflare terms and privacy policy: https://www.cloudflare.com/website-terms/ and https://www.cloudflare.com/privacypolicy/
+
+**YouTube preview images (only when "YouTube preview image" is on)**
+On pages that already contain a YouTube video, the visitor's browser loads the video's preview image from i.ytimg.com, and the YouTube player only after a click. As with any image, YouTube receives the visitor's IP address, browser details and your site's address. YouTube terms and Google privacy policy: https://www.youtube.com/t/terms and https://policies.google.com/privacy
 
 The optional "Rebuild the cache automatically" (Page cache) only requests your own site's pages.
 
@@ -149,6 +152,7 @@ The optional "Rebuild the cache automatically" (Page cache) only requests your o
 * Fix: saving the settings on Nginx no longer switches "Enable browser caching" off.
 * Fix: a switch used in Recommended Settings was put back by the next save on the same screen.
 * Fix: System Status said the plugin is not made for multisite; it is since 1.3.9.
+* New: YouTube preview image (Images, off by default). YouTube videos show their preview image and load the player only when a visitor clicks.
 * New (developers): add-ons can place their page in the menu with the bepluspb_admin_tab_meta filter.
 
 = 1.3.10 =

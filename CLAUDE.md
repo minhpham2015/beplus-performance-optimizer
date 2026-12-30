@@ -96,7 +96,8 @@ checking whether it would break the SVN slug binding).
   IntersectionObserver loader). Keep it fail-open: only complete HTML documents, never inside script/style/
   noscript/template/textarea/comments or the `<head>`, native `loading="lazy"` when a CSP blocks inline scripts, and
   leave the first N images, eager/high-priority/no-lazy images and other lazy loaders' markers alone. Iframes only get
-  the native `loading="lazy"` (never a JS placeholder); images inside sliders are released when the SLIDER is near
+  the native `loading="lazy"` (never a JS placeholder), or with `lazy_html_youtube` a `srcdoc` preview for YouTube (no script on the page;
+  `allow` must name the player's origin, everything put in `srcdoc` goes through `escape()` twice); images inside sliders are released when the SLIDER is near
   the viewport (clipped slides never intersect on their own).
 - `includes/class-bepluspb-js.php` + `assets/js/delay.js` / `delay-advanced.js` — Delay JS. Never delay what must run
   at once: `is_builtin_excluded()` (consent banners, Elementor's `lazyloadRunObserver`, `no-js` togglers, other lazy

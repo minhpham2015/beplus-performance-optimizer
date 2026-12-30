@@ -373,6 +373,20 @@ them on the page, and `skip-lazy` / `no-lazy` /
 Off by default because a hero banner that appears late is worse than a slow one:
 test the top of your pages first. Filter: `bepluspb_lazy_html_skip_background`.
 
+**YouTube Preview Image**
+Default: off
+
+Only for "Rewrite the page HTML": a YouTube `<iframe>` shows the video's preview image
+and a play button; the player loads when the visitor clicks. The `<iframe>` itself stays
+(the preview is its `srcdoc`), so the theme's layout does not change and no script is
+added. The image comes from i.ytimg.com. Left alone: playlists and live channels,
+`autoplay=1`, `enablejsapi=1`, sandboxed frames, frames marked by a consent plugin,
+`skip-lazy` / `no-lazy` and the exclusions, and every video on a page with a
+Content-Security-Policy. On some phones the video needs a second tap. A script that
+starts a video by changing the iframe's `src` (some pop-ups) shows the preview instead:
+give that iframe the class `skip-lazy`. Filters: `bepluspb_lazy_html_skip_youtube`,
+`bepluspb_lazy_html_youtube_image` (hqdefault, sddefault, maxresdefault).
+
 **Load Images Early (px)**
 Default: 300
 
