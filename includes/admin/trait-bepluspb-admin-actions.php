@@ -456,6 +456,55 @@ trait BEPLUSPB_Admin_Actions {
 	}
 
 	/**
+	 * After an update from before 2.0.0: ask to look at the site, because much changed at once.
+	 *
+	 * Versions before 2.0.0 stored no version, so settings without `bepluspb_seen_version` come from one of them.
+	 * Without settings this is a new installation. Shown until an administrator confirms it, on a few screens only.
+	 */
+	public static function maybe_show_update_notice() {
+		$screen = get_current_screen();
+		if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins', 'update-core', 'settings_page_beplus-performance-booster' ), true ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		if ( version_compare( (string) get_option( 'bepluspb_seen_version', '0' ), '2.0.0', '>=' ) ) {
+			return;
+		}
+		if ( null === get_option( BEPLUSPB_OPTIONS_KEY, null ) ) {
+			update_option( 'bepluspb_seen_version', BEPLUSPB_VERSION, false );
+			return;
+		}
+		?>
+		<div class="notice notice-warning bepluspb-notice">
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="bepluspb_dismiss_update_notice">
+				<?php wp_nonce_field( 'bepluspb_dismiss_update_notice' ); ?>
+				<p><strong><?php esc_html_e( 'Beplus Performance 2.0 is a big update. Please check how your site looks.', 'beplus-performance-booster' ); ?></strong></p>
+				<p><?php esc_html_e( 'Open your main pages in a private window, on a computer and a phone. Try the menu, sliders, forms and checkout. Your settings were kept.', 'beplus-performance-booster' ); ?></p>
+				<p><?php esc_html_e( 'Something looks wrong? Press "Clear all cache" first. If that does not help, turn on "Safe testing": visitors get the site without optimizations while you look for the setting.', 'beplus-performance-booster' ); ?></p>
+				<p>
+					<button type="submit" class="button button-primary"><?php esc_html_e( 'I checked my site', 'beplus-performance-booster' ); ?></button>
+					<?php if ( 'settings_page_beplus-performance-booster' !== $screen->id ) : ?>
+						<a class="button" href="<?php echo esc_url( admin_url( 'options-general.php?page=beplus-performance-booster' ) ); ?>"><?php esc_html_e( 'Open settings', 'beplus-performance-booster' ); ?></a>
+					<?php endif; ?>
+				</p>
+			</form>
+		</div>
+		<?php
+	}
+
+	/** Handle POST: the site was checked after the update. */
+	public static function handle_dismiss_update_notice() {
+		check_admin_referer( 'bepluspb_dismiss_update_notice' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'beplus-performance-booster' ) );
+		}
+		update_option( 'bepluspb_seen_version', BEPLUSPB_VERSION, false );
+		$back = wp_get_referer();
+		wp_safe_redirect( $back ? $back : admin_url( 'options-general.php?page=beplus-performance-booster' ) );
+		exit;
+	}
+
+	/**
 	 * Display a success notice after the cache has been cleared.
 	 *
 	 * Reads the result from a short-lived per-user transient set by

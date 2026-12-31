@@ -145,6 +145,7 @@ The optional "Rebuild the cache automatically" (Page cache) only requests your o
 * New: on phones the menu is a list behind one button instead of a row to swipe.
 * New: "Copy report" on System status copies it as text for a support request.
 * Changed: Preloading is one short section, Images shows only the settings of the chosen lazy load method, Cloudflare starts with the API Token, and Exclusions lists the rules for the plugins you use first.
+* New: after updating from an older version, a notice reminds you to check how your site looks and what to do if something is wrong.
 * Changed: notices from other plugins take one line on the settings page instead of pushing the settings down. Click it to read them.
 * Changed: System Status is shorter, with technical details in collapsed sections.
 * Fix: the configuration lines for Nginx are new. If you pasted the old ones, replace them: they could open files that your configuration blocks and remove security headers.
@@ -466,7 +467,7 @@ The optional "Rebuild the cache automatically" (Page cache) only requests your o
 == Upgrade Notice ==
 
 = 2.0.0 =
-A new, simpler settings page. Your settings are kept and your site works as before; only the screens changed. Recommended Settings now picks the plan for your site by itself.
+Big update: new settings page and many fixes in Critical CSS, lazy load and object cache. Make a backup and try it on a staging site if you can. Your settings are kept. After updating, check your pages on a computer and a phone in a private window.
 
 = 1.3.10 =
 Minify HTML, Remove Unused CSS and the CDN work again on classic themes with WordPress 6.9+: if you had them on, check your pages after updating. Also fixes a lost first click with Delay JS (Advanced) and the settings page on phones. If you use Delay JS (Advanced) with a page cache or CDN, press "Purge ALL Cache" once after updating.

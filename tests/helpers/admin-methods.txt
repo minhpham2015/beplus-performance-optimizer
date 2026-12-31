@@ -37,6 +37,7 @@ handle_ajax_toggle_cache
 handle_ajax_toggle_recommended
 handle_ajax_toggle_safe_mode
 handle_dismiss_pro_tab
+handle_dismiss_update_notice
 handle_enable_all_recommended
 handle_purge_all_cache
 handle_purge_object_cache
@@ -49,6 +50,7 @@ lcp_analyzer_strings
 maybe_show_cleared_notice
 maybe_show_cleared_toast
 maybe_show_object_cache_warning
+maybe_show_update_notice
 menu_meta
 more
 pro_url

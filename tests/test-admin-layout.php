@@ -33,7 +33,7 @@ $check( 1 === preg_match( '/<div class="bepluspb-search"[^>]*hidden>.*?<\/div>/s
 $check( false !== strpos( $js, "copy.querySelectorAll('textarea, script" ), 'the search does not index what was typed into a field' );
 $check( false !== strpos( $js, 'beforeunload' ), 'leaving with unsaved changes warns' );
 $check( false !== strpos( $js, "box.appendChild(marker)" ) && false !== strpos( $js, "'.bepluspb-notice, .settings-error'" ), 'notices of other plugins take one line, ours and "Settings saved" stay visible' );
-$check( 2 === preg_match_all( '/class="notice notice-[^>]*bepluspb-notice"/', $admin ), 'both notices of this plugin carry the class that keeps them visible' );
+$check( 3 === preg_match_all( '/class="notice notice-[^>]*bepluspb-notice"/', $admin ), 'the notices of this plugin carry the class that keeps them visible' );
 $check( false === strpos( file_get_contents( $root . '/assets/css/admin.css' ), 'bepluspb-settings-wrap' ), 'the stylesheet every admin page loads has no settings page rules' );
 
 exit( $failed ? 1 : 0 );

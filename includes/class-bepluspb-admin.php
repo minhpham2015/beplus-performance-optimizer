@@ -90,6 +90,7 @@ class BEPLUSPB_Admin {
 		add_action( 'admin_post_bepluspb_quick_enable', array( __CLASS__, 'handle_quick_enable' ) );
 		add_action( 'admin_post_bepluspb_enable_all_recommended', array( __CLASS__, 'handle_enable_all_recommended' ) );
 		add_action( 'admin_post_bepluspb_recommendation_action', array( __CLASS__, 'handle_recommendation_action' ) );
+		add_action( 'admin_post_bepluspb_dismiss_update_notice', array( __CLASS__, 'handle_dismiss_update_notice' ) );
 		add_action( 'admin_post_bepluspb_dismiss_pro_tab', array( __CLASS__, 'handle_dismiss_pro_tab' ) );
 
 		// AJAX handler for the master cache on/off toggle on the Dashboard tab.
@@ -128,6 +129,7 @@ class BEPLUSPB_Admin {
 		// Admin notices for cache clears and unavailable configured backends.
 		add_action( 'admin_notices', array( __CLASS__, 'maybe_show_cleared_notice' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'maybe_show_object_cache_warning' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'maybe_show_update_notice' ) );
 		add_action( 'wp_footer', array( __CLASS__, 'maybe_show_cleared_toast' ) );
 	}
 
