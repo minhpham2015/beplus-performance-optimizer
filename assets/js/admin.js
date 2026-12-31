@@ -827,7 +827,6 @@
 	// -------------------------------------------------------------------------
 
 	var toggle  = document.getElementById('bepluspb-cache-enabled-toggle');
-	var notice  = document.getElementById('bepluspb-cache-disabled-notice');
 	var score   = document.getElementById('bepluspb-health-score');
 	// Markup from this plugin's own server code, read by an inert parser: nothing in it can run.
 	function show(box, markup) {
@@ -835,6 +834,19 @@
 		box.replaceChildren.apply(box, Array.prototype.slice.call(doc.body.childNodes));
 	}
 	var checkNo = 0; // Only the answer to the newest question is shown.
+
+	/** The state in the admin bar follows a switch at once: class suffix, short word, whole sentence. */
+	function showInBar(state) {
+		var item  = document.getElementById('wp-admin-bar-bepluspb-cache');
+		var short = item && item.querySelector('.bepluspb-ab-short');
+		if (!short || !state) { return; }
+		var full = short.parentNode.querySelector('.screen-reader-text');
+		var line = item.querySelector('.bepluspb-ab-state');
+		short.className = 'bepluspb-ab-short is-' + state[0];
+		short.querySelector('.bepluspb-ab-pill').textContent = state[1];
+		if (full) { full.textContent = full.textContent.split(': ')[0] + ': ' + state[2]; }
+		if (line) { line.className = 'bepluspb-ab-state is-' + state[0]; line.textContent = state[2]; }
+	}
 
 	/**
 	 * Draw the score again; with a new check of the site when asked for.
@@ -863,6 +875,7 @@
 				if (!json || !json.success) { throw new Error('health'); }
 				score.removeAttribute('aria-busy');
 				show(score, json.data.score);
+				showInBar(json.data.bar);
 				show(document.getElementById('bepluspb-health-list'), json.data.list);
 				button = document.getElementById('bepluspb-health-check');
 				if (focus && button) { button.focus(); }
@@ -878,6 +891,7 @@
 
 	if (score) {
 		score.addEventListener('click', function (e) {
+			if (toggle && e.target.closest('#bepluspb-turn-on')) { toggle.focus(); if (!toggle.checked) { toggle.click(); } return; }
 			var button = e.target.closest('#bepluspb-health-check');
 			if (button && button.getAttribute('aria-disabled') !== 'true') { refreshScore(true); }
 		});
@@ -987,9 +1001,6 @@
 		toggle.addEventListener('change', function () {
 			var enabled = toggle.checked ? 1 : 0;
 
-			// Optimistic UI update.
-			updateToggleUI(enabled);
-
 			// Send to server.
 			var data = new FormData();
 			data.append('action',  'bepluspb_toggle_cache');
@@ -1001,7 +1012,6 @@
 				.then(function (json) {
 					if (!json.success) {
 						// Revert on failure.
-						updateToggleUI(enabled ? 0 : 1);
 						toggle.checked = !toggle.checked;
 						return;
 					}
@@ -1009,7 +1019,6 @@
 				})
 				.catch(function () {
 					// Revert on network error.
-					updateToggleUI(enabled ? 0 : 1);
 					toggle.checked = !toggle.checked;
 				});
 		});
@@ -1088,15 +1097,6 @@
 				.catch(function () { revert(''); });
 		});
 	});
-
-	/**
-	 * Show the state of the master switch: the warning. The score follows once the server has saved it.
-	 *
-	 * @param {number} enabled 1 = on, 0 = off.
-	 */
-	function updateToggleUI(enabled) {
-		if (notice) { notice.hidden = !!enabled; }
-	}
 
 	// -------------------------------------------------------------------------
 	// Images: only the settings of the chosen lazy load method

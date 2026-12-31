@@ -604,8 +604,8 @@ trait BEPLUSPB_Admin_Tabs_Status {
 
 		if ( empty( $opts['cache_enabled'] ) ) {
 			$warnings[] = array(
-				'title'  => __( 'Master cache is OFF', 'beplus-performance-booster' ),
-				'detail' => __( 'All CSS/JS minification, caching, lazy loading, and cleanup features are currently disabled. Turn on "All optimizations" on the Overview to start optimising.', 'beplus-performance-booster' ),
+				'title'  => __( 'Optimizations are off', 'beplus-performance-booster' ),
+				'detail' => __( 'All CSS/JS minification, caching, lazy loading, and cleanup features are currently disabled. Turn on "Optimize this site" on the Overview to start optimising.', 'beplus-performance-booster' ),
 				'action' => $tab_link( 'dashboard', __( 'Open Overview', 'beplus-performance-booster' ) ),
 			);
 		}

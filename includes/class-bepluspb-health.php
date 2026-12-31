@@ -53,7 +53,7 @@ class BEPLUSPB_Health {
 		};
 		// Safe testing shows visitors the original pages, so what a visitor gets says nothing about the settings.
 		$seen     = ( $on && ! $testing && is_array( $live ) && 200 === $live['code'] ) ? $live : null;
-		$pages_on = $testing ? $has( 'page_cache_enabled' ) : ! empty( $env['pages_on'] ); // It rests during Safe testing.
+		$pages_on = $testing || ! $on ? $has( 'page_cache_enabled' ) : ! empty( $env['pages_on'] ); // It rests during Safe testing and while all is off.
 		$writable = ! empty( $env['writable'] );
 		$items    = array();
 		$add      = static function ( $id, $label, $points, $state, $text, $tab ) use ( &$items ) {

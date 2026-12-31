@@ -349,8 +349,13 @@
 .bepluspb-score-bar { stroke: var( --bpb-score ); stroke-linecap: round; }
 .bepluspb-score strong { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var( --bpb-ink ); font-size: 34px; font-weight: 700; line-height: 1; }
 .bepluspb-score small { margin-inline-start: 1px; font-size: 17px; }
-.bepluspb-hero > .bepluspb-warn { flex-basis: 100%; margin: 0; color: var( --bpb-bad ); }
-.bepluspb-hero-switch { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.bepluspb-hero-switch { display: flex; flex: 1 1 100%; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 10px -24px -24px; padding: 14px 24px; border-top: 1px solid var( --bpb-line ); border-radius: 0 0 8px 8px; }
+.bepluspb-hero-switch label { font-size: 15px; font-weight: 600; }
+.bepluspb-hero .bepluspb-hero-switch p { margin: 2px 0 0; color: var( --bpb-muted ); font-size: 13px; }
+.bepluspb-hero-switch:has( input:checked ) .if-off,
+.bepluspb-hero-switch:not( :has( input:checked ) ) .if-on { display: none; }
+.bepluspb-hero-switch:not( :has( input:checked ) ) { background: var( --bpb-warn-tint ); }
+.bepluspb-hero .bepluspb-hero-switch:not( :has( input:checked ) ) p { color: var( --bpb-warn ); }
 .bepluspb-health { padding: 20px 24px; }
 .bepluspb-health h3 { margin: 0 0 10px; font-size: 16px; }
 .bepluspb-health ul { margin: 0 0 22px; padding: 0; list-style: none; }
@@ -366,6 +371,9 @@
 .bepluspb-todo .is-bad .bepluspb-icon { background: var( --bpb-bad-tint ); color: var( --bpb-bad ); }
 .bepluspb-todo-text { flex: 1; min-width: 0; }
 .bepluspb-todo-gain { color: var( --bpb-on ); font-weight: 700; }
+.bepluspb-works { margin: 0 0 16px; }
+.bepluspb-works > summary { width: fit-content; padding: 4px 0; font-size: 15px; font-weight: 600; cursor: pointer; }
+.bepluspb-works > ul { margin: 8px 0 0; }
 .bepluspb-done { display: grid; grid-template-columns: repeat( 2, minmax( 0, 1fr ) ); gap: 4px 20px; }
 .bepluspb-settings-wrap .bepluspb-done a { display: flex; align-items: center; gap: 12px; padding: 7px 8px; margin-inline-start: -8px; border-radius: 8px; text-decoration: none; }
 .bepluspb-done a:hover { background: var( --bpb-page ); }
@@ -550,7 +558,7 @@
 	.bepluspb-card-body { padding: 0 16px; }
 	.bepluspb-hero { padding: 20px 16px; }
 	.bepluspb-hero-score { flex-basis: 100%; gap: 16px; }
-	.bepluspb-hero-switch { justify-content: space-between; width: 100%; padding-top: 14px; border-top: 1px solid var( --bpb-line ); }
+	.bepluspb-hero-switch { margin: 6px -16px -20px; padding: 14px 16px; }
 	.bepluspb-hero h2 { font-size: 20px; }
 	.bepluspb-hero p { font-size: 14px; }
 	.bepluspb-score { width: 92px; height: 92px; }

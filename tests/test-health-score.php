@@ -45,6 +45,7 @@ $r = $E( $all, array(), $live );
 t_ok( 100 === $r['percent'] && 'good' === $r['status'] && $r['done'] === $r['total'], 'everything on and working: 100 %' );
 $r = $E( array( 'cache_enabled' => 0 ) + $all, array( 'pages_on' => false ), $live );
 t_ok( 0 === $r['percent'] && 'off' === $r['status'] && 0 === $r['done'], 'master switch off: 0 %' );
+t_ok( 'ok' === item( $E( array( 'cache_enabled' => 0, 'page_cache_enabled' => 1 ) + $all, array( 'pages_on' => false ) ), 'page_cache' )['state'], '... but Page cache counts as set up, not as missing' );
 $r = $E( array( 'cache_enabled' => 1 ), array( 'pages_on' => false ), array( 'max_age' => 0, 'compressed' => false ) + $live );
 t_ok( 0 === $r['percent'] && 'low' === $r['status'], 'nothing on: 0 %' );
 t_ok( abs( array_sum( array_column( $r['items'], 'missing' ) ) - 100 ) <= 4, 'the gains add up to about 100' );

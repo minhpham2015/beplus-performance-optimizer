@@ -139,12 +139,13 @@ The optional "Rebuild the cache automatically" (Page cache) only requests your o
 * New: Delay JS: tick the third-party services (Google Analytics, Facebook Pixel, chat, maps...) and the plugins that must never be delayed; no keywords to look up.
 * Changed: Recommended Settings picks one plan for your site by itself; there is no site type or level to choose. If Delay JS is already on, applying the plan leaves it on.
 * Changed: settings are easier to find: exclusions of a page are together in one section, Remove unused CSS sits with the main CSS switches, and names are shorter and say the same thing everywhere ("Clear" instead of "Purge").
-* Fix: switching "All optimizations" or Safe testing on or off no longer clears the "Skip" choices of Automatic exclusions.
+* Fix: switching "Optimize this site" or Safe testing on or off no longer clears the "Skip" choices of Automatic exclusions.
 * New: an Export & import page: save the settings to a file and use them on another site. After an import you see which settings changed before you save. Passwords, tokens and everything that belongs to one site stay out of the file.
 * New: every settings page can be set back to its defaults. You see the change before you save it.
 * New: on phones the menu is a list behind one button instead of a row to swipe.
 * New: "Copy report" on System status copies it as text for a support request.
 * Changed: Preloading is one short section, Images shows only the settings of the chosen lazy load method, Cloudflare starts with the API Token, and Exclusions lists the rules for the plugins you use first.
+* Changed: the main switch on the Overview is called "Optimize this site" and says what happens when it is on or off.
 * New: after updating from an older version, a notice reminds you to check how your site looks and what to do if something is wrong.
 * Changed: notices from other plugins take one line on the settings page instead of pushing the settings down. Click it to read them.
 * Changed: System Status is shorter, with technical details in collapsed sections.

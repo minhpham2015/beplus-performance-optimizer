@@ -672,7 +672,7 @@ Under "Site care" in the menu. Both parts work in the browser: nothing is upload
 
 **Export settings** downloads the saved settings as `beplus-performance-settings.json`. Changes that are not saved yet
 are not in it. Never in the file: passwords and tokens, Object cache, Cloudflare, "Enable CDN" and the CDN address,
-priority images, fonts to preload, saved Critical CSS, "All optimizations", Safe testing, the settings of a single page
+priority images, fonts to preload, saved Critical CSS, "Optimize this site", Safe testing, the settings of a single page
 or post, and the settings of add-ons.
 
 **Import settings** takes a file you choose or drop on the page (1 MB at most) and fills in the settings pages. The
