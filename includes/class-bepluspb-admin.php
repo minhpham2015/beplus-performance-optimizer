@@ -90,6 +90,7 @@ class BEPLUSPB_Admin {
 		add_action( 'admin_post_bepluspb_quick_enable', array( __CLASS__, 'handle_quick_enable' ) );
 		add_action( 'admin_post_bepluspb_enable_all_recommended', array( __CLASS__, 'handle_enable_all_recommended' ) );
 		add_action( 'admin_post_bepluspb_recommendation_action', array( __CLASS__, 'handle_recommendation_action' ) );
+		add_action( 'admin_post_bepluspb_dismiss_update_notice', array( __CLASS__, 'handle_dismiss_update_notice' ) );
 		add_action( 'admin_post_bepluspb_dismiss_pro_tab', array( __CLASS__, 'handle_dismiss_pro_tab' ) );
 
 		// AJAX handler for the master cache on/off toggle on the Dashboard tab.
@@ -128,6 +129,7 @@ class BEPLUSPB_Admin {
 		// Admin notices for cache clears and unavailable configured backends.
 		add_action( 'admin_notices', array( __CLASS__, 'maybe_show_cleared_notice' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'maybe_show_object_cache_warning' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'maybe_show_update_notice' ) );
 		add_action( 'wp_footer', array( __CLASS__, 'maybe_show_cleared_toast' ) );
 	}
 
@@ -201,6 +203,10 @@ class BEPLUSPB_Admin {
 					'oneChange'      => __( '1 change not saved', 'beplus-performance-booster' ),
 					/* translators: %d: number of changed settings. */
 					'manyChanges'    => __( '%d changes not saved', 'beplus-performance-booster' ),
+					'otherNotice'    => __( '1 notice from WordPress or another plugin', 'beplus-performance-booster' ),
+					/* translators: %d: number of notices. */
+					'otherNotices'   => __( '%d notices from WordPress or other plugins', 'beplus-performance-booster' ),
+					'otherError'     => __( 'Contains an error', 'beplus-performance-booster' ),
 					'searchNone'     => __( 'No setting found. Try another word.', 'beplus-performance-booster' ),
 					'searchOne'      => __( '1 result', 'beplus-performance-booster' ),
 					/* translators: %d: number of search results. */

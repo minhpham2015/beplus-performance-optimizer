@@ -31,6 +31,7 @@ function bepluspb_uninstall_current_site() {
 	delete_option( 'bepluspb_settings' );
 	delete_option( 'bepluspb_critical_css' ); // Saved Critical CSS entries (user data, see BEPLUSPB_Critical_CSS).
 	delete_option( 'bepluspb_delay_seen' ); // Scripts seen on Delay JS debug visits (BEPLUSPB_Delay_Rules).
+	delete_option( 'bepluspb_seen_version' ); // Last version the administrator confirmed (update notice).
 	delete_option( 'bepluspb_health' ); // Last check of the Overview (BEPLUSPB_Health).
 	delete_option( 'bepluspb_browser_cache' ); // Last check of the browser cache (BEPLUSPB_Health).
 	delete_option( 'bepluspb_gf_queue' ); // Self-hosted Google Fonts: stylesheets waiting for download.

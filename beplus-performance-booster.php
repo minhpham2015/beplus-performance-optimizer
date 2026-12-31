@@ -385,6 +385,7 @@ register_activation_hook(
 		$existing = get_option( BEPLUSPB_OPTIONS_KEY, null );
 		if ( null === $existing ) {
 			add_option( BEPLUSPB_OPTIONS_KEY, bepluspb_default_options() );
+			update_option( 'bepluspb_seen_version', BEPLUSPB_VERSION, false ); // New here: no "check your site after the update".
 		}
 
 		$opts = bepluspb_get_options();

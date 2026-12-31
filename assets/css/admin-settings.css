@@ -173,6 +173,12 @@
 .bepluspb-main > .notice,
 .bepluspb-main > .updated,
 .bepluspb-main > .error { margin: 0 0 20px; }
+/* Notices of WordPress and other plugins, put in one line by admin.js. */
+.bepluspb-others { margin: 0 0 20px; border: 1px solid var( --bpb-line ); border-radius: 8px; background: #fff; }
+.bepluspb-others > summary { padding: 10px 16px; color: var( --bpb-muted ); font-size: 14px; cursor: pointer; }
+.bepluspb-others > .wp-header-end { display: none; }
+.bepluspb-others > :is( .notice, .updated, .error ) { margin: 0 16px 16px; }
+.bepluspb-others-error { margin-inline-start: 10px; padding: 1px 8px; border-radius: 4px; background: var( --bpb-bad-tint ); color: var( --bpb-bad ); font-size: 12px; font-weight: 600; }
 .bepluspb-tab-panel { display: none; scroll-margin-top: 2000px; } /* A link to a page shows the header, not the middle of the page. */
 .bepluspb-tab-panel.active { display: block; }
 .bepluspb-tab-panel[data-attach]:not( [data-attach=""] ) { margin-top: 20px; scroll-margin-top: 60px; }
