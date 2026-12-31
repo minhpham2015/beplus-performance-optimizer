@@ -52,6 +52,8 @@ checking whether it would break the SVN slug binding).
   `assets/css/admin-settings.css` (settings page only, colours as `--bpb-*`); `assets/css/admin.css` is loaded on every
   admin page and holds only the admin bar, the "cache cleared" message and the meta box. Core resets everything in the bar
   (`#wpadminbar *`), so rules there start with `#wpadminbar`. The LCP and Critical CSS tools draw through `assets/js/panel.js`.
+- Notices on the settings page: `admin.js` puts those of WordPress and other plugins in one closed line (`.bepluspb-others`). A notice of
+  this plugin or an add-on needs the class `bepluspb-notice` to stay visible. Never drop or dismiss a foreign notice.
 - Add-on extension points (1.3.9): filter `bepluspb_admin_tabs` and action `bepluspb_admin_tab_panel`.
   Filter `bepluspb_admin_tab_meta` places an added page in the menu (group, icon, badge, intro, or `attach` to a page).
   Filter `bepluspb_show_recommendations` (2.0.0) hides Recommended settings when an add-on chooses the settings itself. The separate

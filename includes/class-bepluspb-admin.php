@@ -201,6 +201,10 @@ class BEPLUSPB_Admin {
 					'oneChange'      => __( '1 change not saved', 'beplus-performance-booster' ),
 					/* translators: %d: number of changed settings. */
 					'manyChanges'    => __( '%d changes not saved', 'beplus-performance-booster' ),
+					'otherNotice'    => __( '1 notice from WordPress or another plugin', 'beplus-performance-booster' ),
+					/* translators: %d: number of notices. */
+					'otherNotices'   => __( '%d notices from WordPress or other plugins', 'beplus-performance-booster' ),
+					'otherError'     => __( 'Contains an error', 'beplus-performance-booster' ),
 					'searchNone'     => __( 'No setting found. Try another word.', 'beplus-performance-booster' ),
 					'searchOne'      => __( '1 result', 'beplus-performance-booster' ),
 					/* translators: %d: number of search results. */

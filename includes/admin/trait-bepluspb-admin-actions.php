@@ -441,7 +441,7 @@ trait BEPLUSPB_Admin_Actions {
 
 		$driver = 'memcached' === $status['driver'] ? 'Memcached' : 'Redis';
 		?>
-		<div class="notice notice-warning">
+		<div class="notice notice-warning bepluspb-notice">
 			<p>
 				<?php
 				printf(
@@ -484,7 +484,7 @@ trait BEPLUSPB_Admin_Actions {
 				. '<button type="button" hidden aria-label="' . esc_attr__( 'Close', 'beplus-performance-booster' ) . '"><span aria-hidden="true">&times;</span></button></div>';
 			return;
 		}
-		echo '<div class="notice notice-' . esc_attr( $summary['type'] ) . ' is-dismissible"><p><strong>' . esc_html( $summary['title'] ) . '</strong></p>' . $rows . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+		echo '<div class="notice notice-' . esc_attr( $summary['type'] ) . ' is-dismissible bepluspb-notice"><p><strong>' . esc_html( $summary['title'] ) . '</strong></p>' . $rows . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 	}
 
 	/**

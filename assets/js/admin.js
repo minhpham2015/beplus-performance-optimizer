@@ -33,6 +33,54 @@
 		});
 	}
 
+	// -------------------------------------------------------------------------
+	// Notices of WordPress and other plugins: one line, opened on demand
+	// -------------------------------------------------------------------------
+
+	// WordPress moves every notice behind .wp-header-end, so that marker goes into the box. Our own notices
+	// (class bepluspb-notice, add-ons too) and "Settings saved" come out again. Nothing is removed.
+	(function () {
+		var marker = document.querySelector('.bepluspb-main > .wp-header-end');
+		var text   = window.bepluspbAdmin || {};
+		if (!marker || !text.otherNotice || !window.MutationObserver) { return; }
+
+		var box   = document.createElement('details');
+		var line  = document.createElement('summary');
+		var count = document.createElement('span');
+		var error = document.createElement('span');
+		box.className     = 'bepluspb-others';
+		box.hidden        = true;
+		error.className   = 'bepluspb-others-error';
+		error.textContent = text.otherError;
+		line.appendChild(count);
+		line.appendChild(document.createTextNode(' '));
+		line.appendChild(error);
+		box.appendChild(line);
+		marker.parentNode.insertBefore(box, marker);
+		box.appendChild(marker);
+
+		function refresh() {
+			var shown = 0;
+			var bad   = false;
+			Array.prototype.slice.call(box.children).forEach(function (el) {
+				if (el === line || el === marker) { return; }
+				if (el.matches('.bepluspb-notice, .settings-error')) {
+					box.parentNode.insertBefore(el, box);
+				} else if (el.matches('.notice, .updated, .error') && getComputedStyle(el).display !== 'none') {
+					shown++;
+					bad = bad || el.matches('.notice-error, .error');
+				}
+			});
+			var label = shown === 1 ? text.otherNotice : text.otherNotices.replace('%d', shown);
+			if (count.textContent !== label) { count.textContent = label; }
+			error.hidden = !bad;
+			box.hidden   = !shown;
+		}
+
+		// Notices arrive when WordPress moves them, and go when they are dismissed.
+		new MutationObserver(refresh).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+	}());
+
 	// Links, bookmarks and stored values made for older versions: the "Cache Files" and "Advanced" tabs were split
 	// into one page per topic.
 	var tabIdAliases = { cache_files: 'page_cache', advanced: 'exclusions' };
