@@ -302,7 +302,7 @@ trait BEPLUSPB_Admin_Tabs_Misc {
 				<?php
 				self::more(
 					__( 'Also left out, because it belongs to one site: priority images, fonts to preload, saved Critical CSS, the settings of a single page or post, and the settings of add-ons.', 'beplus-performance-booster' ),
-					__( '"All optimizations" and Safe testing stay as they are on each site.', 'beplus-performance-booster' ),
+					__( '"Optimize this site" and Safe testing stay as they are on each site.', 'beplus-performance-booster' ),
 					__( 'Changes that you have not saved yet are not in the file.', 'beplus-performance-booster' )
 				);
 				?>

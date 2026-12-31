@@ -22,7 +22,7 @@ class BEPLUSPB_Recommendations {
 	 */
 	public static function labels() {
 		return array(
-			'cache_enabled'                 => __( 'All optimizations', 'beplus-performance-booster' ),
+			'cache_enabled'                 => __( 'Optimize this site', 'beplus-performance-booster' ),
 			'lazy_load'                     => __( 'Enable lazy loading', 'beplus-performance-booster' ),
 			'minify_css_files'              => __( 'Minify CSS files', 'beplus-performance-booster' ),
 			'minify_js_files'               => __( 'Minify JS files', 'beplus-performance-booster' ),

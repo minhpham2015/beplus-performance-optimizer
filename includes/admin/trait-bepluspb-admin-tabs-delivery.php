@@ -774,7 +774,7 @@ trait BEPLUSPB_Admin_Tabs_Delivery {
 		<div class="bepluspb-card">
 			<div class="bepluspb-card-header">
 				<h2><?php esc_html_e( 'Heartbeat', 'beplus-performance-booster' ); ?></h2>
-				<p><?php esc_html_e( 'Every open admin tab contacts the server every 15 to 60 seconds. Slow it down to spare a small server. Works even when "All optimizations" is off.', 'beplus-performance-booster' ); ?></p>
+				<p><?php esc_html_e( 'Every open admin tab contacts the server every 15 to 60 seconds. Slow it down to spare a small server. Works even when "Optimize this site" is off.', 'beplus-performance-booster' ); ?></p>
 			</div>
 			<div class="bepluspb-card-body">
 				<?php

@@ -195,7 +195,7 @@ class BEPLUSPB_Admin {
 					'importNone'     => __( 'The file has the same settings as this site. Nothing to change.', 'beplus-performance-booster' ),
 					/* translators: %s: names of settings. */
 					'importSkipped'  => __( 'Left out, because this site cannot use them now: %s.', 'beplus-performance-booster' ),
-					'importOff'      => __( '"All optimizations" is off on this site: switch it on in Overview, or the settings do nothing.', 'beplus-performance-booster' ),
+					'importOff'      => __( '"Optimize this site" is off on this site: switch it on in Overview, or the settings do nothing.', 'beplus-performance-booster' ),
 					'importBad'      => __( 'This is not a settings file of Beplus Performance Booster.', 'beplus-performance-booster' ),
 					'importBig'      => __( 'This file is too large to be a settings file.', 'beplus-performance-booster' ),
 					'importNewer'    => __( 'This file comes from a newer version of the plugin. Update the plugin on this site first.', 'beplus-performance-booster' ),
@@ -726,7 +726,7 @@ class BEPLUSPB_Admin {
 				<div class="bepluspb-main">
 				<hr class="wp-header-end">
 				<?php self::render_pro_hidden_notice(); ?>
-				<noscript><div class="notice notice-warning inline"><p><?php esc_html_e( 'JavaScript is off in this browser. You can open every page and save the settings; the "All optimizations" switch and buttons that test, check or copy something need JavaScript.', 'beplus-performance-booster' ); ?></p></div></noscript>
+				<noscript><div class="notice notice-warning inline"><p><?php esc_html_e( 'JavaScript is off in this browser. You can open every page and save the settings; the "Optimize this site" switch and buttons that test, check or copy something need JavaScript.', 'beplus-performance-booster' ); ?></p></div></noscript>
 
 				<div id="bepluspb-tab-dashboard" class="bepluspb-tab-panel" role="region" aria-labelledby="bepluspb-tab-btn-dashboard">
 					<?php self::render_section_dashboard( $opts, $pc_status ); ?>

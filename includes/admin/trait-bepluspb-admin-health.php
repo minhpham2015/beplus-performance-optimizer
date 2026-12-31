@@ -76,7 +76,12 @@ trait BEPLUSPB_Admin_Health {
 					esc_html_e( 'Visitors get the original pages until you switch it off in the header.', 'beplus-performance-booster' );
 				} elseif ( 'broken' === $report['status'] ) {
 					esc_html_e( 'Visitors may see a broken page now. The settings alone would give the score above.', 'beplus-performance-booster' );
-				} elseif ( 'off' !== $report['status'] ) {
+				} elseif ( 'off' === $report['status'] ) {
+					esc_html_e( 'Visitors get the original site: no page cache, no smaller files, no lazy load.', 'beplus-performance-booster' );
+				} elseif ( $report['done'] === $report['total'] ) {
+					/* translators: %d: number of optimizations. */
+					echo esc_html( sprintf( __( 'All %d optimizations that fit this site are on and working.', 'beplus-performance-booster' ), $report['total'] ) );
+				} else {
 					echo esc_html(
 						sprintf(
 							/* translators: 1: number of optimizations that work, 2: number of optimizations that fit the site. */
@@ -88,7 +93,9 @@ trait BEPLUSPB_Admin_Health {
 				}
 				?>
 			</p>
-			<?php if ( ! in_array( $report['status'], array( 'off', 'testing' ), true ) ) : ?>
+			<?php if ( 'off' === $report['status'] ) : ?>
+			<p class="bepluspb-check-row"><button type="button" class="button button-primary" id="bepluspb-turn-on"><?php esc_html_e( 'Turn on', 'beplus-performance-booster' ); ?></button></p>
+			<?php elseif ( 'testing' !== $report['status'] ) : ?>
 			<p class="bepluspb-check-line" role="status"><?php echo esc_html( self::health_check_text( $report['live'] ) ); ?></p>
 			<p class="bepluspb-check-row"><button type="button" class="button" id="bepluspb-health-check"><?php $report['live'] ? esc_html_e( 'Check again', 'beplus-performance-booster' ) : esc_html_e( 'Check the site', 'beplus-performance-booster' ); ?></button></p>
 			<?php endif; ?>
@@ -155,7 +162,15 @@ trait BEPLUSPB_Admin_Health {
 		</ul>
 		<?php endif; ?>
 		<?php if ( $done ) : ?>
-		<h3><?php $running ? esc_html_e( 'What works', 'beplus-performance-booster' ) : esc_html_e( 'Set up, but switched off now', 'beplus-performance-booster' ); ?></h3>
+			<?php
+			// What is left to do comes first; the rest is one line then.
+			$title = $running ? __( 'What works', 'beplus-performance-booster' ) : __( 'Set up, but switched off now', 'beplus-performance-booster' );
+			if ( $left ) :
+				?>
+		<details class="bepluspb-works"><summary><?php echo esc_html( $title . ' (' . count( $done ) . ')' ); ?></summary>
+			<?php else : ?>
+		<h3><?php echo esc_html( $title ); ?></h3>
+			<?php endif; ?>
 		<ul class="bepluspb-done<?php echo $running ? '' : ' is-idle'; ?>">
 			<?php foreach ( $done as $item ) : ?>
 			<li><a class="bepluspb-rec-link" href="#bepluspb-tab-<?php echo esc_attr( $item['tab'] ); ?>">
@@ -164,6 +179,9 @@ trait BEPLUSPB_Admin_Health {
 			</a></li>
 			<?php endforeach; ?>
 		</ul>
+			<?php if ( $left ) : ?>
+		</details>
+			<?php endif; ?>
 		<?php endif; ?>
 		<p class="description"><?php esc_html_e( 'The score is about the optimizations that fit this site. It is not a PageSpeed score.', 'beplus-performance-booster' ); ?></p>
 		<?php
@@ -198,6 +216,7 @@ trait BEPLUSPB_Admin_Health {
 				'score' => $score,
 				'list'  => ob_get_clean(),
 				'due'   => $report['due'],
+				'bar'   => self::admin_bar_state( $opts ),
 			)
 		);
 	}

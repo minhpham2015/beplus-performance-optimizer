@@ -118,7 +118,7 @@ $js = file_get_contents( dirname( __DIR__ ) . '/assets/js/admin.js' );
 foreach ( array( "'bepluspb_toggle_recommended'", 'bepluspbAdmin.recToggleNonce', '.bepluspb-rec-switch', 'input.checked = !input.checked', 'bepluspb-rec-row--done', 'data-current-for' ) as $needle ) {
 	t_ok( false !== strpos( $js, $needle ), "admin.js contains: $needle (reverts on failure)" );
 }
-$a = strpos( $js, 'Recommended Settings: a switch on each row' ); $b = strpos( $js, 'Show the state of the master switch' );
+$a = strpos( $js, 'Recommended Settings: a switch on each row' ); $b = strpos( $js, 'Images: only the settings of the chosen' );
 t_ok( $a && $b > $a && false === strpos( substr( $js, $a, $b - $a ), 'innerHTML' ), 'the switch code writes text only, never HTML' );
 
 // ---- A stale or missing script must not leave a usable-looking switch ---------------------------

@@ -58,10 +58,16 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 		<div class="bepluspb-card bepluspb-hero">
 			<div class="bepluspb-hero-score" id="bepluspb-health-score" data-due="<?php echo $report['due'] ? 1 : 0; ?>"><?php self::render_health_score( $report ); ?></div>
 			<div class="bepluspb-hero-switch">
-				<label for="bepluspb-cache-enabled-toggle"><?php esc_html_e( 'All optimizations', 'beplus-performance-booster' ); ?></label>
-				<input type="checkbox" role="switch" class="bepluspb-switch" id="bepluspb-cache-enabled-toggle" <?php checked( $on ); ?>>
+				<div>
+					<label for="bepluspb-cache-enabled-toggle"><?php esc_html_e( 'Optimize this site', 'beplus-performance-booster' ); ?></label>
+					<?php // Both texts are here; the stylesheet shows the one that fits the switch. ?>
+					<p id="bepluspb-master-text">
+						<span class="if-on"><?php esc_html_e( 'On: the settings you chose are at work. Switch off to see your site without them. Nothing is deleted.', 'beplus-performance-booster' ); ?></span>
+						<span class="if-off"><?php esc_html_e( 'Off: nothing is optimized. Your settings are kept and work again when you switch on.', 'beplus-performance-booster' ); ?></span>
+					</p>
+				</div>
+				<input type="checkbox" role="switch" class="bepluspb-switch" id="bepluspb-cache-enabled-toggle" aria-describedby="bepluspb-master-text" <?php checked( $on ); ?>>
 			</div>
-			<p class="bepluspb-warn bepluspb-cache-disabled-notice" id="bepluspb-cache-disabled-notice" role="status"<?php echo $on ? ' hidden' : ''; ?>><?php esc_html_e( 'All performance optimizations are currently disabled. Your site is running without any caching, minification, lazy loading, or cleanup features.', 'beplus-performance-booster' ); ?></p>
 		</div>
 
 		<?php if ( $attention ) : ?>
@@ -173,7 +179,7 @@ trait BEPLUSPB_Admin_Tabs_Basic {
 					if ( $diff ) :
 						?>
 						<?php if ( empty( $opts['cache_enabled'] ) ) : ?>
-						<p class="bepluspb-warn"><?php esc_html_e( 'The "All optimizations" switch is off, so none of these changes has an effect yet.', 'beplus-performance-booster' ); ?></p>
+						<p class="bepluspb-warn"><?php esc_html_e( 'The "Optimize this site" switch is off, so none of these changes has an effect yet.', 'beplus-performance-booster' ); ?></p>
 						<?php endif; ?>
 						<p class="description"><?php esc_html_e( 'Use a switch to apply one change, or "Apply recommended" for all of them.', 'beplus-performance-booster' ); ?> <span class="bepluspb-rec-js-note"><?php esc_html_e( 'The switches stay greyed out until the page script has loaded; if they never become usable, hard-reload the page (Ctrl+F5) or clear your cache plugin/CDN.', 'beplus-performance-booster' ); ?></span></p>
 						<table class="widefat striped bepluspb-rec-table"><thead><tr><th><?php esc_html_e( 'Setting', 'beplus-performance-booster' ); ?></th><th><?php esc_html_e( 'Current', 'beplus-performance-booster' ); ?></th><th><?php esc_html_e( 'Recommended', 'beplus-performance-booster' ); ?></th><th><?php esc_html_e( 'Switch', 'beplus-performance-booster' ); ?></th></tr></thead><tbody>
@@ -594,7 +600,7 @@ else :
 						<?php
 						self::more(
 							__( 'Never cached: logged-in users, carts and checkouts, password-protected posts, commenters, search, 404s, feeds, previews, and any URL with a query string (tracking parameters such as utm_* are ignored).', 'beplus-performance-booster' ),
-							__( 'Also requires the "All optimizations" switch on the Overview.', 'beplus-performance-booster' )
+							__( 'Also requires the "Optimize this site" switch on the Overview.', 'beplus-performance-booster' )
 						);
 						?>
 						<?php
@@ -661,7 +667,7 @@ else :
 						<?php elseif ( ! empty( $opts['page_cache_enabled'] ) && ! empty( $opts['safe_mode_admins_only'] ) ) : ?>
 						<p class="bepluspb-warn"><?php esc_html_e( 'Page cache is paused while Safe testing is on (the switch at the top of this page): only administrators get the optimisations, so no page is stored or served.', 'beplus-performance-booster' ); ?></p>
 						<?php elseif ( ! empty( $opts['page_cache_enabled'] ) && empty( $opts['cache_enabled'] ) ) : ?>
-						<p class="bepluspb-warn"><?php esc_html_e( 'Page cache is switched on, but the "All optimizations" switch on the Overview is off, so nothing is cached yet.', 'beplus-performance-booster' ); ?></p>
+						<p class="bepluspb-warn"><?php esc_html_e( 'Page cache is switched on, but the "Optimize this site" switch on the Overview is off, so nothing is cached yet.', 'beplus-performance-booster' ); ?></p>
 						<?php endif; ?>
 					</div>
 				</div>
